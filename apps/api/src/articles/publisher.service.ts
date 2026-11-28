@@ -29,7 +29,7 @@ import { safeFetchText } from '../common/safe-fetch.js';
 import { classifyLivenessResponse, publicUrlFetchOptions, siteHomepage } from './public-url-probe.js';
 // Yayindaki yazinin yeniden yayini: hedef basina guncelle / uzerine yaz / kopya acma
 import {
-  BLOCK_SKIP, agentOutputsWithLiveWriteBlocked, applyEntryObservations, articleContentHash, decideRepublish, liveCopyStale,
+  BLOCK_SKIP, agentOutputsWithLiveWriteBlocked, applyEntryObservations, articleContentHash, decideRepublish, liveCopyStale, nextContentChangedAt,
   publishSkipText, publishedEntryFor, refreshManualUpdateFlags, republishModeForType, selectPublishTargets, siteLiveEntries, statusAfterRetirement,
   type LiveWriteBlockedReason, type PublishSkip, type PublishTargetRow, type RepublishDecision,
 } from './republish-policy.js';
@@ -495,6 +495,12 @@ export interface PublishResult {
   publishedAt?: string;
   /** publishedTo kaydi: bu hedefe son yazim zamani (ISO) */
   updatedAt?: string;
+  /**
+   * publishedTo kaydi: bu hedefteki metnin son DEGISTIGI an (ISO). Ayni metni
+   * yeniden yazmak updatedAt'i ilerletir, bunu ilerletmez (republish-policy
+   * nextContentChangedAt). Site haritasi lastmod'u ve karne tazeligi bunu okur.
+   */
+  contentChangedAt?: string;
   /**
    * publishedTo kaydi: bu hedefe yazilan metnin izi (republish-policy.ts
    * articleContentHash). "Bu hedefte daha eski metin yayinda" karari buna bakar.
@@ -1045,6 +1051,9 @@ export class PublisherService implements OnModuleInit {
           const firstAt = fresh ? now : typeof live?.publishedAt === 'string' ? live.publishedAt : undefined;
           if (firstAt) result.publishedAt = firstAt;
           result.updatedAt = now;
+          // Metnin sitede son DEGISTIGI an: ayni metni yeniden yazmak bunu ilerletmez
+          // (site haritasi lastmod'u ve karne tazeligi buna bakar — republish-policy nextContentChangedAt)
+          result.contentChangedAt = nextContentChangedAt({ previous: live, contentHash: liveState.contentHash, fresh, now });
           // Bu hedefe giden metnin izi: sonraki yayinlarda "hedefteki metin eski mi" buna bakilir
           result.contentHash = liveState.contentHash;
         }
@@ -1078,15 +1087,16 @@ export class PublisherService implements OnModuleInit {
       // Okuyanlar (18.10.2026 tarandi):
       //  - "donemde yayinlanan yazi" sayilari: reports.service overview,
       //    site-report isDokumu, agency (son 30 gun), email.cron haftalik ozet,
-      //    geo-score-card tazelik (son 12 ay; guncelleme lastLiveWriteAt'ten). Guncelleme / disa aktarim yeni yayin
+      //    geo-score-card tazelik (son 12 ay; guncelleme lastContentChangeAt'ten). Guncelleme / disa aktarim yeni yayin
       //    sayilsaydi eski yazi bu donemin uretimi gibi raporlanirdi (yanlis musteri verisi).
       //  - llms-full "Yayin:" tarihi, siralamalar (orderBy publishedAt) ve uretim
       //    hattinin JSON-LD datePublished'i (pipeline: existing.publishedAt): ilk yayin dogru.
       //  - ai-sitemap lastmod ve content-pivot "30 gunden eski" suzgeci SON yazimi
       //    bekler: eskiden publishedAt her yeniden yayinda ileri aliniyordu ve
       //    pivotun tek bekleme suresi buydu. Son yazim artik publishedTo
-      //    kayitlarinin updatedAt'inda; pivot lastLiveWriteAt'i
-      //    (republish-policy.ts), site haritasi adresi veren kaydin updatedAt'ini okur.
+      //    kayitlarinin updatedAt'inda; pivot lastLiveWriteAt'i (republish-policy.ts)
+      //    okur. Site haritasi adresi veren kaydin contentChangedAt'ini okur (yoksa
+      //    updatedAt): degismemis metni yeniden yazmak lastmod'u ilerletmez.
       const typeById = new Map(article.site.publishTargets.map((t) => [t.id, String(t.type)]));
       const typeOf = (targetId: string) => typeById.get(targetId);
       const hadLiveCopy = siteLiveEntries(previousPublishedTo, typeOf).length > 0;

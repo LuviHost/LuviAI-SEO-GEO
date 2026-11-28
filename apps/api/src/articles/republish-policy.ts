@@ -492,6 +492,62 @@ export function lastLiveWriteAt(publishedTo: unknown): Date | null {
   return latest === null ? null : new Date(latest);
 }
 
+/**
+ * Bu yazimda kayda gidecek `contentChangedAt`: kopyanin sitedeki METNININ en son
+ * degistigi an (ISO). updatedAt'ten farki: degismemis metni yeniden yayinlamak
+ * (panelde "Yayınla"ya tekrar basmak, takili sayfa hattinin ayni metinle yazmasi)
+ * updatedAt'i ilerletir ama bunu ilerletmez.
+ *
+ *  - yeni kopya (created / recreated): simdi;
+ *  - onceki kayit izli (contentHash) ve iz bu yazimin iziyle ayni: onceki
+ *    contentChangedAt, o yoksa (bu alandan once yazilmis kayit) onceki updatedAt,
+ *    o da yoksa onceki publishedAt — metin o zamandan beri ayni;
+ *  - aksi halde (metin degisti ya da eski kayit izsiz, karsilastirilamiyor): simdi.
+ *
+ * NEDEN: site haritasi lastmod'u ve GEO karnesinin tazelik sutunu "sayfa ne zaman
+ * degisti" sorusunu bundan yanitlar. Google: lastmod "the date and time of the last
+ * significant update to the page", yalniz tutarli ve dogrulanabilir sekilde dogruysa
+ * kullanilir (developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap);
+ * uretken AI atif belgesi: "Avoid changing a page's date unless the content has
+ * substantially changed" (developers.google.com/search/docs/fundamentals/gen-ai-attribution-factuality,
+ * 24.11.2026). updatedAt yerinde kalir: WordPress degisiklik denetimi (lastWriteAt),
+ * iyimser kilitler ve icerik pivotunun bekleme suresi son YAZIM anina bakar.
+ */
+export function nextContentChangedAt(input: { previous: unknown; contentHash: string; fresh: boolean; now: string }): string {
+  if (input.fresh) return input.now;
+  const prev = input.previous && typeof input.previous === 'object' ? (input.previous as LiveEntry) : null;
+  if (!prev) return input.now;
+  const hasHash = typeof prev.contentHash === 'string' && prev.contentHash !== '';
+  if (!hasHash || prev.contentHash !== input.contentHash) return input.now;
+  for (const v of [prev.contentChangedAt, prev.updatedAt, prev.publishedAt]) {
+    if (typeof v === 'string' && Number.isFinite(Date.parse(v))) return v;
+  }
+  return input.now;
+}
+
+/** Kaydin sitedeki metninin son degistigi an: contentChangedAt, yoksa (eski kayit) updatedAt. */
+export function entryContentChangedAt(e: unknown): Date | null {
+  if (!e || typeof e !== 'object') return null;
+  for (const v of [(e as LiveEntry).contentChangedAt, (e as LiveEntry).updatedAt]) {
+    const t = typeof v === 'string' ? Date.parse(v) : Number.NaN;
+    if (Number.isFinite(t)) return new Date(t);
+  }
+  return null;
+}
+
+/**
+ * Yazinin canli kopyalarinda metnin EN SON degistigi an (entryContentChangedAt'in
+ * en yenisi). lastLiveWriteAt'in "icerik" karsiligi: tazelik ve lastmod bunu okur.
+ */
+export function lastContentChangeAt(publishedTo: unknown): Date | null {
+  let latest: number | null = null;
+  for (const e of liveEntries(publishedTo)) {
+    const d = entryContentChangedAt(e);
+    if (d && (latest === null || d.getTime() > latest)) latest = d.getTime();
+  }
+  return latest === null ? null : new Date(latest);
+}
+
 // ─────────────────────────────────────────────────────────────────────────
 //  ELLE GUNCELLEME BEKLEYEN CANLI KOPYA (paylasilan sozlesme)
 //

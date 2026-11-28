@@ -161,6 +161,38 @@ describe('yayindaki WordPress yazisi YERINDE guncellenir', () => {
     }
   });
 
+  it('contentChangedAt: ayni metni yeniden yazmak ilerletmez, degisen metin ve izsiz eski kayit ilerletir (lastmod / karne tazeligi)', async () => {
+    // 1) ilk yerinde guncelleme: kayit izsiz (eski) — karsilastirilamaz, simdi
+    const c1 = build({ targets: [WP], publishedTo: [wpLive] });
+    await run(c1, ['t-wp']);
+    const e1 = c1.published().data.publishedTo[0];
+    expect(e1.contentChangedAt).toBe(e1.updatedAt);
+    expect(typeof e1.contentHash).toBe('string');
+
+    // 2) ayni metin, kayit izli: son yazim ilerler, metnin degistigi an korunur
+    const OLD = '2026-03-01T00:00:00.000Z';
+    const same = { ...wpLive, updatedAt: '2026-04-01T00:00:00.000Z', contentHash: e1.contentHash, contentChangedAt: OLD };
+    const c2 = build({ targets: [WP], publishedTo: [same] });
+    await run(c2, ['t-wp']);
+    const e2 = c2.published().data.publishedTo[0];
+    expect(Date.parse(e2.updatedAt)).toBeGreaterThan(Date.parse(same.updatedAt));
+    expect(e2.contentChangedAt).toBe(OLD);
+
+    // 2b) bu alandan once yazilmis izli kayit (contentChangedAt yok): onceki son yazim
+    const legacy = { ...wpLive, updatedAt: '2026-04-01T00:00:00.000Z', contentHash: e1.contentHash };
+    const c2b = build({ targets: [WP], publishedTo: [legacy] });
+    await run(c2b, ['t-wp']);
+    expect(c2b.published().data.publishedTo[0].contentChangedAt).toBe(legacy.updatedAt);
+
+    // 3) metin degisti (iz farkli): simdi
+    const changed = { ...same, contentHash: 'eski-metnin-izi' };
+    const c3 = build({ targets: [WP], publishedTo: [changed] });
+    await run(c3, ['t-wp']);
+    const e3 = c3.published().data.publishedTo[0];
+    expect(e3.contentChangedAt).toBe(e3.updatedAt);
+    expect(Date.parse(e3.contentChangedAt)).toBeGreaterThan(Date.parse(OLD));
+  });
+
   it('adaptor kimlik/adres dondurmezse onceki kayittaki kimlik ve adres korunur', async () => {
     behavior.WORDPRESS_REST = { update: () => ({ ok: true }) };
     const c = build({ targets: [WP], publishedTo: [wpLive] });

@@ -5,7 +5,7 @@ import { safeFetchText } from '../common/safe-fetch.js';
 import { isCanonicalSiteId } from '../common/site-id.js';
 import { resolveArticleUrl } from '../articles/article-url.util.js';
 import {
-  articleContentHash, entryRetired, liveEntries, liveEntryRef, liveEntrySlug, unseenWordPressDraftCopy, wordPressPlainLink, type LiveEntry,
+  articleContentHash, entryContentChangedAt, entryRetired, liveEntries, liveEntryRef, liveEntrySlug, unseenWordPressDraftCopy, wordPressPlainLink, type LiveEntry,
 } from '../articles/republish-policy.js';
 
 /** ai:summary tavani — makale ozetleriyle ayni (meta aciklamanin ilk 200 karakteri) */
@@ -275,6 +275,8 @@ type PublishedEntry = {
   externalUrl?: unknown;
   url?: unknown;
   updatedAt?: unknown;
+  /** Bu adresteki metnin son degistigi an (republish-policy nextContentChangedAt) — lastmod */
+  contentChangedAt?: unknown;
   /** Kopya WordPress cop kutusunda bulundu (sozlesme C3): canli degil */
   trashedAt?: unknown;
   /** Bu adreste yazinin DAHA ESKI bir metni yayinda (republish-policy refreshManualUpdateFlags) */
@@ -489,10 +491,16 @@ export function flagRetiredCanonicalCopies(input: {
 }
 
 /**
- * Haritadaki <lastmod>: adresi veren canli kopyaya en son yazildigi an (yayin
- * kaydinin updatedAt'i: yerinde guncelleme, ayni yolun uzerine yazma ya da
- * musterinin "guncelledim" bildirimi); kayit bunu tasimiyorsa ilk yayin
- * tarihi, o da yoksa kayit tarihi.
+ * Haritadaki <lastmod>: adresi veren canli kopyadaki METNIN son degistigi an
+ * (yayin kaydinin contentChangedAt'i: yeni metinle yerinde guncelleme, ayni yolun
+ * uzerine yazma ya da musterinin "guncelledim" bildirimi). Bu alandan once
+ * yazilmis kayitta updatedAt (son yazim), o da yoksa ilk yayin tarihi, o da
+ * yoksa kayit tarihi.
+ *
+ * 29.11.2026: updatedAt her basarili yazimda ilerliyordu; degismemis yaziyi
+ * yeniden yayinlamak ("Yayınla"ya tekrar basmak) sayfayi "bugun degisti" diye
+ * ilan ediyordu. contentChangedAt metnin izi (contentHash) degismedikce ilerlemez
+ * (republish-policy nextContentChangedAt).
  *
  * NEDEN: yerinde guncelleme artik publishedAt'i (ilk yayin) ilerletmiyor;
  * lastmod ilk yayinda kaliyor, guncellenen sayfa "degismedi" diye ilan
@@ -506,9 +514,9 @@ export function flagRetiredCanonicalCopies(input: {
  * https://www.sitemaps.org/protocol.html,
  * https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap
  */
-export function articleLastmod(entry: { updatedAt?: unknown } | null | undefined, publishedAt: Date | null, createdAt: Date): Date {
-  const t = typeof entry?.updatedAt === 'string' ? Date.parse(entry.updatedAt) : Number.NaN;
-  if (Number.isFinite(t)) return new Date(t);
+export function articleLastmod(entry: { updatedAt?: unknown; contentChangedAt?: unknown } | null | undefined, publishedAt: Date | null, createdAt: Date): Date {
+  const changed = entryContentChangedAt(entry);
+  if (changed) return changed;
   return publishedAt ?? createdAt;
 }
 

@@ -338,7 +338,8 @@ export class ArticlesService {
    * (manualUpdatePending / manualUpdatePendingSince) kalkar.
    *
    * Kayda o anki metnin izi (contentHash) ve manualUpdatedAt yazilir; updatedAt
-   * (son canli yazim) da ilerler. NEDEN: sonraki yayinlar "hedefteki metin eski
+   * (son canli yazim) ve contentChangedAt (metnin sitede degistigi an: musteri
+   * eski kopyanin yerine guncel metni yapistirdi) da ilerler. NEDEN: sonraki yayinlar "hedefteki metin eski
    * mi" kararini bu izle verir (degismemis yazi tekrar isaretlenmez); site
    * haritasi lastmod'u ve icerik pivotunun bekleme suresi sayfanin degistigi
    * ani gorur. Isaretsiz kayitta degisiklik yapilmaz (ayni istek iki kez gelse
@@ -378,7 +379,7 @@ export class ArticlesService {
     if (entry.manualUpdatePending !== true) return { ok: true, status: String(article.status), publishedTo: entries };
 
     const now = new Date().toISOString();
-    const updated: { [key: string]: unknown } = { ...withoutManualUpdateFlag(entry), updatedAt: now, manualUpdatedAt: now, contentHash: articleContentHash(article) };
+    const updated: { [key: string]: unknown } = { ...withoutManualUpdateFlag(entry), updatedAt: now, contentChangedAt: now, manualUpdatedAt: now, contentHash: articleContentHash(article) };
     delete updated.remoteModifiedAt;
     delete updated.remoteEditSkip;
     delete updated.remoteEditSeenAt;

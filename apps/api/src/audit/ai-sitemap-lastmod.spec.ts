@@ -43,6 +43,13 @@ describe('articleLastmod', () => {
     expect(articleLastmod({ updatedAt: 'bozuk' }, FIRST, CREATED)).toBe(FIRST);
     expect(articleLastmod(null, null, CREATED)).toBe(CREATED);
   });
+
+  it('metnin degistigi an (contentChangedAt) son yazimin onune gecer: ayni metni yeniden yazmak lastmod ilerletmez', () => {
+    const e = { updatedAt: '2026-11-29T08:00:00.000Z', contentChangedAt: '2026-10-15T12:00:00.000Z' };
+    expect(articleLastmod(e, FIRST, CREATED).toISOString()).toBe('2026-10-15T12:00:00.000Z');
+    // bozuk contentChangedAt: eski kural (son yazim)
+    expect(articleLastmod({ updatedAt: '2026-10-20T12:00:00.000Z', contentChangedAt: 'x' }, FIRST, CREATED).toISOString()).toBe('2026-10-20T12:00:00.000Z');
+  });
 });
 
 describe('articlePublicEntry — adres ve onu veren kayit (articlePublicUrl ile ayni kural)', () => {
