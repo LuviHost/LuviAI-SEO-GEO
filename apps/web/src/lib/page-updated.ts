@@ -37,6 +37,12 @@ export interface PublicPage {
   path: string;
   /** Son anlamli icerik degisikligi, YYYY-MM-DD */
   updated: string;
+  /**
+   * Ilk yayin tarihi, YYYY-MM-DD — JSON-LD datePublished. Yalniz Article/TechArticle
+   * schema'si basan sayfalarda dolu. Deger sayfa dosyasinin ilk committen alindi:
+   *   git log --diff-filter=A --follow --format=%cs -- <page.tsx> | tail -1
+   */
+  published?: string;
   changeFrequency: ChangeFrequency;
   priority: number;
 }
@@ -82,15 +88,15 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
   { path: '/rehber/ajanslar-icin-yapay-zeka-gorunurluk-raporu', updated: '2026-11-14', changeFrequency: 'monthly', priority: 0.7 },
   { path: '/help',                  updated: '2026-10-30', changeFrequency: 'monthly', priority: 0.5 },
   // Help center alt sayfalari — SEO + AI alintisi icin kritik (her biri modul rehberi)
-  { path: '/help/getting-started',  updated: '2026-11-11', changeFrequency: 'monthly', priority: 0.6 },
-  { path: '/help/ai-visibility',    updated: '2026-11-11', changeFrequency: 'monthly', priority: 0.6 },
-  { path: '/help/aso',              updated: '2026-10-18', changeFrequency: 'monthly', priority: 0.6 },
-  { path: '/help/asa-asc',          updated: '2026-10-18', changeFrequency: 'monthly', priority: 0.6 },
-  { path: '/help/auto-pilot',       updated: '2026-11-11', changeFrequency: 'monthly', priority: 0.6 },
-  { path: '/help/api-keys',         updated: '2026-10-18', changeFrequency: 'monthly', priority: 0.6 },
-  { path: '/help/billing',          updated: '2026-11-11', changeFrequency: 'monthly', priority: 0.6 },
-  { path: '/help/video',            updated: '2026-11-11', changeFrequency: 'monthly', priority: 0.6 },
-  { path: '/help/glossary',         updated: '2026-11-11', changeFrequency: 'monthly', priority: 0.6 },
+  { path: '/help/getting-started',  updated: '2026-11-11', published: '2026-05-27', changeFrequency: 'monthly', priority: 0.6 },
+  { path: '/help/ai-visibility',    updated: '2026-11-11', published: '2026-05-27', changeFrequency: 'monthly', priority: 0.6 },
+  { path: '/help/aso',              updated: '2026-10-18', published: '2026-05-27', changeFrequency: 'monthly', priority: 0.6 },
+  { path: '/help/asa-asc',          updated: '2026-10-18', published: '2026-05-27', changeFrequency: 'monthly', priority: 0.6 },
+  { path: '/help/auto-pilot',       updated: '2026-11-11', published: '2026-05-27', changeFrequency: 'monthly', priority: 0.6 },
+  { path: '/help/api-keys',         updated: '2026-10-18', published: '2026-05-27', changeFrequency: 'monthly', priority: 0.6 },
+  { path: '/help/billing',          updated: '2026-11-11', published: '2026-05-27', changeFrequency: 'monthly', priority: 0.6 },
+  { path: '/help/video',            updated: '2026-11-11', published: '2026-10-21', changeFrequency: 'monthly', priority: 0.6 },
+  { path: '/help/glossary',         updated: '2026-11-11', published: '2026-06-09', changeFrequency: 'monthly', priority: 0.6 },
   // 11.11.2026: uc sayfanin gorunur tarihi PR #69'da (Meta/Muse aktarimi) 11 Kasim oldu ama bu
   // satirlar guncellenmemisti; page-updated.spec main'de kirmiziydi, sitemap eski tarihi veriyordu.
   { path: '/privacy',               updated: '2026-11-27', changeFrequency: 'yearly',  priority: 0.3 },
@@ -104,6 +110,11 @@ export function pageUpdated(path: string): string {
   const page = PUBLIC_PAGES.find((p) => p.path === path);
   if (!page) throw new Error(`PUBLIC_PAGES'te yok: ${path}`);
   return page.updated;
+}
+
+/** Sayfanin ilk yayin tarihi; listede yoksa ya da alan bossa undefined. */
+export function pagePublished(path: string): string | undefined {
+  return PUBLIC_PAGES.find((p) => p.path === path)?.published;
 }
 
 const AYLAR_TR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];

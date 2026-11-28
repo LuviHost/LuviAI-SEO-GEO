@@ -1,6 +1,8 @@
 import type { NextConfig } from 'next';
 
 const config: NextConfig = {
+  /** "X-Powered-By: Next.js" kullanilan catiyi disariya ilan etmesin. */
+  poweredByHeader: false,
   /**
    * NEDEN env'den: canli sunucu `.next/standalone/apps/web/server.js` uzerinden calisiyor ve
    * `pnpm build` tam o klasoru silip yeniden yaziyordu — build suren 2-3 dakika boyunca site
@@ -56,7 +58,41 @@ const config: NextConfig = {
         source: '/:path*',
         headers: [
           { key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
+          /**
+           * Guvenlik basliklari (17.11.2026 dis SEO denetiminde eksik cikti). Siteyi baska
+           * alan adinin cercevelemesi kapali; karne sayfasinin srcDoc iframe'i ve PayTR'nin
+           * kendi iframe'i etkilenmez. CSP bilerek script kisitlamiyor: GTM, Clarity ve
+           * Next'in satir ici betikleri icin nonce altyapisi yok; yanlis bir script-src
+           * odemeyi ve olcumu sessizce kirar. HSTS Cloudflare'den geliyor, burada tekrarlanmaz.
+           */
+          { key: 'Content-Security-Policy', value: "frame-ancestors 'self'; base-uri 'self'; object-src 'none'" },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), usb=(), browsing-topics=()' },
         ],
+      },
+      /**
+       * PayTR donus sayfalari (PAYTR_OK_URL / PAYTR_FAIL_URL, api paytr.service) odeme
+       * penceresindeki PayTR iframe'inin ICINDE acilir. 3D Secure sonrasi PayTR yonlendirmeyi
+       * kendi alt cercevesinde yaparsa ust zincirde paytr.com olur ve 'self' sayfayi engellerdi
+       * (musteri "baglanti reddedildi" gorurdu; plan webhook'la yine acilir). Yalniz bu iki
+       * sayfada PayTR ust cerceve olabilir. Next: ayni anahtari ayarlayan sonraki kural
+       * oncekini ezer.
+       */
+      {
+        source: '/billing/:result(success|failure)',
+        headers: [
+          { key: 'Content-Security-Policy', value: "frame-ancestors 'self' https://www.paytr.com https://*.paytr.com; base-uri 'self'; object-src 'none'" },
+        ],
+      },
+      /**
+       * X-Frame-Options yalniz eski tarayicilar icin (frame-ancestors'in eski esi) ve kaynak
+       * listesi alamaz; PayTR donus sayfalarinda HIC gonderilmez, yoksa CSP'deki PayTR izniyle
+       * celisirdi. Diger her yolda SAMEORIGIN.
+       */
+      {
+        source: '/:path((?!billing/(?:success|failure)$).*)',
+        headers: [{ key: 'X-Frame-Options', value: 'SAMEORIGIN' }],
       },
       /**
        * Ajan kesif belgeleri (public/.well-known). Uzantisiz dosyaya Next

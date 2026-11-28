@@ -3,7 +3,7 @@ import { Children, isValidElement, type ReactElement, type ReactNode } from 'rea
 import { ArrowLeft } from 'lucide-react';
 import { PageUpdatedLine } from '@/components/page-updated-line';
 import { VITRIN_LINK, VitrinBand, VitrinHero, VitrinSection } from '@/components/vitrin/vitrin-page';
-import { pageUpdated } from '@/lib/page-updated';
+import { pagePublished, pageUpdated } from '@/lib/page-updated';
 import { cn } from '@/lib/utils';
 
 /**
@@ -91,6 +91,7 @@ export function HelpArticle({
   // Tarih tek kaynaktan (lib/page-updated.ts): gorunur satir, dateModified ve sitemap ayni
   const path = slug ? `/help/${slug}` : '/help';
   const updated = pageUpdated(path);
+  const published = pagePublished(path);
   const [titleA, titleB] = splitTitle(title);
 
   return (
@@ -123,7 +124,11 @@ export function HelpArticle({
             description: intro,
             url: articleUrl,
             inLanguage: 'tr-TR',
+            // datePublished + image: Google Article icin onerilen alanlar; 17.11.2026 dis SEO
+            // denetimi sekiz yardim sayfasinda ikisinin eksik oldugunu bildirdi.
+            ...(published ? { datePublished: published } : {}),
             dateModified: updated,
+            image: `${siteUrl}/og-image.png`,
             author: { '@type': 'Organization', name: 'RanksUp', url: siteUrl },
             publisher: { '@type': 'Organization', name: 'RanksUp', url: siteUrl, logo: { '@type': 'ImageObject', url: `${siteUrl}/og-image.png` } },
             // Speakable — Google Voice / Assistant için en üstteki paragraf okunabilir
