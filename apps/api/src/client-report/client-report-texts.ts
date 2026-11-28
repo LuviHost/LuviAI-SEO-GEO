@@ -397,7 +397,7 @@ export const BULGU_METINLERI: Readonly<Record<string, (b: BulguBaglami) => strin
   faq_missing: (b) => geoBulgusu('Sayfalarda görünür soru-cevap bölümü yok ya da çok az.', b),
   definition_missing: (b) => geoBulgusu('Sayfalarda "X nedir?" sorusuna doğrudan cevap veren tanım içeriği az.', b),
   citation_format_missing: (b) => geoBulgusu('Sayfalarda liste ve tablo biçimi az kullanılıyor.', b),
-  // Sinyal sayfa ortalamasidir (tarih yok 0, eski tarih 30-60, yeni 100): < 30 "hic yok" degil "cogunda yok"
+  // Sinyal sayfa ortalamasidir (GEO v7: tarih yok 0, okunamayan 50, okunabilir 100; v6'da eski tarih 30-60): < 30 "hic yok" degil "cogunda yok"
   freshness_missing: (b) => geoBulgusu('Örneklenen sayfaların çoğunda yayın ya da güncelleme tarihi bilgisi yok.', b),
   evidence_missing: (b) => geoBulgusu('İçerik sayfalarında kaynaklı rakam, karşılaştırma tablosu ya da adım listesi gibi kanıt blokları az.', b),
   thin_content_geo: (b) => geoBulgusu('İçerik sayfaları kısa: az kelime ve az alt başlık içeriyor.', b),

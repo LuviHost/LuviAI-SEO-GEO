@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { isYmylNiche } from './trust-contact.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { isHeroPlaceholder } from '../articles/hero-placeholder.js';
-import { lastLiveWriteAt } from '../articles/republish-policy.js';
+import { lastContentChangeAt } from '../articles/republish-policy.js';
 import { isUnverifiedCheck } from './audit-checks.service.js';
 import { CRITICAL_SEARCH_BOTS } from './robots-check.js';
 import { crawlAccessMessage, crawlAccessNewerThanAudit, readCrawlAccess } from '../sites/crawl-access.js';
@@ -635,10 +635,13 @@ export class GeoScoreCardService {
       return unmeasuredPillar('freshness', 'Tazelik', 2, NO_RANKSUP_ARTICLES_REASON);
     }
 
-    // Guncelleme = yazinin sitedeki metnine son ICERIK yazimi: yayin kayitlarinin
-    // updatedAt'i (republish-policy lastLiveWriteAt: yerinde guncelleme, ayni
-    // yolun uzerine yazma, musterinin "guncelledim" bildirimi); kayit
-    // tasimiyorsa ilk yayin tarihi. Icerik pivotunun bekleme suresiyle ayni kural.
+    // Guncelleme = yazinin sitedeki METNININ son degistigi an: yayin kayitlarinin
+    // contentChangedAt'i (republish-policy lastContentChangeAt: yeni metinle yerinde
+    // guncelleme, ayni yolun uzerine yazma, musterinin "guncelledim" bildirimi);
+    // bu alandan once yazilmis kayitta updatedAt, o da yoksa ilk yayin tarihi.
+    // 29.11.2026: eskiden updatedAt (lastLiveWriteAt) okunuyordu; degismemis
+    // yaziyi yeniden yayinlamak onu "guncellendi" saydiriyordu. Google: sayfa
+    // tarihini icerik esasli degismedikce degistirmeyin (gen-ai-attribution-factuality).
     // NEDEN Article.updatedAt DEGIL: satirin her yazimi onu ilerletir (Prisma
     // @updatedAt); canlilik denetiminin defter yazimlari (liveSeenAt, goneSince),
     // iyimser kilitler ve isaretler de. Gunluk canlilik denetimi her canli
@@ -660,7 +663,7 @@ export class GeoScoreCardService {
       for (const a of batch) {
         // Sinirdaki (tam since anindaki) yazi sayimda zaten sayildi
         if (a.publishedAt && a.publishedAt.getTime() >= since.getTime()) continue;
-        const lastWrite = lastLiveWriteAt(a.publishedTo);
+        const lastWrite = lastContentChangeAt(a.publishedTo);
         if (lastWrite && lastWrite.getTime() >= since.getTime()) fresh++;
       }
       if (batch.length < 500) break;

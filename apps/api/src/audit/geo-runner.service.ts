@@ -62,8 +62,17 @@ export interface GeoAccessBlock {
  * v5 `body.text()` icinde `?` + satir sonu ariyordu: <summary>Soru?</summary>
  * hemen ardindan cevap gelince "Soru?Cevap" olup sayilmiyordu, script
  * icerigindeki `?\n` ise sayiliyordu. Ayni sitenin SSS puani degisebilir.
+ *
+ * v7 (29.11.2026): tarih sinyali tarihin YASINI degil VARLIGINI puanlar —
+ * okunabilir yayin / guncelleme tarihi 100, okunamayan 50, yok 0. v6 son 12 ay
+ * 100, 12-24 ay 60, daha eski 30 veriyordu: tek taramada icerigin degisip
+ * degismedigi bilinemez, yani sayfaya dokunmadan tarihi ileri almak puani
+ * 30'dan 100'e cikariyordu. Google uretken AI atif belgesi (24.11.2026):
+ * "Avoid changing a page's date unless the content has substantially changed"
+ * (developers.google.com/search/docs/fundamentals/gen-ai-attribution-factuality).
+ * Eski tarihli sayfalarin tarih puani yukselir (agirlik 10).
  */
-export const GEO_METHOD_VERSION = 6;
+export const GEO_METHOD_VERSION = 7;
 
 export interface GeoAuditResult {
   score: number | null;
@@ -295,17 +304,9 @@ export class GeoRunnerService {
       $("meta[property=\"article:published_time\"]").attr("content"),
       ldDate("datePublished"),
     ].map((v) => v?.trim()).find((v) => !!v);
+    // v7: tarihin yasi puanlanmaz (bkz. GEO_METHOD_VERSION) — tarihi ileri almak puan kazandirmaz
     let freshScore = 0;
-    if (dateSignal) {
-      const time = new Date(dateSignal).getTime();
-      if (Number.isNaN(time)) freshScore = 50; // tarih var ama okunamiyor
-      else {
-        const ageMonths = (Date.now() - time) / (1000 * 60 * 60 * 24 * 30);
-        if (ageMonths < 12) freshScore = 100;
-        else if (ageMonths < 24) freshScore = 60;
-        else freshScore = 30;
-      }
-    }
+    if (dateSignal) freshScore = Number.isNaN(new Date(dateSignal).getTime()) ? 50 : 100;
 
     // 7) Citation/list/table format
     const listCount = $("ul, ol").length;
