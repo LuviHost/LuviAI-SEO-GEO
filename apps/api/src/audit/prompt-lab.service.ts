@@ -251,6 +251,20 @@ export class PromptLabService {
     return this.prisma.geoPrompt.count({ where: { siteId, trackedAppId: null, isActive: true } });
   }
 
+  /**
+   * Soru hakki + aktif soru metinleri — GEO Lab'deki Search Console onerileri
+   * (analytics/comparison-queries.service) "takipte" ve "hak dolu" gostersin diye.
+   * create() ile AYNI sayim: aktif, uygulamaya bagli olmayan sorular.
+   */
+  async trackingInfo(siteId: string): Promise<{ cap: number; active: number; texts: string[]; tags: string[] }> {
+    const [cap, rows] = await Promise.all([
+      this.promptCap(siteId),
+      this.prisma.geoPrompt.findMany({ where: { siteId, trackedAppId: null, isActive: true }, select: { text: true, tags: true } }),
+    ]);
+    const tags = rows.flatMap((r) => (Array.isArray(r.tags) ? r.tags.filter((t): t is string => typeof t === 'string') : []));
+    return { cap, active: rows.length, texts: rows.map((r) => r.text), tags };
+  }
+
   private promptCapError(cap: number): BadRequestException {
     return new BadRequestException(
       `Bu planda site başına en fazla ${cap} aktif soru takip edilebilir. Yeni soru için birini pasife al ya da sil.`,

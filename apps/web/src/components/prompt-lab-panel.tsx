@@ -15,6 +15,7 @@ import { runAllProgressText, watchRunAll } from '@/lib/prompt-lab-run-all';
 import type { LocalPromptMeta, LocalRunSummary } from '@/lib/local-visibility';
 import { LocalPromptBadge, LocalPromptsTab, LocalResultView } from '@/components/prompt-lab-local';
 import { PromptLatestRunView } from '@/components/prompt-latest-run';
+import { GscComparisonSuggestions } from '@/components/prompt-lab-gsc-comparison';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
@@ -321,6 +322,9 @@ function PromptsTab({ siteId }: { siteId: string }) {
           ))}
         </div>
       )}
+
+      {/* Search Console'dan karsilastirma aramalari → tek tikla takip sorusu (prompt-lab-gsc-comparison.tsx) */}
+      <GscComparisonSuggestions siteId={siteId} onAdded={refreshQuietly} />
     </div>
   );
 }
