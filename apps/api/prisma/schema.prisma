@@ -295,6 +295,8 @@ model Site {
   // Webhook bildirimleri (Slack/Discord)
   notifyWebhookUrl  String? // Slack/Discord incoming webhook URL
   notifyWebhookKind String? // slack | discord
+  /// Baglanti adi: "Slack'e ekle" (OAuth) ile kurulan baglantida "#kanal (Calisma alani)". Elle girilen adreste bos. Panel gosterir (adres gizli kalir).
+  notifyWebhookLabel String? @db.VarChar(200)
 
   /**
    * Live Crawler ingest sirri — edge kaynaklarinin (Cloudflare Worker / WP

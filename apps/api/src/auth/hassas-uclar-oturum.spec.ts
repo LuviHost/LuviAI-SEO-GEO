@@ -60,7 +60,7 @@ describe('GSC/GA kesme ve baslatma — sahiplik', () => {
     };
     const gsc = { disconnect: vi.fn(async () => ({ ok: true })), buildAuthorizationUrl: vi.fn(() => 'https://accounts.google.com/x') };
     const ga = { disconnect: vi.fn(async () => ({ ok: true })), buildAuthorizationUrl: vi.fn(() => 'https://accounts.google.com/y') };
-    const ctl = new AuthController({} as any, gsc as any, ga as any, {} as any, prisma as any, {} as any);
+    const ctl = new AuthController({} as any, gsc as any, ga as any, {} as any, prisma as any, {} as any, {} as any);
     return { ctl, gsc, ga, prisma };
   }
   const req = (id: string, role = 'USER') => ({ user: { id, role } }) as any;

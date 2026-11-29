@@ -12,7 +12,7 @@
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
-export type OAuthProviderId = 'gsc' | 'ga' | 'google-ads' | 'meta-ads' | 'gbp';
+export type OAuthProviderId = 'gsc' | 'ga' | 'google-ads' | 'meta-ads' | 'gbp' | 'slack';
 
 const FINISH_PATH: Record<OAuthProviderId, string> = {
   gsc: '/auth/gsc/finish',
@@ -20,6 +20,7 @@ const FINISH_PATH: Record<OAuthProviderId, string> = {
   'google-ads': '/oauth/google-ads/finish',
   'meta-ads': '/oauth/meta-ads/finish',
   gbp: '/gbp/oauth/finish',
+  slack: '/auth/slack/finish',
 };
 
 /** Ayni anahtar iki kez gonderilmesin (StrictMode cift efekt, yeniden render) — sunucu da tek kullanimlik */
@@ -76,4 +77,21 @@ export function oauthCallbackErrorText(provider: 'gsc' | 'ga' | 'gbp', code: str
   if (code === 'scope_not_granted') return SCOPE_TEXT[provider];
   if (code && Object.prototype.hasOwnProperty.call(ERROR_TEXT, code)) return ERROR_TEXT[code];
   return FALLBACK_TEXT[provider];
+}
+
+/** `?slack=error&slackerror=<kod>` → kullaniciya gosterilecek metin (api oauth-state.ts ile ayni kodlar) */
+const SLACK_ERROR_TEXT: Record<string, string> = {
+  state_invalid: 'Bağlantı isteği geçersiz ya da daha önce kullanılmış. "Slack\'e ekle"ye yeniden bas.',
+  state_expired: 'Bağlantı isteğinin süresi doldu (10 dakika). "Slack\'e ekle"ye yeniden bas.',
+  access_denied: 'Slack izin ekranında izin verilmedi. Bağlamak için yeniden başlatıp izin ver.',
+  provider_error: 'Slack bağlantıyı tamamlamadı. Lütfen tekrar dene.',
+  session_mismatch: 'Bağlantıyı başlatan RanksUp hesabı ile bu tarayıcıdaki oturum eşleşmiyor. Aynı hesapla giriş yapıp yeniden başlat.',
+  site_access_denied: 'Bu siteye erişim yetkin yok.',
+  scope_not_granted: 'Slack izin ekranında mesajların gideceği bir kanal seçilmedi. Yeniden başlatıp bir kanal seç.',
+  token_exchange_failed: 'Slack bağlantısı tamamlanamadı. "Slack\'e ekle"ye yeniden bas.',
+};
+
+export function slackCallbackErrorText(code: string | null | undefined): string {
+  if (code && Object.prototype.hasOwnProperty.call(SLACK_ERROR_TEXT, code)) return SLACK_ERROR_TEXT[code];
+  return 'Slack bağlantısı tamamlanamadı, tekrar dene.';
 }

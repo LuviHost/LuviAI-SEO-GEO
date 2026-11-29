@@ -7,6 +7,7 @@ import { AuthGuard } from './auth.guard.js';
 import { SiteAccessGuard } from './site-access.guard.js';
 import { GscOAuthService } from './gsc-oauth.service.js';
 import { GaOAuthService } from './ga-oauth.service.js';
+import { SlackOAuthService } from './slack-oauth.service.js';
 import { AppleSiwaService } from './apple-siwa.service.js';
 
 /**
@@ -24,7 +25,7 @@ import { AppleSiwaService } from './apple-siwa.service.js';
     }),
   ],
   controllers: [AuthController, AdminOtpController],
-  providers: [AuthService, AuthGuard, SiteAccessGuard, GscOAuthService, GaOAuthService, AppleSiwaService],
-  exports: [AuthService, AuthGuard, SiteAccessGuard, GscOAuthService, GaOAuthService, AppleSiwaService],
+  providers: [AuthService, AuthGuard, SiteAccessGuard, GscOAuthService, GaOAuthService, AppleSiwaService, SlackOAuthService],
+  exports: [AuthService, AuthGuard, SiteAccessGuard, GscOAuthService, GaOAuthService, AppleSiwaService, SlackOAuthService],
 })
 export class AuthModule {}

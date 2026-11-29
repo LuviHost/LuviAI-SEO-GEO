@@ -114,7 +114,7 @@ describe('GSC/GA uclari — varyant kimlik ne state\'e ne disconnect\'e gider', 
     });
     const gsc = svc();
     const ga = svc();
-    const ctl = new AuthController({} as any, gsc as any, ga as any, {} as any, prisma, {} as any);
+    const ctl = new AuthController({} as any, gsc as any, ga as any, {} as any, prisma, {} as any, {} as any);
     return { ctl, gsc, ga };
   }
   const reqAs = (user: any) => ({ user, headers: {} }) as any;

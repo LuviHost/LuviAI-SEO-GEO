@@ -9,6 +9,7 @@ import { SessionOnly } from './session-only.decorator.js';
 import { AuthService } from './auth.service.js';
 import { GscOAuthService } from './gsc-oauth.service.js';
 import { GaOAuthService } from './ga-oauth.service.js';
+import { SlackOAuthService } from './slack-oauth.service.js';
 import { EMAIL_NOT_SENT_STATUSES, EmailService } from '../email/email.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { assertSiteAccess } from './site-access.js';
@@ -60,6 +61,7 @@ export class AuthController {
     private readonly email: EmailService,
     private readonly prisma: PrismaService,
     private readonly apple: AppleSiwaService,
+    private readonly slack: SlackOAuthService,
   ) {}
 
   /** Session JWT üret — AuthGuard Bearer branch ile birebir simetrik. */
@@ -338,6 +340,85 @@ export class AuthController {
   async disconnectGa(@Body() body: { siteId: string }, @Req() req: Request) {
     await assertSiteAccess(this.prisma, (req as any).user, body?.siteId);
     return this.ga.disconnect(body.siteId);
+  }
+
+  // ─── Slack'e ekle (slack-oauth.service.ts) ─────────────────
+
+  /** GET /api/auth/slack/available — anahtarlar tanimli mi (panel dugmeyi buna gore gosterir) */
+  @Get('slack/available')
+  slackAvailable() {
+    return { available: this.slack.isConfigured() };
+  }
+
+  /** GET /api/auth/slack/start?siteId=xxx → Slack izin ekrani adresi (tek kullanimlik state) */
+  @SessionOnly()
+  @Get('slack/start')
+  async startSlackOAuth(@Query('siteId') siteId: string, @Req() req: Request) {
+    if (!this.slack.isConfigured()) throw new BadRequestException('Slack bağlantısı henüz açık değil.');
+    const user = (req as any).user;
+    const site = await assertSiteAccess(this.prisma, user, siteId);
+    const state = await issueOAuthState(this.prisma, { userId: user.id, siteId: site.id, provider: 'slack' });
+    return { url: this.slack.buildAuthorizationUrl(state) };
+  }
+
+  /** GET /api/auth/slack/callback?code=...&state=... — Slack'ten donen tarayici yonlendirmesi (public) */
+  @Public()
+  @Get('slack/callback')
+  async slackCallback(
+    @Query('code') code: string,
+    @Query('state') state: string,
+    @Query('error') error: string | undefined,
+    @Req() req: Request,
+    @Res() res: Response,
+  ) {
+    const web = process.env.WEB_BASE_URL ?? '';
+    res.setHeader('Cache-Control', 'no-store');
+    let record: OAuthStateRecord | undefined;
+    try {
+      const outcome = await resolveOAuthCallback(this.prisma, 'slack', { code, state, error }, await readSessionUserId(req));
+      record = outcome.record;
+      if (outcome.kind === 'park') {
+        return res.redirect(`${web}${this.connectionsPath(record.siteId)}?slack=finish&k=${outcome.key}`);
+      }
+      await this.assertRecordAccess(record);
+      await this.slack.completeConnection(record.siteId, outcome.code);
+      return res.redirect(`${web}${this.connectionsPath(record.siteId)}?slack=connected`);
+    } catch (err) {
+      const code = oauthErrorCode(err);
+      if (!(err instanceof OAuthFlowError)) {
+        this.logger.error(`slack OAuth callback beklenmeyen hata: ${String((err as any)?.message ?? err).slice(0, 200)}`);
+      } else {
+        this.logger.warn(`slack OAuth callback reddedildi: ${code}`);
+      }
+      const rec = err instanceof OAuthFlowError
+        ? err.record ?? (code === 'session_mismatch' || code === 'site_access_denied' ? undefined : record)
+        : record;
+      const target = rec ? this.connectionsPath(rec.siteId) : '/dashboard';
+      return res.redirect(`${web}${target}?slack=error&slackerror=${code}`);
+    }
+  }
+
+  /** POST /api/auth/slack/finish { key } — oturum callback'te okunamadiysa panel tamamlar */
+  @SessionOnly()
+  @Post('slack/finish')
+  async finishSlack(@Body() body: { key?: string }, @Req() req: Request) {
+    const user = (req as any).user;
+    if (!user?.id) throw new ForbiddenException('Oturum gerekli');
+    try {
+      const { record, code } = await resolveParkedFinish(this.prisma, 'slack', body?.key, user.id);
+      try {
+        await assertSiteAccess(this.prisma, user, record.siteId);
+      } catch {
+        throw new OAuthFlowError('site_access_denied');
+      }
+      const { label } = await this.slack.completeConnection(record.siteId, code);
+      return { ok: true, siteId: record.siteId, label };
+    } catch (err) {
+      if (!(err instanceof OAuthFlowError)) {
+        this.logger.error(`slack OAuth finish beklenmeyen hata: ${String((err as any)?.message ?? err).slice(0, 200)}`);
+      }
+      throw oauthHttpError(err, 'slack');
+    }
   }
 
   // ─── Google OAuth yardimcilari ─────────────────────────────
