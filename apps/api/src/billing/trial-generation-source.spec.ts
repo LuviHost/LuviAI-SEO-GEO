@@ -61,7 +61,7 @@ describe('QuotaService.consumeArticleAllowance — denemede yayin hedefi sarti',
     // 11.11.2026: devam yolu Profesyonel ("plan seç" Baslangic'i da kapsardi; orada makale yok)
     const doldu = await q.consumeArticleAllowance('u1', 's1').catch((e) => e);
     expect(doldu).toBeInstanceOf(ForbiddenException);
-    expect(doldu.message).toBe('Deneme hesabındaki 2 ücretsiz makale hakkını kullandın. Makale üretimine devam etmek için Profesyonel plana geç.');
+    expect(doldu.message).toBe('Deneme hesabındaki 2 ücretsiz makale hakkını kullandın. Makale üretimine devam etmek için Büyüme planına geç.');
     expect(prisma.row.articlesUsedThisMonth).toBe(2);
   });
 
@@ -85,7 +85,7 @@ describe('QuotaService.consumeArticleAllowance — denemede yayin hedefi sarti',
       const q = new QuotaService(prisma);
       const err = await q.consumeArticleAllowance('u1', 's1').catch((e) => e);
       expect(err).toBeInstanceOf(ForbiddenException);
-      expect(err.message).toBe('Makale üretimi bu pakette yok. Makale üretmek için Profesyonel plana geç.');
+      expect(err.message).toBe('Makale üretimi bu pakette yok. Makale üretmek için Büyüme planına geç.');
       // Kaynak (yayin hedefi) kodu degil: hedef baglamak Baslangic'ta makale actirmaz
       expect((err.getResponse() as any)?.code).not.toBe(TRIAL_SOURCE_REQUIRED_CODE);
       expect(prisma.row.articlesUsedThisMonth).toBe(0);

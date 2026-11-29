@@ -78,7 +78,7 @@ export interface QueryCardLabels {
   aiAnswer: string;
   truncated: string;
   lockedHint: string;
-  /** Kilitli asistanlarin notu, {plan} yer tutuculu ("{plan} planda ölçülür") */
+  /** Kilitli asistanlarin notu, {plan} yer tutuculu ("{plan} planında ölçülür") */
   lockedEngines?: string;
   /** Kilitli asistan grubunun ekran okuyucu adi */
   lockedEnginesAria?: string;

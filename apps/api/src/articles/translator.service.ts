@@ -56,7 +56,7 @@ const TRANSLATED_FROM_PATH = '$.translated_from';
  * "makale uretimi yok" denen pakette sinirsiz makale uretilebiliyordu.
  */
 export const NO_ARTICLE_PLAN_TRANSLATION_REFUSED =
-  `Makale çevirisi bu pakette yok: çeviri yeni bir makale üretir, makale üretimi ${articleOfferPlan().name_tr} ve üzeri planlarda. ${articleOfferPlan().name_tr} plana geçtiğinde çeviri açılır.`;
+  `Makale çevirisi bu pakette yok: çeviri yeni bir makale üretir, makale üretimi ${articleOfferPlan().name_tr} ve üzeri planlarda. ${articleOfferPlan().name_tr} planına geçtiğinde çeviri açılır.`;
 
 /**
  * Deneme hesabinda ceviri reddi (kullaniciya gider).
@@ -66,11 +66,11 @@ export const NO_ARTICLE_PLAN_TRANSLATION_REFUSED =
  * ceviriyi GERCEKTEN acan plani soyler.
  */
 export const TRIAL_TRANSLATION_REFUSED =
-  `Makale çevirisi ${articleOfferPlan().name_tr} ve üzeri planlarda kullanılabilir: ücretsiz denemede yapay zekâ toplam 2 makale üretir. ${articleOfferPlan().name_tr} plana geçtiğinde çeviri açılır.`;
+  `Makale çevirisi ${articleOfferPlan().name_tr} ve üzeri planlarda kullanılabilir: ücretsiz denemede yapay zekâ toplam 2 makale üretir. ${articleOfferPlan().name_tr} planına geçtiğinde çeviri açılır.`;
 
 /** Plani biten eski musteride ceviri reddi: hesap deneme duzeyinde ama deneme hesabi degil */
 export const LAPSED_TRANSLATION_REFUSED =
-  `${LAPSED_LEAD} ve makale çevirisi kapalı. ${articleOfferPlan().name_tr} plana geçtiğinde çeviri açılır.`;
+  `${LAPSED_LEAD} ve makale çevirisi kapalı. ${articleOfferPlan().name_tr} planına geçtiğinde çeviri açılır.`;
 
 /**
  * Translator — bir makaleyi farkli dile cevirir, yeni Article kaydi olusturur.

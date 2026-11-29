@@ -216,7 +216,7 @@ describe('kaynak: sipariş numarası biçimi API ile aynı', () => {
     const paytr = read('../../../api/src/billing/paytr.service.ts');
     expect(paytr).toContain('return `LUVI${userId.slice(0, 8)}${planId.slice(0, 3).toUpperCase()}${ts}`;');
     expect(paytr).toContain('const planPart = orderId.slice(12, 15);');
-    expect(paytr).toMatch(/STA: 'starter', PRO: 'pro', AGE: 'agency'/);
+    expect(paytr).toMatch(/STA: 'starter', GRO: 'growth', PRO: 'pro', AGE: 'agency'/);
   });
 
   it('yeniden okuma API\'nin genel hız sınırının yarısını aşmıyor (yükseltme penceresinin kendi okumasına yer kalır)', () => {

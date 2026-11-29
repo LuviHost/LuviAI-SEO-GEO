@@ -13,7 +13,7 @@
  * Kilitli kartin govdesindeki metin YER TUTUCUDUR: tarayicida, yazi kimliginden
  * tohumlanan sabit bir kelime listesiyle uretilir, bulaniklastirilarak gosterilir.
  * Hicbir model cagrilmaz, hicbir yere kaydedilmez; metin "yazi hazir" demez,
- * "Profesyonel plana gectiginde yazilir" der.
+ * "Büyüme planına gectiginde yazilir" der (30.11.2026: makale Buyume ve ustunde).
  *
  * 11.11.2026 paket yapisi (api billing/plans.ts): makale uretimi yalniz Profesyonel ve
  * ustunde; Baslangic makale uretmez. Metinler "planini yukselttiginde" diyordu — Baslangic'a
@@ -34,14 +34,14 @@ export const UPGRADE_HREF = '/pricing';
 /** Kilitli yazinin tum metinleri tek yerde: tablo, yazi sayfasi ve ozet ayni dili konusur */
 export const PLAN_LOCK_COPY = {
   badge: 'Kilitli',
-  title: 'Bu makale Profesyonel plana geçtiğinde yazılır',
+  title: 'Bu makale Büyüme planına geçtiğinde yazılır',
   // Kilit iki durumda gelir (api articles/plan-lock.ts): deneme hesabi (toplam 2 makale) ve
   // makale uretimi olmayan paket (Baslangic). Govde ikisi icin de dogru olmali — eski metin
   // "Ücretsiz denemede … bu hak doldu" diye basliyordu, Baslangic hesabinda yanlisti.
-  body: 'Konu takviminde duruyor; makale henüz yazılmadı. Planının makale hakkı bu konuyu kapsamıyor: ücretsiz denemede yapay zekâ toplam 2 makale yazar, Başlangıç planında makale üretimi yoktur. Profesyonel plana geçtiğinde takvimdeki sırasıyla yazılır (otomatik akış durdurulmuşsa “Şimdi üret” ile başlatırsın).',
+  body: 'Konu takviminde duruyor; makale henüz yazılmadı. Planının makale hakkı bu konuyu kapsamıyor: ücretsiz denemede yapay zekâ toplam 2 makale yazar, Başlangıç planında makale üretimi yoktur. Büyüme planına geçtiğinde takvimdeki sırasıyla yazılır (otomatik akış durdurulmuşsa “Şimdi üret” ile başlatırsın).',
   placeholderNote: 'Aşağıdaki bulanık metin yalnızca yer tutucudur; makalenin içeriği değildir.',
   cta: 'Planını yükselt',
-  rowHint: 'Profesyonel plana geçtiğinde yazılır',
+  rowHint: 'Büyüme planına geçtiğinde yazılır',
 } as const;
 
 /** Sunucu bu yaziyi plana kilitli isaretledi mi (yalniz takvimdeki yazi kilitli olabilir) */

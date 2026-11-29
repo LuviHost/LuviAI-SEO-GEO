@@ -115,7 +115,8 @@ describe('SiteAiKeysService.getStatus — rozet olcum motoruyla ayni kural', () 
       const st = await setup(plan, [{ provider: 'xai' }]).svc.getStatus('s1');
       const by = Object.fromEntries(st.providers.map((p) => [p.provider, p]));
       for (const provider of ['xai', 'deepseek']) {
-        expect(by[provider], `${plan}/${provider}`).toMatchObject({ inPlan: false, effectiveSource: 'none', offerPlanName: 'Profesyonel' });
+        // 30.11.2026: DeepSeek Buyume'de baslar, Grok Profesyonel'de
+        expect(by[provider], `${plan}/${provider}`).toMatchObject({ inPlan: false, effectiveSource: 'none', offerPlanName: provider === 'deepseek' ? 'Büyüme' : 'Profesyonel' });
       }
       expect(by.xai.hasByok, plan).toBe(true); // kayit gorunur kalir (silinebilsin), etkin kaynak degil
       for (const provider of ['openai', 'gemini', 'anthropic', 'perplexity']) {

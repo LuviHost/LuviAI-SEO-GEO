@@ -123,13 +123,13 @@ describe('TranslatorService — deneme hesabi (toplam 2 AI makale)', () => {
   it('ret metni ceviriyi GERCEKTEN acan plani soyler; plani biten eski musteriye deneme hitabi yok', async () => {
     const pro = articleOfferPlan().name_tr;
     expect(TRIAL_TRANSLATION_REFUSED).toContain(`${pro} ve üzeri planlarda kullanılabilir`);
-    expect(TRIAL_TRANSLATION_REFUSED).toContain(`${pro} plana geçtiğinde çeviri açılır`);
+    expect(TRIAL_TRANSLATION_REFUSED).toContain(`${pro} planına geçtiğinde çeviri açılır`);
     expect(TRIAL_TRANSLATION_REFUSED).not.toMatch(/ücretli planlarda|Planını yükselttiğinde/);
     const eski = build({ plan: 'TRIAL', lapsed: true });
     const r = await eski.svc.translate('a1', 'en', 's1');
     expect(r).toMatchObject({ ok: false, error: LAPSED_TRANSLATION_REFUSED });
     expect(eski.quota.isLapsed).toHaveBeenCalledWith('sahip-1', 'TRIAL');
-    expect(LAPSED_TRANSLATION_REFUSED).toBe(`Planın sona erdi; hesabın deneme düzeyinde ve makale çevirisi kapalı. ${pro} plana geçtiğinde çeviri açılır.`);
+    expect(LAPSED_TRANSLATION_REFUSED).toBe(`Planın sona erdi; hesabın deneme düzeyinde ve makale çevirisi kapalı. ${pro} planına geçtiğinde çeviri açılır.`);
     expect(LAPSED_TRANSLATION_REFUSED).not.toMatch(/ücretsiz deneme/i);
     expect(eski.create).not.toHaveBeenCalled();
   });
@@ -153,7 +153,7 @@ describe('TranslatorService — makale uretimi olmayan plan (Baslangic)', () => 
     const { svc, prisma, create } = build({ plan: 'STARTER' });
     const r = await svc.translate('a1', 'en', 's1');
     expect(r).toMatchObject({ ok: false, error: NO_ARTICLE_PLAN_TRANSLATION_REFUSED });
-    expect(NO_ARTICLE_PLAN_TRANSLATION_REFUSED).toContain(`${articleOfferPlan().name_tr} plana geçtiğinde çeviri açılır`);
+    expect(NO_ARTICLE_PLAN_TRANSLATION_REFUSED).toContain(`${articleOfferPlan().name_tr} planına geçtiğinde çeviri açılır`);
     expect(NO_ARTICLE_PLAN_TRANSLATION_REFUSED).not.toMatch(/deneme/i);
     expect(create).not.toHaveBeenCalled();
     expect(prisma.article.create).not.toHaveBeenCalled();

@@ -24,10 +24,16 @@ import type { Provider } from './ai-citation.service.js';
  * olculenin altinda olamaz; planin en pahali ayi gelirin icinde kalir. Model ya da fiyat
  * degisince yeniden olc ve BURAYI guncelle.
  */
-const OLCULEN_EN_YUKSEK: Array<[Provider, 'standard' | 'premium', number, string]> = [
+const OLCULEN_EN_YUKSEK: Array<[Provider, 'standard' | 'mid' | 'premium', number, string]> = [
   ['openai', 'premium', 0.1875, 'gpt-6-astra (15 cagri)'],
+  // 'mid' (Buyume, 30.11.2026) — TAHMIN, olculmedi: ilk Buyume olcumunden sonra gercek en yuksekle degistir.
+  // gpt-6.1-terra canli denemede (11.11.2026, 3 soru) ortalama 0.0254; astra'nin en yuksek / ortalama
+  // orani (~1.24) ile 0.032. Sonnet 5.5: Opus en yuksegi 0.169'un token payi yariya (fiyat $2/$10 vs
+  // $4/$20), arama ayni → ~0.09.
+  ['openai', 'mid', 0.032, 'gpt-6.1-terra (TAHMIN)'],
   ['openai', 'standard', 0.0321, 'gpt-6-luna'],
   ['anthropic', 'premium', 0.1690, 'claude-opus-5-5'],
+  ['anthropic', 'mid', 0.09, 'claude-sonnet-5-5 (TAHMIN)'],
   ['anthropic', 'standard', 0.0236, 'claude-haiku-5-5'],
   ['gemini', 'premium', 0.0293, 'gemini-3.5-flash-lite'],
   ['perplexity', 'premium', 0.0052, 'sonar'],
@@ -310,7 +316,11 @@ describe('aylik en kotu maliyet — satistaki planin geliri en pahali ayi tasir'
     expect(MAX_RUN_ALL).toBe(50);
     expect(findPlan('pro')!.promptsPerSite).toBe(10);
     expect(findPlan('starter')!.promptsPerSite).toBe(5);
-    expect(PURCHASABLE_PLAN_IDS).toEqual(['starter', 'pro']);
+    // 30.11.2026 Buyume: 1 site, 10 soru, 40 calistirma
+    expect(findPlan('growth')!.aiRunsPerMonth).toBe(40);
+    expect(findPlan('growth')!.sites).toBe(1);
+    expect(findPlan('growth')!.promptsPerSite).toBe(10);
+    expect(PURCHASABLE_PLAN_IDS).toEqual(['starter', 'growth', 'pro']);
   });
 
   it('Profesyonel ayda en cok 80 Prompt Lab sorusu olcer (2 site x 4 x 10): "100 soru, her hafta" hakka sigmaz', () => {
@@ -320,6 +330,8 @@ describe('aylik en kotu maliyet — satistaki planin geliri en pahali ayi tasir'
     expect(enKotuSoru('pro')).toBe(findPlan('pro')!.aiRunsPerMonth);
     expect(enKotuSoru('starter')).toBe(1 * MONTHLY_MEASUREMENTS_PER_SITE * 5);
     expect(enKotuSoru('starter')).toBe(findPlan('starter')!.aiRunsPerMonth);
+    expect(enKotuSoru('growth')).toBe(1 * MONTHLY_MEASUREMENTS_PER_SITE * 10);
+    expect(enKotuSoru('growth')).toBe(findPlan('growth')!.aiRunsPerMonth);
     // 100 soruluk site her hafta olculemez: istek basina en cok plan tavani, ayda en cok 4 istek
     expect(enKotuSoru('pro')).toBeLessThan(findPlan('pro')!.sites * MONTHLY_MEASUREMENTS_PER_SITE * 100);
   });
@@ -347,5 +359,10 @@ describe('aylik en kotu maliyet — satistaki planin geliri en pahali ayi tasir'
     // ≈ 40 USD pay. (5 siteyken ≈ 308 USD, ≈ 73 USD acikti.) Sayi degisirse karar sahiple yeniden verilir.
     expect(netGelir('pro')).toBeCloseTo(235.1, 0);
     expect(netGelir('pro') - (enKotuSoru('pro') * soruMaliyeti('pro') + 120)).toBeCloseTo(39.7, 0);
+    // Buyume (30.11.2026, orta modeller TAHMINI ile): soru basina ~0.39 USD, en pahali olcum ayi ~15.6 USD
+    // (40 soru); yillik net gelir ~134 USD, olcum + AI butcesi (60) ~75.6 → ~58 USD pay
+    expect(soruMaliyeti('growth')).toBeCloseTo(0.3901, 3);
+    expect(enKotuSoru('growth') * soruMaliyeti('growth')).toBeCloseTo(15.6, 0);
+    expect(netGelir('growth')).toBeCloseTo(134.0, 0);
   });
 });

@@ -218,9 +218,22 @@ export const DAILY_BUDGET_DEFAULT_USD: Readonly<Record<Provider, number>> = {
 };
 
 /** Probe basina maliyet tavani — kademeye gore (butce guard'i ve muhasebe ayni fonksiyonu kullanir) */
-export function costPerProbe(provider: Provider, tier: 'standard' | 'premium' = 'premium'): number {
-  const standard = tier === 'standard' ? COST_PER_PROBE_USD_STANDARD[provider] : undefined;
-  return standard ?? COST_PER_PROBE_USD[provider] ?? 0;
+/**
+ * 'mid' kademe (Buyume paketi, 30.11.2026) probe tavanlari. Ust model tavanlarinin ayni varsayimiyla
+ * (3 arama, 40K girdi, azami cikti) orta modelin fiyatindan:
+ *  - claude-sonnet-5-5 ($2 / $10 per 1M; Opus 5.5'in yarisi, arama ayni 0.01 USD): Opus tavani 0.30'un
+ *    token kismi yariya iner → 0.16.
+ *  - gpt-6.1-terra ($1 / $5 per 1M + arama 0.01 USD/cagri): 40K x 1/1M = 0.04 + 1500 x 5/1M = 0.0075
+ *    + 3 x 0.01 = 0.03 → 0.0775, yuvarlanip 0.08. Canli deneme (11.11.2026, 3 soru): 0.025 USD.
+ */
+export const COST_PER_PROBE_USD_MID: Readonly<Partial<Record<Provider, number>>> = {
+  anthropic: 0.16,
+  openai: 0.08,
+};
+
+export function costPerProbe(provider: Provider, tier: 'standard' | 'mid' | 'premium' = 'premium'): number {
+  const kademe = tier === 'standard' ? COST_PER_PROBE_USD_STANDARD[provider] : tier === 'mid' ? COST_PER_PROBE_USD_MID[provider] : undefined;
+  return kademe ?? COST_PER_PROBE_USD[provider] ?? 0;
 }
 
 /** Bir saglayicinin olcum sonucu (runPublicProbes satiri) — yalniz kuralin baktigi alanlar */

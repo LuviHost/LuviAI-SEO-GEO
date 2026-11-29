@@ -121,7 +121,7 @@ export class BillingController {
     @Req() req: Request,
     @Body() body: {
       userId: string;
-      planId: 'starter' | 'pro' | 'agency';
+      planId: 'starter' | 'growth' | 'pro' | 'agency';
       cycle: 'monthly' | 'annual';
       userEmail: string;
       userName: string;

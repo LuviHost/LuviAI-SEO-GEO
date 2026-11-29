@@ -157,7 +157,7 @@ export function buildServerCard(origin: string = apiPublicOrigin()) {
         headers: [
           {
             name: 'Authorization',
-            description: `RanksUp API anahtarı (panel → API Anahtarları). MCP sunucusu ${MCP_MIN_PLAN_NAME} planda açıktır.`,
+            description: `RanksUp API anahtarı (panel → API Anahtarları). MCP sunucusu ${MCP_MIN_PLAN_NAME} planında açıktır.`,
             isRequired: true,
             isSecret: true,
             value: 'Bearer {api_key}',

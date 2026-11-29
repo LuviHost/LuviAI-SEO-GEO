@@ -479,7 +479,7 @@ describe('ContentPivotService.scanAllSites — otomatik yeniden yazim makale hak
     expect(metin).not.toMatch(/yükselt/);
     expect(pivotBlockText('allowance_reserved')).not.toMatch(/yükselt/);
     // Plani biten musteriye "Ücretsiz deneme hesabı" denmez; acan plan adiyla soylenir
-    expect(pivotBlockText('trial_plan')).toBe('Hesabın deneme düzeyinde; otomatik yeniden yazım Profesyonel ve üzeri planlarda çalışır (deneme düzeyinde yapay zekâ toplam 2 makale üretir).');
+    expect(pivotBlockText('trial_plan')).toBe('Hesabın deneme düzeyinde; otomatik yeniden yazım Büyüme ve üzeri planlarda çalışır (deneme düzeyinde yapay zekâ toplam 2 makale üretir).');
     expect(metin).toContain('sonraki haftalık taramada yeniden değerlendirilir');
   });
 

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { EmailService, HAVALE_YOLU, MAKALE_PLANI, PLAN_ILETISIM_EPOSTA, type EmailTemplate } from './email.service.js';
+import { COK_SITE_PLANI, EmailService, HAVALE_YOLU, MAKALE_PLANI, PLAN_ILETISIM_EPOSTA, type EmailTemplate } from './email.service.js';
 import { PLAN_RANK, PURCHASABLE_PLAN_IDS, findPlan, publicPlans } from '../billing/plans.js';
 import { MEASUREMENT_WINDOW_MS, computeAllowance } from '../billing/measurement-allowance.js';
 
@@ -51,12 +51,13 @@ describe('deneme bitisi e-postalari — plan daha sik AI olcumu vaat etmiyor', (
         expect(metin, ad).not.toMatch(/daha fazla makale/i);
         expect(metin, ad).not.toMatch(/daha fazla[^.(;]{0,40}makale/i);
         // Makale ureten plan adiyla soylenir (plans.ts)
-        expect(html, ad).toContain(`makale üretimi ve birden çok site ${MAKALE_PLANI} ve üzeri planlarda`);
+        // 30.11.2026: makale Buyume'de, birden cok site Profesyonel'de baslar — iki ayri plan adi
+        expect(html, ad).toContain(`makale üretimi ${MAKALE_PLANI} ve üzeri, birden çok site ${COK_SITE_PLANI} ve üzeri planlarda`);
       }
     }
     // d11 onizleme metni de ayni dili kullanir
     expect(render('trial_expiry_d11').html).toContain(
-      `Daha fazla soru ve aylık AI görünürlük çalıştırması için planlara göz atabilirsin (makale üretimi ve birden çok site ${MAKALE_PLANI} ve üzeri planlarda).`,
+      `Daha fazla soru ve aylık AI görünürlük çalıştırması için planlara göz atabilirsin (makale üretimi ${MAKALE_PLANI} ve üzeri, birden çok site ${COK_SITE_PLANI} ve üzeri planlarda).`,
     );
   });
 
@@ -77,10 +78,16 @@ describe('deneme bitisi e-postalari — plan daha sik AI olcumu vaat etmiyor', (
       expect(plan.promptsPerSite, id).toBeGreaterThan(trial.promptsPerSite);
       expect(plan.aiRunsPerMonth, id).toBeGreaterThan(trial.aiRunsPerMonth);
     }
-    // 18.11.2026: Baslangic 1 site (denemeyle ayni) — "daha fazla site" yalniz makale planindan itibaren
+    // 18.11.2026: Baslangic 1 site (denemeyle ayni); 30.11.2026 Buyume de 1 site — "daha fazla site"
+    // yalniz e-postanin COK_SITE_PLANI diye adini verdigi plandan (Profesyonel) itibaren
     expect(findPlan('starter')!.sites).toBe(trial.sites);
+    expect(findPlan('growth')!.sites).toBe(trial.sites);
+    const cokSite = publicPlans().find((p) => p.monthly_usd > 0 && !p.contactSales && p.sites > 1)!;
+    expect(COK_SITE_PLANI).toBe(cokSite.name_tr);
+    expect(cokSite.id).toBe('pro');
     for (const p of publicPlans()) {
-      if (p.monthly_usd > 0 && p.articlesPerMonth > 0) expect(p.sites, p.id).toBeGreaterThan(trial.sites);
+      if (p.monthly_usd > 0 && PLAN_RANK[p.id] >= PLAN_RANK[cokSite.id]) expect(p.sites, p.id).toBeGreaterThan(trial.sites);
+      else if (p.monthly_usd > 0) expect(p.sites, p.id).toBe(trial.sites);
     }
     // "Daha fazla makale" neden yazilamaz: satin alinabilir planlardan biri (Baslangic) denemeden AZ makale verir
     const makalesiz = PURCHASABLE_PLAN_IDS.filter((id) => findPlan(id)!.articlesPerMonth <= trial.articlesPerMonth);
@@ -89,9 +96,9 @@ describe('deneme bitisi e-postalari — plan daha sik AI olcumu vaat etmiyor', (
     // E-postanin adini verdigi plan = makale ureten en dusuk satistaki ucretli plan; o ve ustundeki
     // satistaki her plan denemeden fazla makale verir, altindaki hicbir ucretli plan vermez
     const makalePlani = publicPlans().find((p) => p.monthly_usd > 0 && p.articlesPerMonth > 0)!;
-    expect(makalePlani.id).toBe('pro');
+    expect(makalePlani.id).toBe('growth');
     expect(MAKALE_PLANI).toBe(makalePlani.name_tr);
-    expect(MAKALE_PLANI).toBe('Profesyonel');
+    expect(MAKALE_PLANI).toBe('Büyüme');
     for (const p of publicPlans()) {
       if (p.monthly_usd <= 0) continue;
       if (PLAN_RANK[p.id] >= PLAN_RANK[makalePlani.id]) expect(p.articlesPerMonth, p.id).toBeGreaterThan(trial.articlesPerMonth);

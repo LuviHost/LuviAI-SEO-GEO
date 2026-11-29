@@ -5,7 +5,7 @@ import {
   duzen, dugme, olcuSatiri, bilgiKutusu, kacisla, h, etiket, p, liste, baglanti,
   kahramanOlcu, sutunGrafik, ekranKarti, ekranBolucu, MARKA, FONT, type EpostaMotifi,
 } from './email-layout.js';
-import { ENGINE_LABELS, articleOfferPlan, planAssistants } from '../billing/plans.js';
+import { ENGINE_LABELS, articleOfferPlan, planAssistants, publicPlans } from '../billing/plans.js';
 import { PANEL_DEDUPE_WINDOW_MS, panelNotificationFor } from './panel-notification.js';
 import { gunOnce, weeklySummaryDate } from '../audit/weekly-ai-summary.js';
 
@@ -28,9 +28,21 @@ export const DENEME_ASISTANLARI: string = (() => {
  */
 export const MAKALE_PLANI: string = articleOfferPlan().name_tr;
 
+/**
+ * Birden cok site veren en dusuk SATISTAKI ucretli plan. 30.11.2026: makale Buyume'de basliyor ama
+ * Buyume de tek siteli — "makale ve birden cok site Buyume ve uzeri" yanlis olurdu; ikisi ayri yazilir.
+ */
+export const COK_SITE_PLANI: string =
+  publicPlans().find((p) => p.monthly_usd > 0 && !p.contactSales && p.sites > 1)?.name_tr ?? MAKALE_PLANI;
+
+/** "makale üretimi X ve üzeri, birden çok site Y ve üzeri planlarda" — ayni plansa tek cumle */
+const MAKALE_SITE_NOTU = MAKALE_PLANI === COK_SITE_PLANI
+  ? `makale üretimi ve birden çok site ${MAKALE_PLANI} ve üzeri planlarda`
+  : `makale üretimi ${MAKALE_PLANI} ve üzeri, birden çok site ${COK_SITE_PLANI} ve üzeri planlarda`;
+
 /** Deneme bitisi e-postalarinin ortak cumle parcasi: plan ne kazandirir */
-// 18.11.2026: Baslangic 1 site (denemeyle ayni) — "daha fazla site" yalniz makale planindan itibaren dogru
-const PLAN_KAZANCI = `Daha fazla soru ve aylık AI görünürlük çalıştırması için bir plan seçebilirsin (makale üretimi ve birden çok site ${MAKALE_PLANI} ve üzeri planlarda)`;
+// 18.11.2026: Baslangic 1 site (denemeyle ayni) — "daha fazla site" yalniz birden cok site veren plandan itibaren dogru
+const PLAN_KAZANCI = `Daha fazla soru ve aylık AI görünürlük çalıştırması için bir plan seçebilirsin (${MAKALE_SITE_NOTU})`;
 /** Plan almak icin yazilacak adres — web lib/checkout-availability PURCHASE_CONTACT_EMAIL ile ayni kutu */
 export const PLAN_ILETISIM_EPOSTA = 'destek@luvihost.com';
 
@@ -521,7 +533,7 @@ export class EmailService {
         return yap(
           // Yazim duzeltmesi (16.11.2026): "süreni bitmesine" → "sürenin bitmesine"
           'Deneme sürenin bitmesine 3 gün kaldı',
-          `Daha fazla soru ve aylık AI görünürlük çalıştırması için planlara göz atabilirsin (makale üretimi ve birden çok site ${MAKALE_PLANI} ve üzeri planlarda).`,
+          `Daha fazla soru ve aylık AI görünürlük çalıştırması için planlara göz atabilirsin (${MAKALE_SITE_NOTU}).`,
           h(adliBaslik`deneme sürenin bitmesine 3 gün kaldı`) +
             p(`14 günlük ücretsiz denemenin 11 günü doldu. ${PLAN_KAZANCI}; plan seçtiğinde sitelerin, içeriklerin ve ölçüm geçmişin olduğu gibi kalır.`) +
             p(denemeSonu(data.readOnlyAtEnd)) +

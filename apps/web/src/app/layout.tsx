@@ -216,7 +216,7 @@ const orgJsonLd = {
         priceCurrency: 'USD',
         lowPrice: '99',
         highPrice: '349',
-        offerCount: 2,
+        offerCount: 3,
       },
       // Yalniz calisan ozellikler: Shopify yayin hedefi yok (13 hedef: katalogdaki
       // musteri hedefleri; KOBIPRATIK yalniz admin, Markdown ZIP indirme vermez —

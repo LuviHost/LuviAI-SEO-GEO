@@ -131,7 +131,7 @@ describe('mesaj hakki — ilk model cagrisindan once', () => {
     const c = build({ kv: { [monthKey(OWNER)]: '100' } });
     const err = await forbidden(() => c.svc.sendMessage('s1', user({ plan: 'STARTER' }), { message: 'Merhaba' }));
     expect((err.getResponse() as any).code).toBe(CHAT_MESSAGE_LIMIT_CODE);
-    expect(err.message).toBe('Bu ayki 100 Asistan mesajı hakkını kullandın. Hak gelecek ayın başında yenilenir; Profesyonel planında ayda 500 mesaj gönderebilirsin.');
+    expect(err.message).toBe('Bu ayki 100 Asistan mesajı hakkını kullandın. Hak gelecek ayın başında yenilenir; Büyüme planında ayda 250, Profesyonel planında ayda 500 mesaj gönderebilirsin.');
     expect(c.create).not.toHaveBeenCalled();
     expect(c.prisma.chatConversation.create).not.toHaveBeenCalled();
     expect(c.prisma.chatMessage.create).not.toHaveBeenCalled();

@@ -22,7 +22,7 @@ export class AuditCron {
   private readonly log = new Logger(AuditCron.name);
 
   /** Ucretli planlar — TRIAL periyodik taramaya girmez (maliyet freni). */
-  private static readonly PAID = ['STARTER', 'PRO', 'AGENCY', 'ENTERPRISE'];
+  private static readonly PAID = ['STARTER', 'GROWTH', 'PRO', 'AGENCY', 'ENTERPRISE'];
 
   /** BullMQ'da buyuk sayi = dusuk oncelik; kullanici taramasi 5, kurulum 10 */
   private static readonly QUEUE_PRIORITY = 50;

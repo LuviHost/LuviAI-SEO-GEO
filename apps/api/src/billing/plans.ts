@@ -20,11 +20,17 @@
  * site basina 10 soru, ayda 6 makale. Panelde SATILMAZ (manual): yonetici atar
  * (POST /admin/users/:id/plan), odeme havale + elle fatura; yenileme cron'u dokunmaz.
  */
-export type PlanId = 'trial' | 'starter' | 'pro' | 'agency' | 'enterprise' | 'partner';
+/**
+ * 'growth' (Buyume, 30.11.2026, sahip: "orta paket ama modeller daha alt seviye olsun… maliyet
+ * dusurup orta kesim icin de gelir yaratalim"): Baslangic ile Profesyonel arasi. Ad eskiden
+ * 'starter'in adiydi (11.11.2026'ya kadar "Büyüme $149"); id farkli, eski hesaplarla karismaz.
+ */
+export type PlanId = 'trial' | 'starter' | 'growth' | 'pro' | 'agency' | 'enterprise' | 'partner';
 
 /** Merdiven sirasi — kapi kontrolu bu siraya gore yapilir. */
 export const PLAN_RANK: Record<PlanId, number> = {
-  trial: 0, starter: 1, pro: 2, agency: 3, enterprise: 4,
+  // Buyume (growth) arada: 1.5. Sira yalniz karsilastirmada kullanilir (>, >=, sort) — tam sayi sarti yok.
+  trial: 0, starter: 1, growth: 1.5, pro: 2, agency: 3, enterprise: 4,
   // Is ortagi Profesyonel'in KAPSAMINI alir (asistanlar, model kademesi, Profesyonel ozellikleri);
   // farki sayilardadir (LIMITS, PROMPTS_PER_SITE). Ayni sira: yukseltme yolu Profesyonel'i
   // "ust plan" saymaz, satistaki listede gorunmedigi icin de kimseye yukseltme olarak onerilmez.
@@ -130,6 +136,7 @@ export function planHasFeature(plan: PlanId, feature: PlanFeature): boolean {
 export const VIDEOS_PER_MONTH: Record<PlanId, number> = {
   trial: 0,
   starter: 0,
+  growth: 0,
   pro: 20,
   agency: 60,
   enterprise: 200,
@@ -152,6 +159,8 @@ export const PROMPTS_PER_SITE: Record<PlanId, number> = {
   // toplam 3 calistirma hakkindan fazla soru tutmaz (4. soru hic olculemezdi).
   trial: 3,
   starter: 5,
+  // 30.11.2026 Buyume: 1 site x 10 soru (Profesyonel'in site basina sayisi), haftada 1
+  growth: 10,
   pro: 10,
   // Ajans (satistan kalkti): 300 calistirma / 5 haftalik olcum = 60 — tavan haftalik olcumu kesmesin
   agency: 60,
@@ -344,16 +353,27 @@ export const BASE_ENGINES: readonly MeasurementEngine[] = [...STANDARD_ENGINES, 
  */
 export const CONDITIONAL_ENGINES: readonly MeasurementEngine[] = ['meta', ...GOOGLE_SURFACES];
 
-/** Olcumde kullanilan model kademesi: 'standard' = saglayicinin hizli/ucuz modeli */
-export type ModelTier = 'standard' | 'premium';
+/**
+ * Olcumde kullanilan model kademesi: 'standard' = saglayicinin hizli/ucuz modeli, 'mid' = orta
+ * model (Buyume: ChatGPT gpt-6.1-terra, Claude Sonnet 5.5), 'premium' = ust model (Profesyonel ve ustu).
+ */
+export type ModelTier = 'standard' | 'mid' | 'premium';
+
+/**
+ * Buyume (growth) kapsami: Baslangic'in dort asistani + DeepSeek ve (anahtari varsa) Muse. Grok YOK:
+ * soru basina ~0.42 USD (29.11.2026 gercek maliyet) ile en pahali asistan; Profesyonel'de kalir.
+ */
+export const GROWTH_ENGINES: readonly MeasurementEngine[] = [...STANDARD_ENGINES, 'deepseek'];
 
 function isStandardScope(plan: PlanId): boolean {
-  return PLAN_RANK[plan] < PLAN_RANK.pro;
+  return PLAN_RANK[plan] < PLAN_RANK.growth;
 }
 
 /** Bu planin KAPSAMINDAKI asistanlar (kosullu olanlar dahil — olculup olculmeyecegini anahtar belirler) */
 export function planEngines(plan: PlanId): MeasurementEngine[] {
-  return isStandardScope(plan) ? [...STANDARD_ENGINES, ...GOOGLE_SURFACES] : [...BASE_ENGINES, ...CONDITIONAL_ENGINES];
+  if (isStandardScope(plan)) return [...STANDARD_ENGINES, ...GOOGLE_SURFACES];
+  if (plan === 'growth') return [...GROWTH_ENGINES, ...CONDITIONAL_ENGINES];
+  return [...BASE_ENGINES, ...CONDITIONAL_ENGINES];
 }
 
 /**
@@ -366,7 +386,8 @@ export function planAssistants(plan: PlanId): MeasurementEngine[] {
 
 /** Bu planin olcumlerinde kullanilan model kademesi */
 export function planModelTier(plan: PlanId): ModelTier {
-  return isStandardScope(plan) ? 'standard' : 'premium';
+  if (isStandardScope(plan)) return 'standard';
+  return plan === 'growth' ? 'mid' : 'premium';
 }
 
 /**
@@ -435,7 +456,7 @@ export const BASE_PLANS: BasePlan[] = [
     // ustunde oldugu icin kilitli konular "plan secince" degil Profesyonel'de yazilir.
     features_tr: [
       '14 gün · 2 AI makale · 3 görünürlük çalıştırması (haftada en fazla 1 ölçüm)',
-      'Makaleleri yayın hedefini bağlayıp sen başlatırsın; takvimin geri kalanı Profesyonel planda yazılır',
+      'Makaleleri yayın hedefini bağlayıp sen başlatırsın; takvimin geri kalanı Büyüme planında yazılır',
       '1 site',
       'Kredi kartı istemez',
     ],
@@ -490,6 +511,48 @@ export const BASE_PLANS: BasePlan[] = [
       'ASO, 1 app — App Store and Google Play rank tracking, metadata suggestions',
       '1 site · weekly email report',
       'Measured with fast models',
+    ],
+  },
+  {
+    // BUYUME (30.11.2026, sahip karari): $199, 1 site, 10 soru, ayda 15 makale; orta modeller,
+    // Grok yok. Maliyet (29.11 gercek + 11.11 canli deneme): soru basina tum asistanlar ~0.28 USD
+    // (terra ~0.025, Sonnet ~0.07, Gemini ~0.026, Perplexity ~0.006, DeepSeek ~0.05, Muse ~0.09,
+    // Google ~0.008). Ayda en cok 4 olcum x 10 soru = 40 soru → ~11 USD; Prompt Lab dallariyla en
+    // kotu ~25 USD; 15 makale x ~0.75 = ~11 USD (en cok ~23). Net gelir ~161 USD (KDV ve %3 komisyon dusulmus).
+    id: 'growth',
+    name_tr: 'Büyüme',
+    name_en: 'Growth',
+    tagline_tr: 'Daha çok asistanda ölç, eksiği içerikle kapat.',
+    tagline_en: 'Measure across more assistants, close the gap with content.',
+    monthly_usd: 199,
+    annual_usd: 1990,
+    articlesPerMonth: 15,
+    sites: 1,
+    // 1 site x ayda en fazla 4 olcum x 10 soru = 40: tavan haftalik olcumu hic kesmez
+    aiRunsPerMonth: 40,
+    aiProviders: GROWTH_ENGINES.length,
+    publishTargets: 'all',
+    trackedApps: 1,
+    videosPerMonth: VIDEOS_PER_MONTH.growth,
+    promptsPerSite: PROMPTS_PER_SITE.growth,
+    // Baslangic 100, Profesyonel 500; 250 x en cok ~$0.25 = SPEND_CAP icinde (quota.service GROWTH 60)
+    chatMessagesPerMonth: 250,
+    support_tr: 'e-posta',
+    support_en: 'email',
+    inheritsFrom: 'starter',
+    features_tr: [
+      ENGINES_BULLET,
+      // Modeller: audit/ai-citation.service MODELS_MID. "Orta seviye" — ust (Profesyonel) ile hizli
+      // (Baslangic) arasi; Gemini, Perplexity, DeepSeek ve Muse uc pakette de ayni modelle.
+      'ChatGPT ve Claude’da orta seviye modeller',
+      `1 site · en fazla ${PROMPTS_PER_SITE.growth} soru · ölçüm yine haftada 1, her site için (ayda en fazla 4)`,
+      'GEO içerik, ayda 15 makale — 5 ajanlı üretim, kalite kapısı, 13 yayın hedefi',
+    ],
+    features_en: [
+      ENGINES_BULLET,
+      'Mid-tier models on ChatGPT and Claude',
+      `1 site · up to ${PROMPTS_PER_SITE.growth} questions · still 1 measurement a week, for each site (up to 4 a month)`,
+      'GEO content, 15 articles/mo — 5-agent pipeline, quality gate, 13 publishing targets',
     ],
   },
   {
@@ -735,4 +798,4 @@ export const NO_AUTO_ARTICLE_PLANS: string[] = [
 ];
 
 /** Satin alinabilir planlar (trial ucretsiz, enterprise satis ekibi uzerinden, agency satistan kalkti) */
-export const PURCHASABLE_PLAN_IDS: PlanId[] = ['starter', 'pro'];
+export const PURCHASABLE_PLAN_IDS: PlanId[] = ['starter', 'growth', 'pro'];

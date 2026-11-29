@@ -14,7 +14,7 @@
  *  - Fatura OLUSTURULMAZ: faturasiz plan yenileme cron'unda "elle atanmis" sayilir ve dusmez
  *    (renewal-policy.ts). Plani bitirmek yine bu yoldan, TRIAL atayarak yapilir.
  */
-export const ASSIGNABLE_PLANS = ['TRIAL', 'STARTER', 'PRO', 'PARTNER', 'AGENCY', 'ENTERPRISE'] as const;
+export const ASSIGNABLE_PLANS = ['TRIAL', 'STARTER', 'GROWTH', 'PRO', 'PARTNER', 'AGENCY', 'ENTERPRISE'] as const;
 export type AssignablePlan = (typeof ASSIGNABLE_PLANS)[number];
 
 export function isAssignablePlan(v: unknown): v is AssignablePlan {

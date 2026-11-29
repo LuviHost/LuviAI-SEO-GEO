@@ -105,7 +105,7 @@ export default function ArticlesPage() {
         <StatusBanner
           tone="info"
           // 11.11.2026: makale uretimi yalniz Profesyonel ve ustunde (lib/plan-lock.ts notu)
-          title={`Takviminde ${formatNum(counts.locked)} makale kilitli; Profesyonel plana geçtiğinde yazılır.`}
+          title={`Takviminde ${formatNum(counts.locked)} makale kilitli; Büyüme planına geçtiğinde yazılır.`}
           action={<PlanUpgradeButton offer={allowance.offer} reason={PLAN_LOCK_COPY.title} />}
         >
           {PLAN_LOCK_COPY.body}

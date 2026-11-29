@@ -56,9 +56,10 @@ export function PricingSection({ initialPlans }: { initialPlans: Record<Locale, 
 
       {/* Bitisik hucreler: kartlar arasi bosluk yerine tek ince cizgi */}
       {/* Uc paket (11.11.2026): Baslangic, Profesyonel, Kurumsal — /pricing ile ayni kart duzeni */}
-      <div className="grid border-l border-t border-border lg:grid-cols-3">
+      {/* 30.11.2026: dort paket — tablette iki, genis ekranda dort sutun */}
+      <div className="grid border-l border-t border-border md:grid-cols-2 xl:grid-cols-4">
         {plans.length === 0
-          ? Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-96 animate-pulse border-b border-r border-border bg-card" />)
+          ? Array.from({ length: 4 }).map((_, i) => <div key={i} className="h-96 animate-pulse border-b border-r border-border bg-card" />)
           : plans
               .filter((p) => p.id !== 'trial')
               .map((p) => {

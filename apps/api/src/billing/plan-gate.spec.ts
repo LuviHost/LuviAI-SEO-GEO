@@ -94,7 +94,7 @@ describe('enforcePlanFeature', () => {
         // yalniz teklifle satilan "teklifle sunuluyor" (15.11.2026; eskiden hepsine "Planını yükselterek")
         const ad = featureOfferPlan(f).name_tr;
         const yol = PURCHASABLE_PLAN_IDS.includes(featureOfferPlan(f).id)
-          ? `${ad} plana geçerek kullanabilirsin.`
+          ? `${ad} planına geçerek kullanabilirsin.`
           : `${ad} planı teklifle sunuluyor.`;
         expect(err.message, `${p}/${f}`).toBe(`${PLAN_FEATURE_LABELS[f]} ${ad} planına dahildir. ${yol}`);
         expect(err.message, `${p}/${f}`).not.toMatch(/Planını yükselterek/);
@@ -309,7 +309,7 @@ describe('entitlements — web icin ozellik haklari', () => {
 describe('satistaki planlar — publicPlans, PURCHASABLE_PLAN_IDS, featureOfferPlan (uc paket, 11.11.2026)', () => {
   it('publicPlans satistan kalkan plani icermez; kalan liste deneme + uc paket, BASE_PLANS sirasiyla', () => {
     const liste = publicPlans();
-    expect(liste.map((p) => p.id)).toEqual(['trial', 'starter', 'pro', 'enterprise']);
+    expect(liste.map((p) => p.id)).toEqual(['trial', 'starter', 'growth', 'pro', 'enterprise']);
     expect(liste.some((p) => p.legacy)).toBe(false);
     expect(liste).toEqual(BASE_PLANS.filter((p) => !p.legacy && !p.manual));
     // Is ortagi elle atanir: tanimli, listede ve satin almada yok
@@ -321,7 +321,7 @@ describe('satistaki planlar — publicPlans, PURCHASABLE_PLAN_IDS, featureOfferP
   });
 
   it('PURCHASABLE_PLAN_IDS: satistan kalkan, teklifle satilan ya da ucretsiz plan yok; hepsi listede ve fiyatli', () => {
-    expect([...PURCHASABLE_PLAN_IDS]).toEqual(['starter', 'pro']);
+    expect([...PURCHASABLE_PLAN_IDS]).toEqual(['starter', 'growth', 'pro']);
     const acik = new Set(publicPlans().map((p) => p.id));
     for (const id of PURCHASABLE_PLAN_IDS) {
       const p = findPlan(id)!;
@@ -396,6 +396,6 @@ describe('periyodik tarama — raporun veri kaynagi', () => {
     const { AuditCron } = await import('../audit/audit.cron.js');
     const paid = (AuditCron as any).PAID as string[];
     expect(paid).not.toContain('TRIAL');
-    expect(paid).toEqual(['STARTER', 'PRO', 'AGENCY', 'ENTERPRISE']);
+    expect(paid).toEqual(['STARTER', 'GROWTH', 'PRO', 'AGENCY', 'ENTERPRISE']);
   });
 });

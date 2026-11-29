@@ -43,9 +43,9 @@ export const ARTICLE_PLAN_NAME = articleOfferPlan().name_tr;
  * yalniz teklifle. Yol artik dugmeyle ayni karardan yazilir (billing/plan-limit.ts).
  */
 export function scheduleQuotaFullMessage(plan: string | null | undefined, limit: number, upgrade?: UpgradeOffer): string {
-  if (limit <= 0) return `Makale üretimi bu pakette yok. Makale üretmek için ${ARTICLE_PLAN_NAME} plana geç.`;
+  if (limit <= 0) return `Makale üretimi bu pakette yok. Makale üretmek için ${ARTICLE_PLAN_NAME} planına geç.`;
   if (plan === 'TRIAL') {
-    return `Makale hakkın doldu (${limit} makale). Yeni yazıyı takvime eklemek için ${ARTICLE_PLAN_NAME} plana geçebilirsin.`;
+    return `Makale hakkın doldu (${limit} makale). Yeni yazıyı takvime eklemek için ${ARTICLE_PLAN_NAME} planına geçebilirsin.`;
   }
   return withUpgradePath(
     `Makale hakkın doldu (${limit} makale); takvime yeni yazı eklenemiyor. Hak yeni ayda yenilenir.`,

@@ -1,5 +1,5 @@
 import type { RunComparison } from './citation-run-compare.js';
-import { isStandardTierVersion, siteMeasurementBase } from './host-match.js';
+import { siteMeasurementBase, versionTier } from './host-match.js';
 
 /**
  * GEO Karsilastirma Raporu — iki AI gorunurluk kosumunun A4 yazdirilabilir raporu.
@@ -85,18 +85,29 @@ const YONTEM_DEGISIKLIGI: Record<number, string> = {
   7: 'ChatGPT ve Gemini yeni modellerle ölçülüyor (eski modeller sağlayıcılarca kapatılıyor); yeni modeller aynı soruya farklı kaynak ve markalarla cevap verebiliyor',
 };
 
-/** Model kademesi degisimi (host-match.ts siteMeasurementVersion: standard = surum + 100) */
-const KADEME_DEGISIKLIGI = 'iki testten biri Başlangıç paketi ya da ücretsiz deneme kapsamıyla (dört AI asistanı, hızlı modeller), diğeri Profesyonel ve üstü kapsamıyla (bütün asistanlar, üst seviye modeller) yapıldı';
+/** Model kademesi degisimi (host-match.ts siteMeasurementVersion: standard = surum + 100, mid = + 200) */
+const KADEME_ADI: Record<'standard' | 'mid' | 'premium', string> = {
+  standard: 'Başlangıç paketi ya da ücretsiz deneme kapsamıyla (dört AI asistanı, hızlı modeller)',
+  mid: 'Büyüme paketi kapsamıyla (orta seviye modeller)',
+  premium: 'Profesyonel ve üstü kapsamıyla (bütün asistanlar, üst seviye modeller)',
+};
+const KADEME_SIRA = { standard: 0, mid: 1, premium: 2 } as const;
+/** Alt kademe once yazilir (yon fark etmez: iki testin hangisinin once oldugu raporda ayrica belli) */
+function kademeDegisikligi(a: 'standard' | 'mid' | 'premium', b: 'standard' | 'mid' | 'premium'): string {
+  const [alt, ust] = KADEME_SIRA[a] <= KADEME_SIRA[b] ? [a, b] : [b, a];
+  return `iki testten biri ${KADEME_ADI[alt]}, diğeri ${KADEME_ADI[ust]} yapıldı`;
+}
 
 export function yontemNotu(v: { a: number; b: number } | undefined): string {
   const degisiklikler: string[] = [];
   if (v) {
-    // Surum = yontem numarasi (+100: 'standard' model kademesi). Iki degisiklik ayri anlatilir:
+    // Surum = yontem numarasi (+100: 'standard', +200: 'mid' model kademesi). Iki degisiklik ayri anlatilir:
     // 106 → 108 yalniz yontem (model) degisimidir, 8 → 108 yalniz kademe degisimi.
     const [a, b] = [siteMeasurementBase(v.a), siteMeasurementBase(v.b)];
     const [alt, ust] = a <= b ? [a, b] : [b, a];
     for (let s = alt + 1; s <= ust; s++) if (YONTEM_DEGISIKLIGI[s]) degisiklikler.push(YONTEM_DEGISIKLIGI[s]);
-    if (isStandardTierVersion(v.a) !== isStandardTierVersion(v.b)) degisiklikler.push(KADEME_DEGISIKLIGI);
+    const [ka, kb] = [versionTier(v.a), versionTier(v.b)];
+    if (ka !== kb) degisiklikler.push(kademeDegisikligi(ka, kb));
   }
   return `Ölçüm yöntemi iki test arasında güncellendi${degisiklikler.length ? `: ${degisiklikler.join('; ')}` : ''}. ` +
     'Farklar yöntemden kaynaklanabileceği için hesaplanmadı; iki testin sayıları ayrı ayrı okunmalı.';

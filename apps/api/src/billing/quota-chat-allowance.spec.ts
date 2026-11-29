@@ -63,7 +63,7 @@ async function rejection(run: () => Promise<unknown>): Promise<HttpException> {
 describe('sohbet mesaj hakki — sayi plans.ts tek kaynak', () => {
   it('sahibin onayladigi sayilar: deneme 20, Baslangic 100, Profesyonel 500, Ajans 1.500, Kurumsal 5.000', () => {
     expect(Object.fromEntries(BASE_PLANS.map((p) => [p.id, p.chatMessagesPerMonth]))).toEqual({
-      trial: 20, starter: 100, pro: 500, agency: 1_500, enterprise: 5_000,
+      trial: 20, starter: 100, growth: 250, pro: 500, agency: 1_500, enterprise: 5_000,
       // Is ortagi (18.11.2026): 1 marka, mesaj basina en cok ~$0.25 → ayda en cok ~$25
       partner: 100,
     });
@@ -229,7 +229,7 @@ describe('musteriye giden metin — sinir, yenilenme, (varsa) yukseltme yolu', (
 
   it('Baslangic: siniri, gelecek ay basinda yenilendigini ve Profesyonel\'deki hakki soyler', async () => {
     expect(await metin('STARTER', monthKey('u1', NOV))).toBe(
-      'Bu ayki 100 Asistan mesajı hakkını kullandın. Hak gelecek ayın başında yenilenir; Profesyonel planında ayda 500 mesaj gönderebilirsin.',
+      'Bu ayki 100 Asistan mesajı hakkını kullandın. Hak gelecek ayın başında yenilenir; Büyüme planında ayda 250, Profesyonel planında ayda 500 mesaj gönderebilirsin.',
     );
   });
 
@@ -247,7 +247,7 @@ describe('musteriye giden metin — sinir, yenilenme, (varsa) yukseltme yolu', (
   it('deneme: "yenilenir" DEMEZ (hak toplam); satin alinabilir planlarin hakkini soyler', async () => {
     const m = await metin('TRIAL', 'sohbet-mesaj:u1:deneme');
     expect(m).toBe(
-      'Deneme hesabındaki 20 Asistan mesajı hakkını kullandın; deneme hakkı yenilenmez. Başlangıç planında ayda 100, Profesyonel planında ayda 500 mesaj gönderebilirsin.',
+      'Deneme hesabındaki 20 Asistan mesajı hakkını kullandın; deneme hakkı yenilenmez. Başlangıç planında ayda 100, Büyüme planında ayda 250, Profesyonel planında ayda 500 mesaj gönderebilirsin.',
     );
     expect(m).not.toMatch(/ayın başında yenilenir/);
   });

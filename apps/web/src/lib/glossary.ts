@@ -285,7 +285,7 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
   // Haftalik sinir: denemede de hesap basina 7 gunde 1 olcum (billing/measurement-allowance);
   // "3 calistirma" tek basina "3 olcum" diye okunuyordu. Fiyat karti ve SSS ile ayni ifade.
   TRIAL: {
-    short: 'Ücretsiz deneme planı — 14 gün, 2 makale, 3 AI görünürlük çalıştırması (haftada en fazla 1 ölçüm) ve 1 site. Yapay zekâ konu başlıklarını hazırlar; makaleleri yayın hedefini bağladıktan sonra sen başlatırsın, Markdown ZIP olarak indirir ya da WordPress\'e gönderirsin. Takvimin geri kalanı kilitli görünür ve Profesyonel plana geçince yazılır; diğer yayın hedefleri ücretli plan seçince açılır. 14 gün dolunca plan seçene kadar hesap salt okunur olur, veriler saklanır.',
+    short: 'Ücretsiz deneme planı — 14 gün, 2 makale, 3 AI görünürlük çalıştırması (haftada en fazla 1 ölçüm) ve 1 site. Yapay zekâ konu başlıklarını hazırlar; makaleleri yayın hedefini bağladıktan sonra sen başlatırsın, Markdown ZIP olarak indirir ya da WordPress\'e gönderirsin. Takvimin geri kalanı kilitli görünür ve Büyüme planına geçince yazılır; diğer yayın hedefleri ücretli plan seçince açılır. 14 gün dolunca plan seçene kadar hesap salt okunur olur, veriler saklanır.',
     level: 1,
   },
   Quota: {

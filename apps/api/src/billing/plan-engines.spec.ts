@@ -46,10 +46,13 @@ describe('ownerEngines / ownerModelTier — plan', () => {
       const owner = { plan: p.id.toUpperCase(), role: 'USER' };
       expect(ownerEngines(owner), p.id).toEqual(planEngines(p.id));
       expect(ownerModelTier(owner), p.id).toBe(planModelTier(p.id));
-      // Esik tek: Profesyonel'in altinda dar kapsam + standard, ustunde genis + premium
-      const dar = PLAN_RANK[p.id] < PLAN_RANK.pro;
-      expect(planEngines(p.id), p.id).toEqual(dar ? [...STANDARD_ENGINES, 'google_ai_mode', 'google_ai_overview'] : [...BASE_ENGINES, ...CONDITIONAL_ENGINES]);
-      expect(planModelTier(p.id), p.id).toBe(dar ? 'standard' : 'premium');
+      // Uc kademe (30.11.2026): Buyume'nin altinda dar kapsam + standard; Buyume orta kapsam (Grok yok) +
+      // mid; Profesyonel ve ustu genis + premium
+      const orta = p.id === 'growth';
+      const dar = PLAN_RANK[p.id] < PLAN_RANK.growth;
+      expect(planEngines(p.id), p.id).toEqual(dar ? [...STANDARD_ENGINES, 'google_ai_mode', 'google_ai_overview']
+        : orta ? [...STANDARD_ENGINES, 'deepseek', ...CONDITIONAL_ENGINES] : [...BASE_ENGINES, ...CONDITIONAL_ENGINES]);
+      expect(planModelTier(p.id), p.id).toBe(dar ? 'standard' : orta ? 'mid' : 'premium');
     }
   });
 });

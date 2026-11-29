@@ -12,9 +12,9 @@
  *
  * FIYATLAR ($ / 1M token, arama $ / cagri). Kaynaklar citation-providers.ts COST_PER_PROBE_USD
  * notlarinda (11.11.2026 canli olcumler ve saglayici fiyat sayfalari):
- *  - claude-opus-5-5 4 / 20, web aramasi 0,01; claude-haiku-5-5 0,10 / 0,50 (istem >100K: 0,50 / 2,50)
+ *  - claude-opus-5-5 4 / 20, claude-sonnet-5-5 2 / 10 (30.11.2026), web aramasi 0,01; claude-haiku-5-5 0,10 / 0,50 (istem >100K: 0,50 / 2,50)
  *  - gemini-3.5-flash-lite 0,30 / 2,50 (openrouter.ai, pricepertoken.com 27.11.2026), arama sorgusu 0,014
- *  - gpt-6-astra 10 / 50, gpt-6-luna 0,10 / 0,50, web aramasi 0,01
+ *  - gpt-6-astra 10 / 50, gpt-6.1-terra 1 / 5 (30.11.2026), gpt-6-luna 0,10 / 0,50, web aramasi 0,01
  *  - grok-4.7 2 / 6 (istem >200K iki kati), arama 0,005
  *  - deepseek-v4-pro 1,32 / 3,96 (zirve), arama 0,00075
  *  - muse-spark-1.3 1,25 / 4,25, arama 0,0025
@@ -42,9 +42,12 @@ interface ModelFiyati {
 export const OLCUM_FIYATLARI: Readonly<Record<string, ModelFiyati>> = {
   'claude-opus-5-5': { girdi: 4, cikti: 20, arama: 0.01 },
   'claude-haiku-5-5': { girdi: 0.1, cikti: 0.5, arama: 0.01, ust: { esik: 100_000, girdi: 0.5, cikti: 2.5 } },
+  // Buyume ('mid' kademe, 30.11.2026): Anthropic ve OpenAI fiyat sayfalari
+  'claude-sonnet-5-5': { girdi: 2, cikti: 10, arama: 0.01 },
   'gemini-3.5-flash-lite': { girdi: 0.3, cikti: 2.5, arama: 0.014 },
   'gpt-6-astra': { girdi: 10, cikti: 50, arama: 0.01 },
   'gpt-6-luna': { girdi: 0.1, cikti: 0.5, arama: 0.01 },
+  'gpt-6.1-terra': { girdi: 1, cikti: 5, arama: 0.01 },
   sonar: { girdi: 1, cikti: 1, arama: 0, istek: 0.005 },
   'grok-4.7': { girdi: 2, cikti: 6, arama: 0.005, ust: { esik: 200_000, girdi: 4, cikti: 12 } },
   'deepseek-v4-pro': { girdi: 1.32, cikti: 3.96, arama: 0.00075 },

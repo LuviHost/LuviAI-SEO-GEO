@@ -82,6 +82,8 @@ describe('getPlanPool', () => {
       // 11.11.2026: Baslangic'ta makale uretimi yok (plans.ts articlesPerMonth 0); site ve calistirma ayni
       // 18.11.2026: Baslangic 1 site, 20 calistirma; Profesyonel 2 site, 80 (site basina haftalik olcum: 2 x 4 x 10)
       STARTER: [0, 1, 20],
+      // 30.11.2026 Buyume: 15 makale, 1 site, 1 x 4 x 10 = 40
+      GROWTH: [15, 1, 40],
       PRO: [40, 2, 80],
       AGENCY: [100, 15, 300],
       ENTERPRISE: [350, 50, 1000],

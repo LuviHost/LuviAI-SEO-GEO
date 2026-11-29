@@ -62,10 +62,11 @@ const PROVIDER_HINTS: Record<string, { url: string; example: string; help: strin
  * Plan adlari apps/api/src/billing/plans.ts name_tr ile ayni (public-docs.spec.ts denetler).
  * 11.11.2026 paket yapisi: STARTER'in adi "Büyüme"den "Başlangıç"a dondu. Ajans satistan
  * kalkti ama tanimi durur; o plandaki mevcut hesaplar icin etiketi burada kalir.
+ * 30.11.2026: "Büyüme" adi yeni orta pakette (GROWTH, Baslangic ile Profesyonel arasi).
  */
 const PLAN_LABELS: Record<string, string> = {
   TRIAL: 'Ücretsiz Deneme', STARTER: 'Başlangıç', PRO: 'Profesyonel', AGENCY: 'Ajans', ENTERPRISE: 'Kurumsal',
-  PARTNER: 'İş Ortağı',
+  PARTNER: 'İş Ortağı', GROWTH: 'Büyüme',
 };
 
 /**

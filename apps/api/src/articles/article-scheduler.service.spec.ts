@@ -933,16 +933,17 @@ describe('scheduleTopic — hak mesaji ve tarih dogrulamasi', () => {
       return err.message as string;
     };
     // Soylenen plan plans.ts'ten: makale ureten en dusuk satistaki plan
-    expect(ARTICLE_PLAN_NAME).toBe('Profesyonel');
-    expect(ARTICLE_PLAN_NAME).toBe(findPlan('pro')!.name_tr);
+    // 30.11.2026: makale uretimi Buyume ve ustunde
+    expect(ARTICLE_PLAN_NAME).toBe('Büyüme');
+    expect(ARTICLE_PLAN_NAME).toBe(findPlan('growth')!.name_tr);
     expect(findPlan('starter')!.articlesPerMonth).toBe(0);
     // Deneme: "planını yükselt" Baslangic'i da kapsardi (orada makale yok) — Profesyonel soylenir
     const trial = await refuse('TRIAL', 2);
-    expect(trial).toBe('Makale hakkın doldu (2 makale). Yeni yazıyı takvime eklemek için Profesyonel plana geçebilirsin.');
+    expect(trial).toBe('Makale hakkın doldu (2 makale). Yeni yazıyı takvime eklemek için Büyüme planına geçebilirsin.');
     expect(trial).not.toMatch(/planını yükselt/);
     // Baslangic: "hakkın doldu (0 makale)" denmez; QuotaService.articleQuotaError ile ayni cumle
     const starter = await refuse('STARTER', 0);
-    expect(starter).toBe('Makale üretimi bu pakette yok. Makale üretmek için Profesyonel plana geç.');
+    expect(starter).toBe('Makale üretimi bu pakette yok. Makale üretmek için Büyüme planına geç.');
     expect(starter).not.toMatch(/0 makale/);
     // Makalesi olan ucretli plan (15.11.2026): yol dugmeyle ayni karardan. Profesyonel'in
     // ustu yalniz teklifle; en ust planda yukseltme ONERILMEZ (eskiden ikisine de
@@ -964,7 +965,7 @@ describe('scheduleTopic — hak mesaji ve tarih dogrulamasi', () => {
     expect(err).toBeInstanceOf(ForbiddenException);
     expect(err.message).toBe(
       'Kalan makale hakkın 2; hesabındaki tüm sitelerin takviminde üretime alınmayı bekleyen 2 yazı var ve her biri üretime alınırken bu haktan düşecek. '
-      + 'Yeni yazı eklemek için takvimden yazı çıkarabilirsin. Daha fazlası için Profesyonel plana geçebilirsin.',
+      + 'Yeni yazı eklemek için takvimden yazı çıkarabilirsin. Daha fazlası için Profesyonel planına geçebilirsin.',
     );
     // Yol plana gore yazilir (15.11.2026); "planını yükseltebilirsin" kalibi kalkti
     expect(err.message).not.toMatch(/planını yükselt/);
@@ -1178,7 +1179,7 @@ describe('rv18 F5 — daha once yayinlanmis yazi kalan hakki tuketmez ve takvimd
     expect(err).toBeInstanceOf(ForbiddenException);
     expect(err.message).toBe(
       'Kalan makale hakkın 2; hesabındaki tüm sitelerin takviminde üretime alınmayı bekleyen 2 yazı var ve her biri üretime alınırken bu haktan düşecek. '
-      + 'Yeni yazı eklemek için takvimden yazı çıkarabilirsin. Daha fazlası için Profesyonel plana geçebilirsin.',
+      + 'Yeni yazı eklemek için takvimden yazı çıkarabilirsin. Daha fazlası için Profesyonel planına geçebilirsin.',
     );
     expect(t.prisma.article.create).not.toHaveBeenCalled();
     // Bir hak daha kalsaydi ekleme olurdu (eskiden 4 bekleyen sayilip 403 verilirdi)
@@ -1395,7 +1396,7 @@ describe('C2 makale hakki muhasebesi — her yazi bir kez duser, ayin toplami ha
     expect(w.generationJobs()).toBe(2);
     expect(w.users.u1.articlesUsedThisMonth).toBe(2);
     // 11.11.2026: makale uretimi yalniz Profesyonel ve ustunde — "plan seç" Baslangic'i da kapsardi
-    const denemeDoldu = 'Deneme hesabındaki 2 ücretsiz makale hakkını kullandın. Makale üretimine devam etmek için Profesyonel plana geç.';
+    const denemeDoldu = 'Deneme hesabındaki 2 ücretsiz makale hakkını kullandın. Makale üretimine devam etmek için Büyüme planına geç.';
     const ucuncu = await w.articles.triggerNow('s1', third.id).catch((e: any) => e);
     expect(ucuncu).toBeInstanceOf(ForbiddenException);
     expect(ucuncu.message).toBe(denemeDoldu);
@@ -1404,7 +1405,7 @@ describe('C2 makale hakki muhasebesi — her yazi bir kez duser, ayin toplami ha
     expect(uret.message).toBe(denemeDoldu);
     expect(denemeDoldu).not.toMatch(/plan seç/);
     expect(w.generationJobs()).toBe(2);
-    expect((await w.schedule()).message).toBe('Makale hakkın doldu (2 makale). Yeni yazıyı takvime eklemek için Profesyonel plana geçebilirsin.');
+    expect((await w.schedule()).message).toBe('Makale hakkın doldu (2 makale). Yeni yazıyı takvime eklemek için Büyüme planına geçebilirsin.');
   });
 
   it('deneme hesabinin takvime ekledigi konu icin gecikmeli uretim isi kurulmaz (ucretli planda kurulur)', async () => {
@@ -1545,7 +1546,7 @@ describe('C2 makale hakki muhasebesi — her yazi bir kez duser, ayin toplami ha
 
   it('Baslangic (STARTER, 11.11.2026): makale uretimi yok — Uret, Simdi uret ve Takvime 403 "bu pakette yok"; tarama ve takvim isi hicbir sey uretmez, sayac 0', async () => {
     expect(findPlan('starter')!.articlesPerMonth).toBe(0);
-    const yok = 'Makale üretimi bu pakette yok. Makale üretmek için Profesyonel plana geç.';
+    const yok = 'Makale üretimi bu pakette yok. Makale üretmek için Büyüme planına geç.';
     // Denemeden kalan takvim yazisi (vadesi gecmis) ile baslar
     const seed = [{ id: 'k1', siteId: 's1', topic: 'Denemeden kalan konu', status: 'SCHEDULED', scheduledAt: new Date(Date.now() - 3600_000) }];
     const w = ledger('STARTER', 0, seed);

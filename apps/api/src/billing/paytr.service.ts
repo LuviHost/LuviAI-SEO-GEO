@@ -230,7 +230,7 @@ export class PaytrService {
    */
   async createPaymentToken(opts: {
     userId: string;
-    planId: 'starter' | 'pro' | 'agency';
+    planId: 'starter' | 'growth' | 'pro' | 'agency';
     cycle: 'monthly' | 'annual';
     userIp: string;
     userEmail: string;
@@ -343,7 +343,7 @@ export class PaytrService {
    */
   private async createDirectCheckout(opts: {
     userId: string;
-    planId: 'starter' | 'pro' | 'agency';
+    planId: 'starter' | 'growth' | 'pro' | 'agency';
     cycle: 'monthly' | 'annual';
     userIp: string;
     userEmail: string;
@@ -462,8 +462,8 @@ export class PaytrService {
       select: { id: true, email: true, name: true, plan: true, paytrUtoken: true },
     });
     if (!user.paytrUtoken) return { result: 'skipped', reason: 'kayıtlı kart yok' };
-    const planId = user.plan.toLowerCase() as 'starter' | 'pro' | 'agency';
-    if (!['starter', 'pro', 'agency'].includes(planId)) return { result: 'skipped', reason: `yenilenemez plan: ${user.plan}` };
+    const planId = user.plan.toLowerCase() as 'starter' | 'growth' | 'pro' | 'agency';
+    if (!['starter', 'growth', 'pro', 'agency'].includes(planId)) return { result: 'skipped', reason: `yenilenemez plan: ${user.plan}` };
 
     const lastPaid = await this.prisma.invoice.findFirst({
       where: { userId, status: 'PAID' },
@@ -923,11 +923,12 @@ export class PaytrService {
    */
   private async activateSubscription(
     user: { id: string; plan?: string | null; subscriptionStatus?: string | null; articlesQuotaResetAt?: Date | string | null },
-    planId: 'starter' | 'pro' | 'agency',
+    planId: 'starter' | 'growth' | 'pro' | 'agency',
     subscriptionId: string,
   ) {
     const planMap = {
       starter: 'STARTER',
+      growth: 'GROWTH',
       pro: 'PRO',
       agency: 'AGENCY',
     } as const;
@@ -1157,11 +1158,12 @@ export class PaytrService {
     return `LUVI${userId.slice(0, 8)}${planId.slice(0, 3).toUpperCase()}${ts}`;
   }
 
-  private parseOrderId(orderId: string): { planId: 'starter' | 'pro' | 'agency' } | null {
+  private parseOrderId(orderId: string): { planId: 'starter' | 'growth' | 'pro' | 'agency' } | null {
     if (!orderId.startsWith('LUVI')) return null;
     const planPart = orderId.slice(12, 15);
-    const planMap: Record<string, 'starter' | 'pro' | 'agency'> = {
-      STA: 'starter', PRO: 'pro', AGE: 'agency',
+    const planMap: Record<string, 'starter' | 'growth' | 'pro' | 'agency'> = {
+      // generateOrderId planId'nin ilk 3 harfi: growth → GRO
+      STA: 'starter', GRO: 'growth', PRO: 'pro', AGE: 'agency',
     };
     const planId = planMap[planPart];
     if (!planId) return null;
