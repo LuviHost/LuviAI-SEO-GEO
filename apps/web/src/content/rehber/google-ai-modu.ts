@@ -11,7 +11,13 @@ import { SRC } from './sources';
  *    deneyimidir." · "Sorunuz alt konulara bölünür ve her biri aynı anda aranır." · "AI Modu, yapay
  *    zeka destekli bir yanıtın kalitesi veya faydasından yeterince emin olamadığında bir dizi web
  *    bağlantısı sağlar." · erisim: google.com/ai ve arama cubugundaki AI Modu · desteklenen ulke ve
- *    diller listesinde Turkiye ve Turkce. Kapatma secenegi anlatilmiyor (bu yuzden yazilmadi).
+ *    diller listesinde Turkiye ve Turkce. Kapatma secenegi anlatilmiyor.
+ *  29.11.2026 (GSC + SERP: "google ai mode" aramasinda Google'in "insanlar sunu da sordu" kutusu "how to turn on",
+ *  "can I turn off", "is it free"; ilk 10'da "AI Modu nasil kapatilir" yazilari) → SSS'ye "ucretli mi" ve
+ *  "kapatilabilir mi" eklendi, metaTitle "nasil kullanilir". Dayanak: AI Modu yardimi (EN, 29.11 okundu):
+ *  "Google AI Ultra subscribers 18 and above" (Gemini 4 Carbon) · "daily usage limits" · Carbon ulke listesinde
+ *  Turkiye yok · ucret/abonelik sarti yazmiyor · kapatma ayari yok (TR 25.11 + EN 29.11 iki okuma). AI Bakisi:
+ *  googleTrHelp "Özellikler devre dışı bırakılamaz." + Web filtresi (TR 11.11 + EN 29.11 "Features cannot be turned off").
  *  - AI features and your website: "Both AI Overviews and AI Mode may use a "query fan-out"
  *    technique" · "There are no additional requirements to appear in AI Overviews or AI Mode, nor
  *    other special optimizations necessary." · "AI Mode and AI Overviews may use different models and
@@ -28,9 +34,9 @@ import { SRC } from './sources';
 export const article: RehberArticle = {
   slug: 'google-ai-modu',
   title: 'Google AI Modu (AI Mode) nedir, markan nasıl görünür?',
-  metaTitle: 'Google AI Mode (AI Modu) nedir, nasıl görünülür?',
+  metaTitle: 'Google AI Mode (AI Modu) nedir, nasıl kullanılır?',
   description:
-    'Google AI Mode nedir, Türkiye’de nasıl kullanılır, AI Bakışı’ndan farkı ne? Kaynak seçimi, Search Console’da ölçüm ve görünmek için kontrol listesi.',
+    'Google AI Mode nedir, nasıl açılır, ücretli mi, kapatılabilir mi? AI Bakışı’ndan farkı ve markanın AI Modu’nda görünmesi için kontrol listesi.',
   topic: 'Google',
   answer:
     'Google AI Modu (AI Mode), soruyu alt konulara bölüp her birini aynı anda arayan ve kaynak bağlantılı tek cevap yazan yapay zekâ arama deneyimidir. Kaynak olmak için sayfanın dizinde ve snippet’e uygun olması yeterli; özel bir optimizasyon gerekmiyor.',
@@ -196,6 +202,14 @@ export const article: RehberArticle = {
       a: 'Tarayıcıdan google.com/ai adresine gidebilir, Google’da arama yaptıktan sonra AI Modu seçeneğine dokunabilir ya da Google uygulamasının ana ekranındaki AI Modu girişini kullanabilirsin.',
     },
     {
+      q: 'Google AI Modu ücretli mi?',
+      a: 'Google Arama Yardım, AI Modu’nu kullanmak için bir ücret ya da abonelik şartı yazmıyor. Yalnız daha güçlü model seçeneği (Gemini 4 Carbon) Google AI Ultra abonelerine ve 18 yaş üstüne açık; günlük kullanım sınırı var ve Türkiye bu seçeneğin sunulduğu ülkeler arasında değil.',
+    },
+    {
+      q: 'AI Modu ya da AI Bakışı kapatılabilir mi?',
+      a: 'Google’ın yardım sayfalarında AI Modu’nu kapatan bir ayar yok; AI Modu ayrı bir arama sekmesi, kullanmadığında normal arama değişmiyor. AI Bakışı ise Google’a göre aramanın çekirdek özelliği ve devre dışı bırakılamıyor; arama yaptıktan sonra Web filtresini seçersen yalnız metin tabanlı bağlantılar gösteriliyor.',
+    },
+    {
       q: 'AI Modu ile AI Bakışı aynı şey mi?',
       a: 'Hayır. AI Bakışı normal arama sonuçlarının üstünde çıkan bir özet; AI Modu ise takip sorusu sorulabilen ayrı bir arama deneyimi. İkisi de query fan-out kullanabilir, ama farklı modeller kullanabildikleri için gösterdikleri bağlantılar farklı olabilir.',
     },
@@ -206,10 +220,6 @@ export const article: RehberArticle = {
     {
       q: 'AI Modu trafiğini Search Console’da görebilir miyim?',
       a: 'Evet. AI Modu’ndan gelen trafik Performans raporunda Web arama türünün içinde sayılıyor. Üretken AI performans raporu ise AI Bakışı ve AI Modu’ndaki gösterimleri veriyor.',
-    },
-    {
-      q: 'AI Modu her soruda yapay zekâ cevabı veriyor mu?',
-      a: 'Hayır. Google’a göre AI Modu, yapay zekâ cevabının kalitesinden ya da faydasından yeterince emin olamadığında cevap yerine bir dizi web bağlantısı gösteriyor.',
     },
     {
       q: 'RanksUp AI Modu’nu ölçüyor mu?',
