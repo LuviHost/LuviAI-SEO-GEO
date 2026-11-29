@@ -68,6 +68,9 @@ export const SRC = {
   // "Sorunuz alt konulara bölünür ve her biri aynı anda aranır." · "sorgu yayılımı" · "AI Modu, yapay zeka destekli
   // bir yanıtın kalitesi veya faydasından yeterince emin olamadığında bir dizi web bağlantısı sağlar." ·
   // "google.com/ai adresine gidin." · desteklenen ulkeler listesinde "Türkiye", diller listesinde "Türkçe".
+  // 29.11.2026 EN surumu de okundu (support.google.com/websearch/answer/16011537): "Gemini 4 Carbon in AI Mode"
+  // "Google AI Ultra subscribers 18 and above" · "daily usage limits" · Carbon ulke listesinde Turkiye yok ·
+  // erisim: google.com/ai, arama cubugunda AI Mode, Google uygulamasi · AI Modu'nu kapatan ayar anlatilmiyor.
   googleAiModeHelp: {
     id: 'google-ai-mode-help', title: 'AI Modu ile Google Arama’da yapay zeka destekli yanıtlar alın', publisher: 'Google Arama Yardım',
     url: 'https://support.google.com/websearch/answer/16011537?hl=tr', accessed: ERISIM_AI_MODU,

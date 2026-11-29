@@ -77,7 +77,7 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
   { path: '/rehber/llms-txt-nedir',                   updated: '2026-11-25', changeFrequency: 'monthly', priority: 0.7 },
   { path: '/rehber/ai-bakisi-gorunurluk',             updated: '2026-11-25', changeFrequency: 'monthly', priority: 0.7 },
   // 25.11.2026: Keyword Planner "google ai mode" 4.400/ay (TR); sitede karsiligi yoktu.
-  { path: '/rehber/google-ai-modu',                   updated: '2026-11-25', changeFrequency: 'monthly', priority: 0.8 },
+  { path: '/rehber/google-ai-modu',                   updated: '2026-11-29', changeFrequency: 'monthly', priority: 0.8 },
   { path: '/rehber/mobil-uygulama-geo',               updated: '2026-11-11', changeFrequency: 'monthly', priority: 0.7 },
   // 14.11.2026: karsilastirmaya Turkiye listesi, KOBI, e-ticaret ve ajans rehberlerine baglantilar eklendi.
   { path: '/rehber/yapay-zeka-gorunurluk-araclari',   updated: '2026-11-16', changeFrequency: 'monthly', priority: 0.7 },
