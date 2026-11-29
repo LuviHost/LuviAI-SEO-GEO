@@ -23,9 +23,10 @@ export default function KvkkPage() {
             Islenen Kisisel Veriler bolumune eklendi; gizlilik sayfasiyla ayni gun.
             11 Kasim 2026: Aktarilan Taraflar'a AI olcumu icin Meta (Muse) eklendi; gizlilik sayfasiyla ayni gun. */}
         <p className="text-sm text-muted-foreground mb-1">Yürürlük: 27 Nisan 2026</p>
-        <p className="text-sm text-muted-foreground mb-1">Son güncelleme: 29 Kasım 2026</p>
+        <p className="text-sm text-muted-foreground mb-1">Son güncelleme: 30 Kasım 2026</p>
         <p className="text-sm text-muted-foreground mb-8">
-          Değişiklik: Aktarılan Taraflar bölümüne yalnız çerez onayınızla yüklenen Google ve Microsoft araçları ile sizi
+          Değişiklik (30 Kasım 2026): ücretsiz testte IP özetinin amaçlarına, bu tarihten sonraki testler için aynı
+          kaynaktan yapılan testleri birlikte görüp uygun dönüş yapmak eklendi. Önceki değişiklik: Aktarılan Taraflar bölümüne yalnız çerez onayınızla yüklenen Google ve Microsoft araçları ile sizi
           davet eden iş ortağının ortaklık panelinde gördüğü bilgiler eklendi. İşlenen Kişisel Veriler bölümüne RanksUp
           Video için sitenizden okunan marka bilgileri ve üretilen video dosyaları eklendi (21 Ekim 2026). Aktarılan
           Taraflar listesi kodda kullanılan tüm hizmet sağlayıcılarla tamamlandı (AI görünürlük ölçümü için OpenAI,
@@ -177,7 +178,8 @@ export default function KvkkPage() {
               </li>
               <li>
                 <strong className="text-foreground">Amaç:</strong> markanızın yapay zekâ asistanlarındaki görünürlüğünü
-                ölçmek ve sonucu göstermek, kötüye kullanımı önlemek ve test hakkını sınırlamak, bu testle ilgili sizinle
+                ölçmek ve sonucu göstermek, kötüye kullanımı önlemek ve test hakkını sınırlamak, 30 Kasım 2026'dan sonraki
+                testlerde aynı kaynaktan (aynı IP özetiyle) yapılan testleri birlikte görüp size uygun dönüş yapmak, bu testle ilgili sizinle
                 iletişim kurmak; ticari ileti onayı verdiyseniz yapay zekâ görünürlüğüyle ilgili bilgilendirme ve kampanya
                 e-postaları göndermek; onay verirseniz sitenizi 15, 30, 60 ve 90.
                 günlerde yeniden ölçüp sonucu e-postayla göndermek. Onay e-postasındaki bağlantıyla aboneliği onaylamazsanız

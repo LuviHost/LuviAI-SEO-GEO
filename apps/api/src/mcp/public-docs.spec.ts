@@ -1181,7 +1181,7 @@ describe('Pazarlama sayfaları = ürün', () => {
     expect(kv).not.toContain('kısaltılmış');
     expect(kv).toContain('ödemelerinizden kazandığı komisyon tutarını görür; e-posta adresinizi görmez');
     expect(kv).toContain('bu ikinci seviyeden komisyon ödenmez');
-    expect(kv).toContain('Değişiklik: Aktarılan Taraflar bölümüne yalnız çerez onayınızla yüklenen Google ve Microsoft araçları ile sizi davet eden iş ortağının ortaklık panelinde gördüğü bilgiler eklendi.');
+    expect(kv).toContain('Aktarılan Taraflar bölümüne yalnız çerez onayınızla yüklenen Google ve Microsoft araçları ile sizi davet eden iş ortağının ortaklık panelinde gördüğü bilgiler eklendi.');
   });
 
   // Iki sayfa ayni icerik dalgasinda yayinlaniyor; gosterilen son guncelleme tarihleri (gizlilik TR,

@@ -31,6 +31,25 @@ export interface TestDenemesi {
   pazarlamaIzni?: boolean;
   createdAt: string;
   member?: TestUyesi | null;
+  /**
+   * Ayni kaynaktan (ayni IP ozeti) test edilen DIGER siteler (30.11.2026; api admin/ayni-kaynak.ts).
+   * Yalniz gizlilik metninin guncellendigi andan sonraki denemelerde dolu; IP ozetinin kendisi gelmez.
+   */
+  ayniKaynak?: string[];
+}
+
+/** Bu kadar ve fazla farkli site test eden kaynak "ajans olabilir" diye isaretlenir (api AJANS_ESIGI) */
+export const AJANS_ESIGI = 3;
+
+/** "Aynı kaynaktan 2 site daha: a.com, b.com" — yoksa null */
+export function ayniKaynakMetni(diger: readonly string[] | undefined): string | null {
+  if (!diger || diger.length === 0) return null;
+  return `Aynı kaynaktan ${diger.length} site daha: ${diger.join(', ')}`;
+}
+
+/** Kaynak toplam (bu site dahil) esigi gectiyse ajans olabilir */
+export function ajansOlabilir(diger: readonly string[] | undefined): boolean {
+  return (diger?.length ?? 0) + 1 >= AJANS_ESIGI;
 }
 
 const ETIKET: Record<DenemeSonucu, string> = {
