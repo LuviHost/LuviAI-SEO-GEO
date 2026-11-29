@@ -7,6 +7,7 @@ import { hasEverPaid } from '../billing/ever-paid.js';
 import { eskiFiyatBilgisi } from './grandfathering.js';
 import { acquireCronLock } from '../common/cron-lock.js';
 import { weeklySiteSummary } from '../analytics/gsc-aggregate.js';
+import { loadWeeklyAiSummary, weeklySummaryPanelUrl } from '../audit/weekly-ai-summary.js';
 
 /**
  * "Deneme süren doldu" e-postasi deneme bittikten sonra en fazla bu kadar gun icinde gider.
@@ -199,8 +200,20 @@ export class EmailCron {
           }
         }
 
+        // AI gorunurluk ozeti (weekly-ai-summary.ts): sitenin SON olcumu, yeni olcum kosulmaz.
+        // Hic olcumu olmayan site listede yer almaz. Okuma hatasi e-postayi durdurmaz.
+        const aiSites: Array<Record<string, unknown>> = [];
+        for (const site of u.sites) {
+          try {
+            const ozet = await loadWeeklyAiSummary(this.prisma as any, site);
+            if (ozet) aiSites.push({ ...ozet, panelUrl: weeklySummaryPanelUrl(site.id) });
+          } catch (err: any) {
+            this.log.warn(`Weekly report AI özeti ${site.id}: ${String(err?.message ?? err).slice(0, 160)}`);
+          }
+        }
+
         // Aktivite yoksa email atma
-        if (totalImpressions === 0 && articlesPublished === 0) continue;
+        if (totalImpressions === 0 && articlesPublished === 0 && aiSites.length === 0) continue;
 
         await this.email.send({
           userId: u.id,
@@ -209,9 +222,12 @@ export class EmailCron {
           data: {
             name: u.name,
             articlesPublished,
-            totalClicks,
-            totalImpressions,
+            // Search Console verisi olmayan hesapta tiklama / gosterim "0" degil olculmedi (null):
+            // sablon arama kartini hic cizmez (olculemeyen sey 0 gosterilmez)
+            totalClicks: veriliSite > 0 ? totalClicks : null,
+            totalImpressions: veriliSite > 0 ? totalImpressions : null,
             avgPosition: totalImpressions > 0 ? (positionWeight / totalImpressions).toFixed(1) : null,
+            aiSites,
             topArticle,
             // Hangi gunlerin verisi oldugu — "bu hafta" GSC gecikmesiyle kayar
             ...(ilkGun && sonGun ? { dataFrom: ilkGun, dataTo: sonGun } : {}),

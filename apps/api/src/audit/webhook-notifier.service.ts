@@ -52,7 +52,8 @@ export type NotifyEvent =
   | 'autopilot_summary'
   | 'stuck_page_detected'
   | 'stuck_page_recovered'
-  | 'crawler_error_spike';  // bir bot 4xx/5xx alirken digerleri 2xx — bot-ozel engel
+  | 'crawler_error_spike'   // bir bot 4xx/5xx alirken digerleri 2xx — bot-ozel engel
+  | 'weekly_summary';       // Pazartesi 09:00 haftalik AI gorunurluk ozeti (weekly-ai-summary.ts)
 
 export interface NotifyPayload {
   siteId: string;
@@ -62,6 +63,11 @@ export interface NotifyPayload {
   message: string;
   url?: string;
   meta?: Record<string, any>;
+  /**
+   * Discord govdesi (weekly_summary): Slack `*kalin*`, Discord `**kalin**` yazar.
+   * Verilmezse message kullanilir.
+   */
+  discordMessage?: string;
 }
 
 /**
@@ -138,6 +144,9 @@ export class WebhookNotifierService {
   }
 
   private buildSlack(p: NotifyPayload): any {
+    // Haftalik ozet kendi basligini, satirlarini ve panel baglantisini tasir (weeklySummarySlack);
+    // "Event: weekly_summary" alani okuyana bir sey anlatmaz
+    if (p.event === 'weekly_summary') return { text: p.message };
     const emoji = ({
       article_published: '📝',
       ai_citation_drop: '⚠',
@@ -171,7 +180,7 @@ export class WebhookNotifierService {
     return {
       embeds: [{
         title: p.title,
-        description: p.message,
+        description: p.discordMessage ?? p.message,
         color,
         url: p.url,
         author: { name: p.siteName },
