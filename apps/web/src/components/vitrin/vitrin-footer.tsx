@@ -28,6 +28,13 @@ const COLS: Array<{ title: Key; rows: Row[] }> = [
       { k: 'nav.guides', href: '/rehber' },
       { k: 'land.footer.ai_visibility', href: '/rehber/yapay-zeka-gorunurlugu' },
       { k: 'land.footer.chatgpt_guide', href: '/rehber/chatgpt-markam-gorunuyor-mu' },
+      // 29.11.2026: en cok aranan konularin rehberleri her sayfadan bagli (GSC: google-ai-modu
+      // "taranmis, dizinde degil"; ana sayfa yalniz iki rehbere bagliydi). Hacim: Keyword Planner
+      // TR aylik "google ai mode" 4.400, "ai bakisi" 2.400 (ranksup-kendi-seo, 25.11).
+      { k: 'land.footer.ai_mode_guide', href: '/rehber/google-ai-modu' },
+      { k: 'land.footer.ai_overview_guide', href: '/rehber/ai-bakisi-gorunurluk' },
+      { k: 'land.footer.geo_guide', href: '/rehber/geo-nedir' },
+      { k: 'land.footer.tools_guide', href: '/rehber/yapay-zeka-gorunurluk-araclari' },
       { k: 'land.footer.help', href: '/help' },
       { k: 'land.footer.seo_analysis', href: '/seo-analizi' },
     ],
