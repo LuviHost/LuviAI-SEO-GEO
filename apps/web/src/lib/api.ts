@@ -679,6 +679,10 @@ export interface SaglayiciKrediTablosu { satirlar: SaglayiciKrediSatiri[]; at: s
 
 export interface LinkedinClaudeAday {
   id: string; ad: string; soyad: string; firma: string; unvan: string | null; profileUrl: string; not: string; lastError: string | null;
+  /** Elle secilen hitap ('BEY' | 'HANIM' | 'AD'); null = otomatik (eski sunucuda alan yok) */
+  hitap?: string | null;
+  /** Addan cikan tahmin; null = iki cinsiyetli ya da sozlukte yok — panel secim gosterir */
+  hitapOtomatik?: 'Bey' | 'Hanım' | null;
 }
 export interface LinkedinClaudeAdaylar { kalanBugun: number; isTavani: number; adaylar: LinkedinClaudeAday[] }
 export type LinkedinClaudeKisiSonucu = 'GONDERILDI' | 'KURU_TAMAM' | 'ZATEN_BAGLI' | 'BEKLIYOR' | 'BULUNAMADI' | 'EPOSTA_ISTIYOR' | 'KABUL_TAMAM' | 'KABUL_ETTI' | 'MESAJ_TAMAM' | 'MESAJ_GUNCELLENDI' | 'ENGEL' | 'HATA';
@@ -2346,6 +2350,9 @@ export const api = {
     request<{ ok: boolean }>(`/intel/linkedin/prospects/${encodeURIComponent(id)}/cevap`, { method: 'POST' }),
   // Claude ile gonderim (panel onaylar, isi acan yoneticinin Mac'i yurutur)
   linkedinClaudeAdaylar: () => request<LinkedinClaudeAdaylar>('/intel/linkedin/claude/adaylar'),
+  /** Elle hitap; null otomatik tahmine doner. Yeni not metnini dondurur */
+  linkedinHitap: (id: string, hitap: 'BEY' | 'HANIM' | 'AD' | null) =>
+    request<{ id: string; hitap: string | null; not: string }>(`/intel/linkedin/prospects/${id}/hitap`, { method: 'POST', body: JSON.stringify({ hitap }) }),
   linkedinClaudeDurum: () => request<LinkedinClaudeDurum>('/intel/linkedin/claude/durum'),
   linkedinClaudeIs: (kisiIds: string[], kuru: boolean) =>
     request<{ id: string; kisi: number; kuru: boolean }>('/intel/linkedin/claude/is', { method: 'POST', body: JSON.stringify({ kisiIds, kuru }) }),

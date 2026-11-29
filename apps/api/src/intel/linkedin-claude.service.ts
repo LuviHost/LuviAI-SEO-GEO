@@ -1,7 +1,7 @@
 import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { LinkedinOutreachService } from './linkedin-outreach.service.js';
-import { firmaKey, istanbulDayStart, renderNote } from './linkedin-outreach-rules.js';
+import { elleHitapMi, firmaKey, hitapCinsiyeti, istanbulDayStart, renderNote } from './linkedin-outreach-rules.js';
 import { blokBasligi, isGunuSonra, metneEkle } from './elle-kayit.js';
 import {
   ajanCanli,
@@ -87,7 +87,7 @@ export class LinkedinClaudeService {
     for (const r of bugunIstekler) firmaSayaci[firmaKey(r.firma)] = (firmaSayaci[firmaKey(r.firma)] ?? 0) + 1;
     const islerde = new Set(aktifIsler.flatMap((i) => (i.kisiler as IsKisi[]).map((k) => k.id)));
 
-    const sec = { id: true, ad: true, soyad: true, firma: true, unvan: true, sektor: true, kademe: true, kampanya: true, profileUrl: true, lastError: true } as const;
+    const sec = { id: true, ad: true, soyad: true, firma: true, unvan: true, sektor: true, kademe: true, kampanya: true, profileUrl: true, lastError: true, hitap: true } as const;
     const where = { status: 'QUEUED' as const, kanal: 'LINKEDIN' as const, elle: false };
     // En yeni ice aktarilan once (26.11: yeni listeler eski kuyrugun arkasinda kaliyordu); kademe 1 yine one
     const order = [{ kademe: 'asc' as const }, { createdAt: 'desc' as const }];
@@ -97,7 +97,7 @@ export class LinkedinClaudeService {
       this.prisma.linkedinProspect.findMany({ where: { ...where, lastError: null }, orderBy: order, take: 1000, select: sec }),
       this.prisma.linkedinProspect.findMany({ where: { ...where, lastError: { not: null } }, orderBy: order, take: 200, select: sec }),
     ]);
-    const adaylar: Array<{ id: string; ad: string; soyad: string; firma: string; unvan: string | null; profileUrl: string; not: string; lastError: string | null }> = [];
+    const adaylar: Array<{ id: string; ad: string; soyad: string; firma: string; unvan: string | null; profileUrl: string; not: string; lastError: string | null; hitap: string | null; hitapOtomatik: 'Bey' | 'Hanım' | null }> = [];
     for (const p of [...temiz, ...hatali]) {
       if (islerde.has(p.id)) continue;
       if (teknikUnvanMi(p.unvan)) continue;
@@ -105,10 +105,24 @@ export class LinkedinClaudeService {
       // Ayni firmadan gunde en fazla N (eski botun freni) — listeye alinirken de sayilir
       if ((firmaSayaci[fk] ?? 0) >= limits.SAME_COMPANY_PER_DAY) continue;
       firmaSayaci[fk] = (firmaSayaci[fk] ?? 0) + 1;
-      adaylar.push({ id: p.id, ad: p.ad, soyad: p.soyad, firma: p.firma, unvan: p.unvan, profileUrl: p.profileUrl, not: renderNote(p), lastError: p.lastError });
+      // hitapOtomatik: addan cikan tahmin (null = iki cinsiyetli / sozlukte yok — panel Bey / Hanim secimi gosterir)
+      adaylar.push({ id: p.id, ad: p.ad, soyad: p.soyad, firma: p.firma, unvan: p.unvan, profileUrl: p.profileUrl, not: renderNote(p), lastError: p.lastError, hitap: p.hitap ?? null, hitapOtomatik: hitapCinsiyeti(p.ad) });
       if (adaylar.length >= 100) break;
     }
     return { kalanBugun, isTavani: IS_KISI_TAVANI, adaylar };
+  }
+
+  /**
+   * Elle hitap (30.11.2026, sahip: "gönderim listesine Bey/Hanım seçimi ekle"). null = otomatik.
+   * Yalniz kuyruktaki (henuz istek gitmemis) LinkedIn kaydi; yeni not hemen dondurulur.
+   */
+  async hitapAyarla(id: string, hitap: unknown): Promise<{ id: string; hitap: string | null; not: string }> {
+    if (hitap !== null && !elleHitapMi(hitap)) throw new BadRequestException("hitap 'BEY', 'HANIM', 'AD' ya da null olmalı");
+    const p = await this.prisma.linkedinProspect.findUnique({ where: { id } });
+    if (!p) throw new NotFoundException('Kişi bulunamadı');
+    if (p.status !== 'QUEUED') throw new BadRequestException('Yalnız gönderilmeyi bekleyen kişinin hitabı değiştirilebilir');
+    const guncel = await this.prisma.linkedinProspect.update({ where: { id }, data: { hitap: hitap as string | null } });
+    return { id, hitap: guncel.hitap ?? null, not: renderNote(guncel) };
   }
 
   async isOlustur(kisiIds: unknown, kuru: boolean, kullanici: { id: string; email: string }) {

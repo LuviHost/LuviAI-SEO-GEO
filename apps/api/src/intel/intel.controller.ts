@@ -634,6 +634,13 @@ export class IntelController {
     return this.linkedin.cevapGeldi(id);
   }
 
+  /** Elle hitap: { hitap: 'BEY' | 'HANIM' | 'AD' | null } — null otomatik tahmine doner */
+  @Post('linkedin/prospects/:id/hitap')
+  async linkedinHitap(@Req() req: Request, @Param('id') id: string, @Body() body: { hitap?: unknown }) {
+    assertAdmin(req);
+    return this.linkedinClaude.hitapAyarla(id, body?.hitap ?? null);
+  }
+
   @Post('linkedin/prospects/:id/skip')
   async linkedinSkip(@Req() req: Request, @Param('id') id: string) {
     assertAdmin(req);
