@@ -196,6 +196,18 @@ export interface RunAllJobState {
   alreadyRunning?: boolean;
 }
 
+/** GEO Lab "Search Console'dan soru önerileri" — api analytics/comparison-queries.service.ts ile ayni bicim */
+export interface ComparisonQueriesResponse {
+  connected: boolean;
+  from: string | null;
+  to: string | null;
+  totals: { queries: number; clicks: number; impressions: number };
+  queries: Array<{ query: string; clicks: number; impressions: number; position: number | null; tracked: boolean; tag: string }>;
+  quota: { active: number; cap: number };
+  terms: string[];
+  error: string | null;
+}
+
 /** GEO Lab soru satırı "son ölçüm" — api prompt-latest-run.ts ile aynı biçim */
 export interface PromptLatestRunProvider {
   provider: string;
@@ -2410,6 +2422,9 @@ export const api = {
     request<any>(`/sites/${siteId}/analytics/gsc-ai-series?days=${days}`),
   getAiModeQueries: (siteId: string, days = 28) =>
     request<any>(`/sites/${siteId}/analytics/ai-mode-queries?days=${days}`),
+  /** Search Console karsilastirma aramalari (son 90 gun, tiklama sartsiz) + GEO Lab soru hakki */
+  getComparisonQueries: (siteId: string) =>
+    request<ComparisonQueriesResponse>(`/sites/${siteId}/analytics/comparison-queries`),
 
   triggerSnapshotNow: (siteId: string) =>
     request<any>(`/sites/${siteId}/analytics/snapshot-now`, { method: 'POST' }),

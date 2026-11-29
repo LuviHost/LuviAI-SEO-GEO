@@ -7,6 +7,7 @@ import { SiteReportService } from './site-report.service.js';
 import { GoogleAiSurfaceService } from './google-ai-surface.service.js';
 import { SearchOpportunityService } from './search-opportunity.service.js';
 import { AiTrafficService } from './ai-traffic.service.js';
+import { ComparisonQueriesService } from './comparison-queries.service.js';
 import { GscAiCsvImportDto, GscAiCsvPreviewDto } from './analytics-body.dto.js';
 
 /**
@@ -41,6 +42,7 @@ export class AnalyticsController {
     private readonly googleAi: GoogleAiSurfaceService,
     private readonly searchOpportunities: SearchOpportunityService,
     private readonly aiTraffic: AiTrafficService,
+    private readonly comparisonQueries: ComparisonQueriesService,
   ) {}
 
   // ──────────────────────────────────────────────────────────────
@@ -70,6 +72,16 @@ export class AnalyticsController {
   @Get('ai-mode-queries')
   aiModeQueries(@Param('siteId') siteId: string, @Query('days') days?: string) {
     return this.googleAi.aiModeQueries(siteId, days ? parseInt(days, 10) : 28);
+  }
+
+  /**
+   * GET /sites/:siteId/analytics/comparison-queries — Search Console'dan karsilastirma
+   * aramalari (son 90 gun, tiklama sartsiz) + GEO Lab soru hakki. GEO Lab "Sorular"
+   * sekmesindeki oneri kutusu kullanir; model kredisi harcamaz.
+   */
+  @Get('comparison-queries')
+  comparisonQueriesList(@Param('siteId') siteId: string) {
+    return this.comparisonQueries.list(siteId);
   }
 
   /** GET /sites/:siteId/analytics/overview?days=30[&brand=0] — brand=0: marka payi hesaplanmaz (canli GSC sorgusu yok) */
