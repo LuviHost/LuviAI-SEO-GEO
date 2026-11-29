@@ -84,7 +84,7 @@ export const article: RehberArticle = {
           caption: 'SEO ile yapay zekâ görünürlüğünü birlikte sunan ürünler (satıcı sayfaları, erişim 24.10.2026; RanksUp satırı 11.11.2026)',
           head: ['Ürün', 'Kapsam', 'Ölçülen asistanlar', 'Başlangıç fiyatı (satıcı sayfası)'],
           rows: [
-            ['RanksUp (bizim ürünümüz)', 'Site SEO/GEO denetimi, Search Console bağlıyken günlük sıra takibi, kendi sorularınla ölçüm, rakip ve kaynak takibi; makale üretimi Profesyonel ve üstünde', 'Başlangıç’ta ChatGPT, Gemini, Claude, Perplexity; Profesyonel ve üstünde ayrıca Grok, DeepSeek', 'Başlangıç $99/ay, KDV dahil (TL tutarı ödeme günü kuruyla); 14 gün ücretsiz deneme, kart istemez'],
+            ['RanksUp (bizim ürünümüz)', 'Site SEO/GEO denetimi, Search Console bağlıyken günlük sıra takibi, kendi sorularınla ölçüm, rakip ve kaynak takibi; makale üretimi Büyüme ve üstünde', 'Başlangıç’ta ChatGPT, Gemini, Claude, Perplexity; Büyüme’de ayrıca DeepSeek; Profesyonel ve üstünde ayrıca Grok', 'Başlangıç $99/ay, KDV dahil (TL tutarı ödeme günü kuruyla); 14 gün ücretsiz deneme, kart istemez'],
             ['SEOYEN', 'SEO paketi içinde yapay zekâ görünürlüğü ve içerik', 'ChatGPT, Gemini, Claude; ayrıca Google AI Overview takibi', 'Bireysel aylık 1.299 TL ya da yıllık 12.470,40 TL peşin; fiyatlar %20 KDV dahil; 7 günlük deneme 50 TL'],
             ['Semrush AI Visibility Toolkit', 'Yapay zekâ görünürlüğü ayrı bir paket; mevcut yıllık Semrush aboneliğine eklenebiliyor', 'Bilgi bankasında ChatGPT ve Google AI Mode adı geçiyor', '$99/ay (25 prompt takibi dahil); ücretsiz deneme yok'],
             ['Ahrefs Brand Radar', 'Ücretli Ahrefs planlarının içinde; kendi sorularınla takip Custom Prompts ile', 'Index: AI Overviews, AI Mode, ChatGPT, Perplexity, Gemini, Copilot; Claude yalnız Custom Prompts’ta', 'Ücretli Lite ve üstü planlara Custom Prompts dahil (Lite’ta 5 prompt); ek Custom Prompts paketi $50/ay’dan'],
@@ -126,6 +126,7 @@ export const article: RehberArticle = {
           t: 'ul',
           items: [
             '**Başlangıç $99/ay (KDV dahil):** 1 site; ChatGPT, Gemini, Claude ve Perplexity’de 5 soruyla haftalık ölçüm; kendi sorularınla ölçüm (Prompt Lab); rakip ve kaynak takibi; 14 teknik kontrollü site denetimi; Search Console bağlıyken günlük sıra takibi; haftalık e-posta özeti (Search Console verisi). Bu planda makale üretimi yok.',
+            '**Büyüme $199/ay (KDV dahil):** 1 site, 10 soru; ölçüme DeepSeek eklenir, ChatGPT ve Claude orta seviye modellerle; ayda 15 makale üretimi ve yayın.',
             '**Profesyonel $349/ay (KDV dahil):** 2 site; ölçüme Grok ve DeepSeek eklenir; ayda 40 makale üretimi ve yayın; görünmediğin soruya içerik üretip yeniden ölçen içerik fırsatları.',
             '**Sınırları:** Copilot ölçülmez. Her site 7 günde bir, ayda en fazla 4 kez ölçülür. Yalnız ölçüm isteyen bir işletme için daha ucuz seçenekler var.',
           ],

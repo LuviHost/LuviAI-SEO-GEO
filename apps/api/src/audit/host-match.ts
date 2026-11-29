@@ -89,14 +89,27 @@ export const SITE_MEASUREMENT_VERSION = 8;
  */
 export const STANDARD_TIER_VERSION_OFFSET = 100;
 
-export function siteMeasurementVersion(tier: 'standard' | 'premium' | null | undefined = 'premium'): number {
-  return tier === 'standard' ? SITE_MEASUREMENT_VERSION + STANDARD_TIER_VERSION_OFFSET : SITE_MEASUREMENT_VERSION;
+/**
+ * 'mid' (orta) MODEL KADEMESI — Buyume paketi (30.11.2026; ChatGPT gpt-6.1-terra, Claude Sonnet 5.5):
+ * surum + 200. Ayni gerekce: kademe degisen hesabin skor farki modelin farkidir, kiyas surum
+ * esitligiyle ayrilir. Kademe surumun "yuzler" basamagidir (0 ust, 1 hizli, 2 orta).
+ */
+export const MID_TIER_VERSION_OFFSET = 200;
+
+type OlcumKademesi = 'standard' | 'mid' | 'premium';
+
+function kademeOfseti(tier: OlcumKademesi | null | undefined): number {
+  return tier === 'standard' ? STANDARD_TIER_VERSION_OFFSET : tier === 'mid' ? MID_TIER_VERSION_OFFSET : 0;
 }
 
-/** Surum 'standard' kademeyle mi damgalanmis (ofsetli) */
+export function siteMeasurementVersion(tier: OlcumKademesi | null | undefined = 'premium'): number {
+  return SITE_MEASUREMENT_VERSION + kademeOfseti(tier);
+}
+
 /**
  * Prompt Lab satirinin (GeoPromptRun.matchVersion) yontem surumu: CITATION_MATCH_VERSION,
- * hizli modellerle ('standard') olculduyse + STANDARD_TIER_VERSION_OFFSET.
+ * hizli modellerle ('standard') olculduyse + STANDARD_TIER_VERSION_OFFSET, orta modellerle
+ * ('mid') + MID_TIER_VERSION_OFFSET.
  *
  * NEDEN (11.11.2026, bagimsiz inceleme): satirlar iki kademede de ayni surumle damgalaniyordu.
  * Dal (fan-out) sorulari her planda ayni uc asistana gider; Baslangic'tan Profesyonel'e gecen
@@ -104,17 +117,24 @@ export function siteMeasurementVersion(tier: 'standard' | 'premium' | null | und
  * hizli model ile ust model farkini gercek bir artis / dusus diye gosterirdi. Site olcumu
  * ayni ayrimi siteMeasurementVersion ile yapar.
  */
-export function citationMatchVersion(tier: 'standard' | 'premium' | null | undefined = 'premium'): number {
-  return tier === 'standard' ? CITATION_MATCH_VERSION + STANDARD_TIER_VERSION_OFFSET : CITATION_MATCH_VERSION;
+export function citationMatchVersion(tier: OlcumKademesi | null | undefined = 'premium'): number {
+  return CITATION_MATCH_VERSION + kademeOfseti(tier);
 }
 
+/** Surumun damgaladigi model kademesi (yuzler basamagi: 0 ust, 1 hizli, 2 orta) */
+export function versionTier(version: number): OlcumKademesi {
+  const yuzler = Math.floor(version / 100);
+  return yuzler === 1 ? 'standard' : yuzler === 2 ? 'mid' : 'premium';
+}
+
+/** Surum 'standard' kademeyle mi damgalanmis (ofsetli) */
 export function isStandardTierVersion(version: number): boolean {
-  return version >= STANDARD_TIER_VERSION_OFFSET;
+  return versionTier(version) === 'standard';
 }
 
-/** Kademe ofseti cikarilmis yontem surumu (106 → 6, 108 → 8, 8 → 8) */
+/** Kademe ofseti cikarilmis yontem surumu (106 → 6, 108 → 8, 208 → 8, 8 → 8) */
 export function siteMeasurementBase(version: number): number {
-  return isStandardTierVersion(version) ? version - STANDARD_TIER_VERSION_OFFSET : version;
+  return version % 100;
 }
 
 /** Iki etiketli kayit edilebilir sonekler (kurate — PSL'nin bizi ilgilendiren kismi) */

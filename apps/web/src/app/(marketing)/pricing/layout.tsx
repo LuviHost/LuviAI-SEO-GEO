@@ -6,13 +6,13 @@ import { pageUpdated, SITE_URL } from '@/lib/page-updated';
 // fiyati YAZILMAZ). Ajans satistan kalkti. Eski metin "Büyüme $149 / Ajans $749 / Kurumsal
 // $1.499" ve "ücretli her planda 6 AI asistanı, 13 yayın hedefi" diyordu.
 export const metadata: Metadata = {
-  title: 'Fiyatlandırma — Başlangıç $99 / Profesyonel $349 / Kurumsal teklifle',
-  description: 'Başlangıç $99, Profesyonel $349, Kurumsal teklifle — aylık iptal, taahhüt yok. 14 gün ücretsiz dene (kart gerekmez), PayTR ile güvenli ödeme. Başlangıç’ta 4, Profesyonel ve üstünde 6 AI asistanında görünürlük ölçümü; makale üretimi ve 13 yayın hedefi Profesyonel ve üstünde. Türk lirası karşılığı ödeme anındaki TCMB kuruyla hesaplanır.',
+  title: 'Fiyatlandırma — Başlangıç $99 / Büyüme $199 / Profesyonel $349 / Kurumsal teklifle',
+  description: 'Başlangıç $99, Büyüme $199, Profesyonel $349, Kurumsal teklifle — aylık iptal, taahhüt yok. 14 gün ücretsiz dene (kart gerekmez). Başlangıç’ta 4, Büyüme’de 5, Profesyonel’de 6 AI asistanı; makale üretimi Büyüme ve üstünde. TL tutarı ödeme anındaki TCMB kuruyla.',
   alternates: { canonical: `${SITE_URL}/pricing` },
   openGraph: {
-    title: 'RanksUp Fiyatlandırma — Başlangıç $99 / Profesyonel $349 / Kurumsal teklifle',
+    title: 'RanksUp Fiyatlandırma — Başlangıç $99 / Büyüme $199 / Profesyonel $349 / Kurumsal teklifle',
     // Ozellikler plana gore kademeli (plans.ts FEATURE_MIN_PLAN); "tüm özellikler dahil" yanlisti
-    description: '14 gün ücretsiz, kart gerekmez. 3 ücretli plan; özellikler plana göre artar.',
+    description: '14 gün ücretsiz, kart gerekmez. 4 ücretli plan; özellikler plana göre artar.',
     url: `${SITE_URL}/pricing`,
   },
 };
@@ -29,9 +29,10 @@ export const metadata: Metadata = {
 // yazilamaz.
 // 11.11.2026: yalniz musterinin FIYAT gordugu planlar (herkese acik, ucretli, teklifle degil).
 // Kurumsal teklifle satilir — liste fiyati yayimlanmaz ve fiyatsiz Offer gecersizdir, bu yuzden
-// listede yok; Ajans satistan kalkti. Aralik da bu iki plandan: $99 – $349.
+// listede yok; Ajans satistan kalkti. Aralik bu planlardan: $99 – $349 (30.11.2026: Buyume $199 eklendi).
 const PLANS = [
-  { name: 'Başlangıç',   price: '99',   desc: 'İki site, KOBİ ve freelancer için 4 AI asistanında görünürlük ölçümü, site SEO/GEO denetimi ve ASO. Makale üretimi yok.' },
+  { name: 'Başlangıç',   price: '99',   desc: 'Tek site, KOBİ ve freelancer için 4 AI asistanında görünürlük ölçümü, site SEO/GEO denetimi ve ASO. Makale üretimi yok.' },
+  { name: 'Büyüme',      price: '199',  desc: 'Tek site için 5 AI asistanında ölçüm (DeepSeek eklenir; ChatGPT ve Claude orta seviye modellerle) ve aylık 15 makale.' },
   { name: 'Profesyonel', price: '349',  desc: 'Büyüyen markalar için 6 AI asistanında ölçüm, Apple Search Ads, App Store Connect ve App Prompt Lab dahil. Aylık 40 makale.' },
 ];
 

@@ -59,7 +59,7 @@ export const article: RehberArticle = {
           caption: 'Profound ve Otterly.AI alternatifleri (satıcı sayfaları; RanksUp, Otterly, Profound, Semrush 29.11.2026, Peec AI 24.10.2026)',
           head: ['Ürün', 'En küçük plan (satıcı sayfası)', 'Ölçülen asistanlar', 'Türkiye / Türkçe', 'Deneme'],
           rows: [
-            ['RanksUp (bizim ürünümüz)', 'Başlangıç $99/ay, KDV dahil (TL tutarı ödeme günü kuruyla); 1 site, 5 soru', 'Başlangıç’ta ChatGPT, Gemini, Claude, Perplexity ile Google AI Modu ve AI Bakışı; Profesyonel ve üstünde ayrıca Grok, DeepSeek', 'Türkçe arayüz, Türkçe sorular; Google yüzeyleri Türkiye’den aranıyor', '14 gün, kart istemez'],
+            ['RanksUp (bizim ürünümüz)', 'Başlangıç $99/ay, KDV dahil (TL tutarı ödeme günü kuruyla); 1 site, 5 soru', 'Başlangıç’ta ChatGPT, Gemini, Claude, Perplexity ile Google AI Modu ve AI Bakışı; Büyüme’de ayrıca DeepSeek; Profesyonel ve üstünde ayrıca Grok', 'Türkçe arayüz, Türkçe sorular; Google yüzeyleri Türkiye’den aranıyor', '14 gün, kart istemez'],
             ['Otterly.AI', 'Lite €29/ay, vergi hariç; 16 soru', 'Dört motor seçiliyor: ChatGPT, Perplexity, Google AI Bakışı, Copilot, Gemini, Google AI Modu ve Claude arasından', 'Türkiye konumu bütün motorlarda destekleniyor', 'Var, süresi yazmıyor'],
             ['Peec AI', 'Starter $95/ay; 50 soru, 3 model', 'Seçilen 3 model (ChatGPT, Google AI Modu, AI Bakışı, Copilot, Gemini…)', 'Her ülke ve dilde ek ücretsiz takip', 'Var, süresi yazmıyor'],
             ['Semrush AI Visibility Toolkit', '$99/ay; 25 soru takibi', 'Bilgi bankasında ChatGPT ve Google AI Modu adı geçiyor', 'Konum dünya genelinde seçilebiliyor', 'Yok'],
@@ -106,7 +106,7 @@ export const article: RehberArticle = {
           items: [
             '**Farkı:** Türkçe arayüz ve Türkçe sorular; ölçümün yanında site denetimi, Search Console bağlıyken sıra takibi ve Profesyonel planda görünmediğin soruya içerik üretimi aynı panelde.',
             '**Sınırları:** Ölçüm haftada bir (her site 7 günde bir, ayda en fazla 4 kez); günlük ölçüm yok. Copilot ölçülmüyor. Başlangıç planında 5 soru var; çok soruyu sık ölçmek isteyen bir ekip için global ürünler daha uygun olabilir.',
-            '**Fiyat:** Başlangıç $99/ay, Profesyonel $349/ay; ikisi de KDV dahil ve TL ile ödeniyor.',
+            '**Fiyat:** Başlangıç $99/ay, Büyüme $199/ay, Profesyonel $349/ay; hepsi KDV dahil ve TL ile ödeniyor.',
           ],
           kaynak: ['ranksup-pricing', 'ranksup-terms', 'ranksup-ai-visibility'],
         },

@@ -13,6 +13,7 @@ import { yoneticiBilgisi, yoneticiYetkisi } from './yonetici-actions';
 const PLAN_VARIANT: Record<string, any> = {
   TRIAL: 'secondary',
   STARTER: 'default',
+  GROWTH: 'default',
   PRO: 'default',
   AGENCY: 'success',
   ENTERPRISE: 'success',
@@ -25,6 +26,7 @@ const PLAN_VARIANT: Record<string, any> = {
  */
 const ASSIGNABLE: { value: string; label: string }[] = [
   { value: 'STARTER', label: 'Başlangıç' },
+  { value: 'GROWTH', label: 'Büyüme' },
   { value: 'PRO', label: 'Profesyonel' },
   { value: 'PARTNER', label: 'İş Ortağı' },
   { value: 'ENTERPRISE', label: 'Kurumsal' },

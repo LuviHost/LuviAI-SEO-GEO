@@ -132,7 +132,7 @@ describe('upgradeAction — kilitli dugme ne yapar', () => {
 
 describe('dativeOf — plan adina yonelme eki', () => {
   it('satistaki her plan adi icin dogru ek', () => {
-    const beklenen: Record<string, string> = { 'Başlangıç': "Başlangıç'a", Profesyonel: "Profesyonel'e", Kurumsal: "Kurumsal'a" };
+    const beklenen: Record<string, string> = { 'Başlangıç': "Başlangıç'a", 'Büyüme': "Büyüme'ye", Profesyonel: "Profesyonel'e", Kurumsal: "Kurumsal'a" };
     for (const p of publicPlans().filter((x) => x.id !== 'trial')) {
       expect(beklenen[p.name_tr], `yeni plan adi "${p.name_tr}" icin beklenen ek teste eklenmeli`).toBeDefined();
       expect(dativeOf(p.name_tr)).toBe(beklenen[p.name_tr]);

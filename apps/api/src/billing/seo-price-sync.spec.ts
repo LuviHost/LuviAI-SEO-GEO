@@ -52,7 +52,7 @@ describe('SEO fiyat senkronu', () => {
 
   it('fiyat gosterilen planlar = satin alinabilir planlar (Baslangic, Profesyonel)', () => {
     expect(FIYATLI.map((p) => p.id)).toEqual(PURCHASABLE_PLAN_IDS);
-    expect(FIYATLI.map((p) => p.id)).toEqual(['starter', 'pro']);
+    expect(FIYATLI.map((p) => p.id)).toEqual(['starter', 'growth', 'pro']);
     expect(FIYATSIZ.map((p) => p.id).sort()).toEqual(['agency', 'enterprise']);
   });
 
@@ -125,13 +125,11 @@ describe('SEO fiyat senkronu', () => {
     const icerik = kod(readFileSync(SEO_FILE, 'utf8'));
     const gecerliAdlar = new Set(BASE_PLANS.map((p) => p.name_tr));
     // Giris planinin adi iki kez degisti: 'Başlangıç' -> 'Büyüme' (SEO basliginda aylarca eski adla
-    // kaldi) ve 11.11.2026'da yeniden 'Başlangıç'. Bugun var olmayan ad 'Büyüme'.
-    expect(gecerliAdlar.has('Büyüme')).toBe(false);
+    // kaldi) ve 11.11.2026'da yeniden 'Başlangıç'. 30.11.2026'dan beri 'Büyüme' YENI orta paketin
+    // adi ($199): eski anlami ($149 giris plani) gecmemeli.
+    expect(gecerliAdlar.has('Büyüme')).toBe(true);
     expect(gecerliAdlar.has('Başlangıç')).toBe(true);
-    expect(
-      icerik.includes('Büyüme'),
-      "SEO metadata'sinda artik var olmayan 'Büyüme' plan adi geciyor",
-    ).toBe(false);
+    expect(icerik, "SEO metadata'sinda eski 'Büyüme $149' geciyor").not.toMatch(/Büyüme \$149|\$149\b/);
     // SEO metinlerinde gecen her plan adi bugunku herkese acik planlardan biri
     for (const m of icerik.matchAll(/\{ name: '([^']+)',\s*price:/g)) {
       expect(publicPlans().some((p) => p.name_tr === m[1]), `Offer adi plans.ts'te yok: ${m[1]}`).toBe(true);

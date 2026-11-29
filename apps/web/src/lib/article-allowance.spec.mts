@@ -19,7 +19,7 @@ describe('generationLock — hak bitti, dugme kilitli', () => {
       href: '/pricing',
       // 11.11.2026 paket yapisi: makale uretimi yalniz Profesyonel ve ustunde — "planını yükselt"
       // Baslangic'i da kapsardi (sunucunun deneme 403'u de "Profesyonel plana geç" der)
-      hint: 'Ücretsiz denemedeki 2 makale hakkını kullandın. Yeni makale üretmek için Profesyonel plana geç.',
+      hint: 'Ücretsiz denemedeki 2 makale hakkını kullandın. Yeni makale üretmek için Büyüme planına geç.',
       // Yukseltme yolu sunucudan gelir (hesap durumu verilmedi): uydurulmaz (plan-limit.spec.mts)
       offer: null,
     });
@@ -114,7 +114,7 @@ describe('generationLock — acik kalir', () => {
       });
     }
     // Sunucunun cumlesiyle birebir ayni; plan adi makale ureten en dusuk satistaki plan
-    expect(GENERATION_LOCK_COPY.noArticles).toBe(`Makale üretimi bu pakette yok. Makale üretmek için ${findPlan('pro')!.name_tr} plana geç.`);
+    expect(GENERATION_LOCK_COPY.noArticles).toBe(`Makale üretimi bu pakette yok. Makale üretmek için ${findPlan('growth')!.name_tr} planına geç.`);
     // Sayac sifir olmasa da (gecis donemi) hak 0 → kilitli; sunucu da boyle reddeder
     expect(generationLock({ limit: 0, remaining: 0, used: 5 }, 'STARTER').reason).toBe('no_article_plan');
     // Adi taninmayan ama deneme olmayan plan: sunucu limit 0 dediyse uretim yine 403 → ayni kilit

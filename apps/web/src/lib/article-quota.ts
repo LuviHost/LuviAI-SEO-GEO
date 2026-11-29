@@ -129,8 +129,8 @@ export function billingArticleUsage(current: { plan?: unknown; articleQuota?: un
       // 11.11.2026 paket yapisi: aylik makale kotasi yalniz Profesyonel ve ustunde (Baslangic
       // makale uretmez); "bir plan seçtiğinde" Baslangic'i da kapsardi.
       note: quota.remaining === 0
-        ? { tone: 'warning', text: 'Ücretsiz içerik hakkının tamamını kullandın; deneme hakkı aylık yenilenmez. Takvimindeki diğer konular Profesyonel plana geçtiğinde yazılır.' }
-        : { tone: 'muted', text: 'Deneme hakkı aylık yenilenmez; aylık makale kotası Profesyonel ve üstü planlarda başlar.' },
+        ? { tone: 'warning', text: 'Ücretsiz içerik hakkının tamamını kullandın; deneme hakkı aylık yenilenmez. Takvimindeki diğer konular Büyüme planına geçtiğinde yazılır.' }
+        : { tone: 'muted', text: 'Deneme hakkı aylık yenilenmez; aylık makale kotası Büyüme ve üstü planlarda başlar.' },
     };
   }
   if (!quota) {
@@ -151,7 +151,7 @@ export function billingArticleUsage(current: { plan?: unknown; articleQuota?: un
       value: `${quota.used} / ${quota.limit}`,
       pct,
       ariaLabel: 'Aylık içerik kotası kullanımı',
-      note: { tone: 'muted', text: 'Bu pakette makale üretimi yok; makale üretimi Profesyonel ve üstü planlardadır.' },
+      note: { tone: 'muted', text: 'Bu pakette makale üretimi yok; makale üretimi Büyüme ve üstü planlardadır.' },
     };
   }
   return {

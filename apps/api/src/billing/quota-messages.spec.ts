@@ -41,7 +41,7 @@ describe('enforceCitationQuota mesaji', () => {
     const quota = new QuotaService(fakePrisma({ plan: 'STARTER', aiCitationTestsThisMonth: 20 }));
     const msg = await forbiddenMessage(() => quota.enforceCitationQuota('u1'));
     expect(msg).toContain('(20/20)');
-    expect(msg).toContain(`${byokPlan} planda`);
+    expect(msg).toContain(`${byokPlan} planında`);
     expect(msg).toContain('haftalık ölçüm hakkı');
     expect(msg).toContain('yeni ayda yenilenir');
     expect(msg).not.toMatch(/sınırsız|sinirsiz|unlimited/i);

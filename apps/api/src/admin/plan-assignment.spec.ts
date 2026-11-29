@@ -39,6 +39,6 @@ describe('yonetici plan atamasi', () => {
   });
 
   it('atanabilir listede her ucretli Prisma plani var', () => {
-    expect([...ASSIGNABLE_PLANS].sort()).toEqual(['AGENCY', 'ENTERPRISE', 'PARTNER', 'PRO', 'STARTER', 'TRIAL']);
+    expect([...ASSIGNABLE_PLANS].sort()).toEqual(['AGENCY', 'ENTERPRISE', 'GROWTH', 'PARTNER', 'PRO', 'STARTER', 'TRIAL']);
   });
 });

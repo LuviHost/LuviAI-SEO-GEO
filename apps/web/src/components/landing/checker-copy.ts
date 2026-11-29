@@ -56,7 +56,7 @@ export const CHECKER_COPY = {
     unlockTitle: '{n} soru daha kilitli',
     unlockBody: 'Ücretsiz testte {open} soru ölçülüyor. Kalan {locked} soruyu ölçmek, AI cevaplarının tam metnini ve rakip payını görmek için bir plan seç (Başlangıç planı {starter}, Profesyonel ve üstü {pro} AI motorunda ölçer).',
     // Soru kartinda kilitli duran asistanlarin notu; {plan} sunucudan (o asistani olcen en dusuk plan)
-    lockedEngines: '{plan} planda ölçülür',
+    lockedEngines: '{plan} planında ölçülür',
     lockedEnginesAria: 'Ücretsiz testte sorulmayan asistanlar',
     unlockCta: 'Tüm raporu aç',
     unlockNote: 'Planlar aylık · İstediğin zaman iptal',

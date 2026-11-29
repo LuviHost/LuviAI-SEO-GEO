@@ -15,7 +15,7 @@ export function promptRunRows(
   fanoutId: string | null,
   date: Date,
   rows: Array<{ provider: string; probe: CitationProbe }>,
-  tier?: 'standard' | 'premium',
+  tier?: 'standard' | 'mid' | 'premium',
 ) {
   return rows
     .filter((r) => !isErrorProbe(r.probe))

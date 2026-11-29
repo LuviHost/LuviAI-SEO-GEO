@@ -141,7 +141,7 @@ export const article: RehberArticle = {
           caption: 'E-ticaret için yazılım seçenekleri (satıcı sayfaları; erişim tarihleri kaynak satırında)',
           head: ['Ürün', 'E-ticaret için yazdığı özellik', 'Başlangıç fiyatı (satıcı sayfası)'],
           rows: [
-            ['RanksUp (bizim ürünümüz)', 'Mağaza bağlantısı yok. Kendi alıcı sorularınla ölçüm, rakip ve kaynak takibi; Profesyonel ve üstünde WordPress ve WooCommerce sitelerine WordPress REST ile içerik yayını', 'Başlangıç $99/ay, KDV dahil'],
+            ['RanksUp (bizim ürünümüz)', 'Mağaza bağlantısı yok. Kendi alıcı sorularınla ölçüm, rakip ve kaynak takibi; Büyüme ve üstünde WordPress ve WooCommerce sitelerine WordPress REST ile içerik yayını', 'Başlangıç $99/ay, KDV dahil'],
             ['Geovium', 'Ürün ve kategori sorularını takip, rakip mağazalarla karşılaştırma; isteğe bağlı Shopify ve Google Merchant Center bağlantısı', 'Starter 2.990 TL + KDV/ay'],
             ['Profound', 'Enterprise planında ChatGPT Shopping takibi', 'Markalar için liste fiyatı yok'],
             ['rankzupAI', 'Shopify App Store eklentisi: ürün başlıklarından soru üretimi ve ürün (SKU) bazında takip', 'Starter 1.749 TL/ay + KDV (fiyat sayfası); eklentide ödeme Shopify faturasına ekleniyor'],
@@ -165,7 +165,7 @@ export const article: RehberArticle = {
         {
           t: 'ul',
           items: [
-            '**Yapar:** Senin belirlediğin alıcı sorularını asistanlara sorar; markanın anılıp anılmadığını, sitenin kaynak gösterilip gösterilmediğini ve cevaplarda hangi rakiplerin, hangi kaynak sitelerin geçtiğini gösterir. 14 teknik kontrollü site denetimi ve Search Console bağlıyken günlük sıra takibi Başlangıç planında. Profesyonel ve üstü planlarda makale üretir ve WordPress dahil 13 yayın hedefine yayınlar. Kurumsal planda Ürün Radarı haftalık rakip ses payını ve kategori sırasını izler.',
+            '**Yapar:** Senin belirlediğin alıcı sorularını asistanlara sorar; markanın anılıp anılmadığını, sitenin kaynak gösterilip gösterilmediğini ve cevaplarda hangi rakiplerin, hangi kaynak sitelerin geçtiğini gösterir. 14 teknik kontrollü site denetimi ve Search Console bağlıyken günlük sıra takibi Başlangıç planında. Büyüme ve üstü planlarda makale üretir ve WordPress dahil 13 yayın hedefine yayınlar. Kurumsal planda Ürün Radarı haftalık rakip ses payını ve kategori sırasını izler.',
             '**Yapmaz:** Shopify, ikas ya da Ticimax gibi mağaza altyapılarına doğrudan bağlanmaz ve ürün beslemesi üretmez. ChatGPT’nin ürün kartlarını ayrı ölçmez; cevap metnini ve kaynakları ölçer. Copilot ölçülmez.',
           ],
           kaynak: ['ranksup-pricing', 'ranksup-terms', 'ranksup-ai-visibility'],

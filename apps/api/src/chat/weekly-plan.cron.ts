@@ -37,7 +37,7 @@ const MAX_ITEMS_PER_SITE = 7;
 const SITE_PAUSE_MS = 5_000;
 
 /** Ucretli plan kademeleri — TRIAL disindaki her sey. */
-export const PAID_PLAN_TIERS = ['STARTER', 'PRO', 'AGENCY', 'ENTERPRISE'] as const;
+export const PAID_PLAN_TIERS = ['STARTER', 'GROWTH', 'PRO', 'AGENCY', 'ENTERPRISE'] as const;
 
 export interface WeeklyPlanCandidate {
   siteId: string;

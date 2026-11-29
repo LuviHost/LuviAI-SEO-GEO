@@ -278,8 +278,22 @@ export class AiCitationService {
     openai:    process.env.OPENAI_CITATION_MODEL_STANDARD ?? 'gpt-6-luna',
   };
 
+  /**
+   * 'mid' kademe (Buyume paketi, 30.11.2026, sahip: "Opus 5.5 değil daha alt bir model; ChatGPT'de
+   * Astra değil daha alt"): saglayicinin orta modeli. Fiyatlar (satici sayfalari, 30.11.2026):
+   * Claude Sonnet 5.5 $2 / $10 per 1M (Opus 5.5'in yarisi); GPT-6.1 Terra $1 / $5 per 1M (Astra
+   * $10 / $50). Terra canli denemede (11.11.2026, 3 soru) soru basina ~0.025 USD. Burada olmayan
+   * saglayici MODELS'teki modelle olculur (Gemini, Perplexity, DeepSeek, Muse uc kademede ayni).
+   * Probe tavani: citation-providers.ts COST_PER_PROBE_USD_MID.
+   */
+  private readonly MODELS_MID: Partial<Record<keyof AiCitationService['MODELS'], string>> = {
+    anthropic: process.env.ANTHROPIC_CITATION_MODEL_MID ?? 'claude-sonnet-5-5',
+    openai:    process.env.OPENAI_CITATION_MODEL_MID ?? 'gpt-6.1-terra',
+  };
+
   private modelFor(provider: keyof AiCitationService['MODELS'], tier: ModelTier): string {
-    return (tier === 'standard' ? this.MODELS_STANDARD[provider] : undefined) ?? this.MODELS[provider];
+    const kademe = tier === 'standard' ? this.MODELS_STANDARD[provider] : tier === 'mid' ? this.MODELS_MID[provider] : undefined;
+    return kademe ?? this.MODELS[provider];
   }
 
   /**
@@ -1418,9 +1432,9 @@ export class AiCitationService {
   private async probeAnthropic(key: string, host: string, brand: BrandRef, queries: string[], systemPrompt: string, competitors: string[] = [], tier: ModelTier = 'premium'): Promise<CitationProbe[]> {
     const client = new Anthropic({ apiKey: key, maxRetries: 3, timeout: 120_000 });
     const model = this.modelFor('anthropic', tier);
-    // Arama araci surumu modele gore: dinamik filtreli 20260209 Opus/Sonnet 4.6+ icin;
-    // Haiku'da (standard kademe) her modelin destekledigi temel 20250305 kullanilir
-    // (platform.claude.com web search tool sayfasi, 11.11.2026). Cevap bloklari ayni bicimde.
+    // Arama araci surumu modele gore: dinamik filtreli 20260209 Opus/Sonnet 4.6+ icin (Sonnet 5.5
+    // dahil — 'mid' kademe); Haiku'da (standard kademe) her modelin destekledigi temel 20250305
+    // kullanilir (platform.claude.com web search tool sayfasi, 11.11.2026). Cevap bloklari ayni bicimde.
     const aramaAraci = tier === 'standard' ? 'web_search_20250305' : 'web_search_20260209';
     const probes: CitationProbe[] = [];
     for (const q of queries) {

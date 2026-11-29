@@ -38,7 +38,7 @@ export const PAYMENT_POLL_MS = 5_000;
 const MERCHANT_OID = /^[A-Za-z0-9]{1,64}$/;
 
 /** Siparis numarasindaki plan kodu — api paytr.service parseOrderId planMap ile ayni */
-const PLAN_CODES: Readonly<Record<string, string>> = { STA: 'starter', PRO: 'pro', AGE: 'agency' };
+const PLAN_CODES: Readonly<Record<string, string>> = { STA: 'starter', GRO: 'growth', PRO: 'pro', AGE: 'agency' };
 
 /**
  * Bu siparisle satin alinan plan. Bicim api paytr.service generateOrderId:

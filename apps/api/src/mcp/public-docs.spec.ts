@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import {
+import { GROWTH_ENGINES,
   BASE_ENGINES, BASE_PLANS, CONDITIONAL_ENGINES, ENGINE_LABELS, ENGINES_BULLET, FEATURE_MIN_PLAN, PLAN_FEATURE_LABELS,
   GOOGLE_SURFACES, PLAN_RANK, PURCHASABLE_PLAN_IDS, STANDARD_ENGINES, VIDEOS_PER_MONTH, articleOfferPlan, featureOfferPlan, findPlan, planAssistants, planEngines, publicPlans,
   type BasePlan, type MeasurementEngine,
@@ -149,32 +149,38 @@ describe.each([
     for (const n of GIZLI_FIYATLAR) for (const y of yazimlar(n)) expect(doc, `gizli fiyat ${y}`).not.toContain(`$${y}`);
     // Hangi plan nasil alinir: PURCHASABLE_PLAN_IDS panelden, contactSales satis ekibiyle
     expect(PURCHASABLE_PLAN_IDS.map((id) => findPlan(id)!.name_tr)).toEqual(FIYATLI.map((p) => p.name_tr));
-    expect(bolum).toContain(`${FIYATLI.map((p) => p.name_tr).join(' ve ')} panelden satın alınır`);
+    // Turkce liste: "A, B ve C" (30.11.2026: Baslangic, Buyume ve Profesyonel)
+    const adlar = FIYATLI.map((p) => p.name_tr);
+    expect(bolum).toContain(`${adlar.length > 1 ? `${adlar.slice(0, -1).join(', ')} ve ${adlar[adlar.length - 1]}` : adlar[0]} panelden satın alınır`);
   });
 
-  it('plan kapsami: Baslangic ve deneme dort asistan, Grok ve DeepSeek Profesyonel ve ustu, Muse kosullu; makale uretimi Profesyonel ve ustu', () => {
+  // 30.11.2026 Buyume: DeepSeek ve (kosullu) Muse Buyume'de eklenir; Grok yalniz Profesyonel ve ustu.
+  it('plan kapsami: Baslangic ve deneme dort asistan, Buyume DeepSeek ekler, Grok Profesyonel ve ustu, Muse kosullu; makale uretimi Buyume ve ustu', () => {
     const dort = STANDARD_ENGINES.map(asistanAdi).join(', ');
-    const ek = BASE_ENGINES.filter((e) => !STANDARD_ENGINES.includes(e)).map(asistanAdi);
+    const orta = findPlan('growth')!;
     const ust = findPlan('pro')!;
     // Asistanlar (Google AI Modu / AI Bakisi asistan sayilmaz — plans.ts planAssistants)
     expect(planAssistants('trial')).toEqual([...STANDARD_ENGINES]);
     expect(planAssistants('starter')).toEqual([...STANDARD_ENGINES]);
     expect(doc).toContain(`(${dort})`);
-    expect(doc).toContain(`${ek.join(' ve ')} ${ust.name_tr} ve üstü planlarda eklenir`);
-    // Kosullu asistan (Muse): yalniz ust kapsamda ve yalniz anahtari tanimliyken
+    expect(planAssistants('growth').filter((e) => !STANDARD_ENGINES.includes(e))).toEqual(['deepseek', 'meta']);
+    expect(planEngines('growth')).not.toContain('xai');
+    expect(planEngines('pro')).toContain('xai');
+    expect(doc).toContain(`${orta.name_tr} planında DeepSeek eklenir; Grok yalnız ${ust.name_tr} ve üstü planlarda ölçülür`);
+    // Kosullu asistan (Muse): Buyume ve ustu kapsamda ve yalniz anahtari tanimliyken
     expect(planEngines('pro')).toContain('meta');
     expect(planEngines('starter')).not.toContain('meta');
-    expect(doc).toContain(`Muse yalnızca ${ust.name_tr} ve üstü planlarda ve RanksUp'ta Meta anahtarı tanımlıyken ölçülür`);
+    expect(doc).toContain(`Muse yalnızca ${orta.name_tr} ve üstü planlarda ve RanksUp'ta Meta anahtarı tanımlıyken ölçülür`);
     // Makale: uretimi olan en dusuk satistaki plan (Profesyonel); Baslangic'ta yok, denemede toplam hak
     const ucretli = SATISTAKI.filter((p) => p.id !== 'trial');
     const makalePlani = ucretli.filter((p) => p.articlesPerMonth > 0).sort((a, b) => PLAN_RANK[a.id] - PLAN_RANK[b.id])[0];
-    expect(makalePlani.id).toBe('pro');
+    expect(makalePlani.id).toBe('growth');
     expect(articleOfferPlan().id, 'plans.ts articleOfferPlan ayni plani verir').toBe(makalePlani.id);
     const makalesiz = ucretli.filter((p) => p.articlesPerMonth === 0);
     expect(makalesiz.map((p) => p.id)).toEqual(['starter']);
     expect(doc).toContain(`Makale üretimi ${makalePlani.name_tr} ve üstü planlardadır; ${makalesiz[0].name_tr} planında makale üretimi yoktur, Ücretsiz Deneme'de toplam ${findPlan('trial')!.articlesPerMonth} makale üretilebilir.`);
     // Deneme: takvimin geri kalani "plan secince" degil, makale uretimi olan planda yazilir
-    expect(doc).toContain(`takvimin geri kalanı ${makalePlani.name_tr} planda yazılır`);
+    expect(doc).toContain(`takvimin geri kalanı ${makalePlani.name_tr} ve üstü planlarda yazılır`);
     expect(doc).not.toMatch(/plan seçilince yazılır/);
   });
 
@@ -329,18 +335,22 @@ describe('fiyat karti maddeleri = kod', () => {
     expect(BASE_ENGINES.filter((e) => !STANDARD_ENGINES.includes(e)).map(asistanAdi)).toEqual(['Grok', 'DeepSeek']);
     // Kosullu: Muse ve (16.11.2026) Google AI Modu / AI Bakisi — anahtar yoksa kartta yok
     expect(CONDITIONAL_ENGINES.map(asistanAdi)).toEqual(['Muse', 'Google AI Modu', 'Google AI Bakışı']);
+    // 30.11.2026 Buyume: dort asistan + DeepSeek (+ kosullu Muse ve Google), Grok yok
     for (const p of BASE_PLANS) {
       const ust = PLAN_RANK[p.id] >= PLAN_RANK.pro;
-      expect(planEngines(p.id), p.id).toEqual(ust ? [...BASE_ENGINES, ...CONDITIONAL_ENGINES] : [...STANDARD_ENGINES, 'google_ai_mode', 'google_ai_overview']);
-      expect(p.aiProviders, `${p.id} aiProviders`).toBe(ust ? BASE_ENGINES.length : STANDARD_ENGINES.length);
+      const orta = p.id === 'growth';
+      expect(planEngines(p.id), p.id).toEqual(ust ? [...BASE_ENGINES, ...CONDITIONAL_ENGINES]
+        : orta ? [...GROWTH_ENGINES, ...CONDITIONAL_ENGINES] : [...STANDARD_ENGINES, 'google_ai_mode', 'google_ai_overview']);
+      expect(p.aiProviders, `${p.id} aiProviders`).toBe(ust ? BASE_ENGINES.length : orta ? GROWTH_ENGINES.length : STANDARD_ENGINES.length);
     }
+    expect(GROWTH_ENGINES.filter((e) => !STANDARD_ENGINES.includes(e)).map(asistanAdi)).toEqual(['DeepSeek']);
     // Elle yazilmis asistan sayisi yok; kendi asistan maddesi olan planlarda yer tutucu tam bir kez
     const sayiRe = { tr: /(\d+) AI asistan/, en: /(\d+) (?:AI )?assistants/ } as const;
     for (const p of BASE_PLANS) {
       for (const m of p.features_tr) expect(m, `${p.id}: elle yazilmis asistan sayisi`).not.toMatch(sayiRe.tr);
       for (const m of p.features_en) expect(m, `${p.id}: elle yazilmis asistan sayisi`).not.toMatch(sayiRe.en);
     }
-    for (const id of ['starter', 'pro'] as const) {
+    for (const id of ['starter', 'growth', 'pro'] as const) {
       expect(findPlan(id)!.features_tr.filter((m) => m === ENGINES_BULLET), `${id} TR`).toHaveLength(1);
       expect(findPlan(id)!.features_en.filter((m) => m === ENGINES_BULLET), `${id} EN`).toHaveLength(1);
     }
@@ -351,9 +361,9 @@ describe('fiyat karti maddeleri = kod', () => {
       expect(ata, `${p.id} asistan maddesini miras almiyor`).toBeDefined();
       expect(planEngines(ata!.id), `${p.id} kapsami miras aldigi planla ayni`).toEqual(planEngines(p.id));
     }
-    const beklenenSayi = { starter: [4, 4], pro: [6, 7] } as const; // [Muse olculmuyor, Muse olculuyor]
+    const beklenenSayi = { starter: [4, 4], growth: [5, 6], pro: [6, 7] } as const; // [Muse olculmuyor, Muse olculuyor]
     for (const [i, olculen] of [MUSE_YOK, MUSE_VAR].entries()) {
-      for (const id of ['starter', 'pro'] as const) {
+      for (const id of ['starter', 'growth', 'pro'] as const) {
         const p = findPlan(id)!;
         const kapsam = planEngines(id).filter((e) => olculen.includes(e));
         expect(kapsam.length, `${id} kapsam`).toBe(beklenenSayi[id][i]);
@@ -917,18 +927,21 @@ describe('Pazarlama sayfaları = ürün', () => {
     // (Rakip GEON'un "6 asistan" hucresi kendi sayfasindan; RanksUp metinlerinde sabit sayi yok)
     expect(cmp).not.toMatch(/luviai: '6 |hc1Num: '6'|\(6 asistan\)|\(6 assistants\)|dahil 6 asistan|on 6 assistants/);
     expect(cmp).toContain("'Agent Readiness (AXO) taraması',");
-    // Dort alanin hepsi ayni planda: makale (articleOfferPlan), 6 asistan (planEngines), AXO (FEATURE_MIN_PLAN)
-    expect(articleOfferPlan().id).toBe('pro');
+    // Dort alanin hepsi ayni planda: makale (30.11.2026'dan beri Buyume ve ustu), 6 asistan (planEngines),
+    // AXO (FEATURE_MIN_PLAN) — en dusuk ortak plan Profesyonel. Makale tek basina Buyume'de baslar.
+    expect(articleOfferPlan().id).toBe('growth');
+    expect(PLAN_RANK[articleOfferPlan().id]).toBeLessThanOrEqual(PLAN_RANK.pro);
     expect(sabitAsistan(pro)).toBe(6);
     expect(sabitAsistan(bas)).toBe(4);
     expect(FEATURE_MIN_PLAN.agentReadiness).toBe('pro');
     // … bu yuzden fiyati yazilan plan yalniz o plan; giris plani (Baslangic) listede yok
-    expect(fiyat).toContain(`COMPARE_PRICE_PLAN_IDS: readonly string[] = ['${articleOfferPlan().id}'];`);
+    expect(fiyat).toContain(`COMPARE_PRICE_PLAN_IDS: readonly string[] = ['${pro.id}'];`);
     // Fiyat elle yazilmaz (plan verisinden); sayfada hicbir RanksUp tutari sabit degil
     expect(cmp).not.toMatch(/\$\s?\d/);
     // Tablo: makale satiri planini soyler; asistan hucresi ve ipucu kapsami plana gore yazar
-    expect(cmp).toContain(`RanksUp: ${pro.name_tr} ve üstü planlarda; ücretsiz denemede toplam ${findPlan('trial')!.articlesPerMonth} makale. ${bas.name_tr} planında makale üretimi yoktur.`);
-    expect(cmp).toContain(`RanksUp: on the ${pro.name_en} plan and up; the free trial includes ${findPlan('trial')!.articlesPerMonth} articles in total. The ${bas.name_en} plan does not include article generation.`);
+    const mk = articleOfferPlan();
+    expect(cmp).toContain(`RanksUp: ${mk.name_tr} ve üstü planlarda; ücretsiz denemede toplam ${findPlan('trial')!.articlesPerMonth} makale. ${bas.name_tr} planında makale üretimi yoktur.`);
+    expect(cmp).toContain(`RanksUp: on the ${mk.name_en} plan and up; the free trial includes ${findPlan('trial')!.articlesPerMonth} articles in total. The ${bas.name_en} plan does not include article generation.`);
     // Google AI Modu / AI Bakisi her planda (16.11.2026); asistan sayisina girmez, hucrede ayri yazilir
     expect(cmp).toContain(`luviai: '{PRO} asistan (${bas.name_tr}’ta {BAS}) + Google AI Modu ve AI Bakışı'`);
     expect(cmp).toContain(`luviai: '{PRO} assistants ({BAS} on ${bas.name_en}) + Google AI Mode and AI Overviews'`);
@@ -951,12 +964,14 @@ describe('Pazarlama sayfaları = ürün', () => {
     expect(cmp).not.toMatch(/Ajans ve üstü|Agency and above/);
   });
 
-  it('eski plan adı (Büyüme / Growth) ve satıştan kalkan Ajans planı hiçbir müşteri metninde plan olarak anılmıyor', () => {
-    // "Büyüme" siradan bir sozcuk de (menu grubu, unvan); yalniz plan adi olarak kullanimlar aranir.
+  // 30.11.2026: "Büyüme" adi YENI orta pakette (growth, $199). Eski anlamı — 11.11.2026'ya kadar
+  // STARTER'in adiydi ("Büyüme $149") — geri gelmesin: STARTER'a Büyüme denmez, $149 yazilmaz.
+  it('eski Büyüme ($149, STARTER) ve satıştan kalkan Ajans planı hiçbir müşteri metninde plan olarak anılmıyor', () => {
     // "Ajans" bir kitle ve bir panel modulu olarak durur ("Ajans paneli", "ajanslar"); plan olarak anilmaz.
-    expect(BASE_PLANS.map((p) => p.name_tr)).not.toContain('Büyüme');
-    expect(BASE_PLANS.map((p) => p.name_en)).not.toContain('Growth');
-    const eskiAd = /RanksUp Büyüme|Büyüme plan|Büyüme, Profesyonel|Büyüme \$|Büyüme(?:'|’)(?:de|ye|den)|STARTER: 'Büyüme'|RanksUp Growth|Growth, Professional|Everything in Growth|the Growth plan/;
+    expect(findPlan('growth')!.name_tr).toBe('Büyüme');
+    expect(findPlan('growth')!.name_en).toBe('Growth');
+    expect(findPlan('starter')!.name_tr).toBe('Başlangıç');
+    const eskiAd = /STARTER: 'Büyüme'|STARTER: 'Growth'|Büyüme \$149|Growth \$149|\$149\b/;
     const ajansPlani = /Ajans plan|Ajans ve üstü|Ajans(?:'|’)taki her şey|Profesyonel(?: ve|,) Ajans|Agency plan|Agency and above|Professional and Agency|Everything in Agency/;
     const kaynaklar = [...webSources, ...docSources].filter((s) => !s.rel.startsWith(`app${path.sep}(admin)`));
     expect(offenders(kaynaklar, eskiAd)).toEqual([]);
@@ -968,26 +983,26 @@ describe('Pazarlama sayfaları = ürün', () => {
   // ureten en dusuk satistaki plani (plans.ts articleOfferPlan) adiyla yazar.
   it('kilitli takvim ve makale üretimine devam: "plan seçince / yükseltince yazılır" yok, plan adı articleOfferPlan ile aynı', () => {
     const plan = articleOfferPlan();
-    expect(plan.id).toBe('pro');
+    expect(plan.id).toBe('growth'); // 30.11.2026: makale uretimi Buyume ve ustunde
     expect(findPlan('starter')!.articlesPerMonth).toBe(0);
     const belirsiz = /(?:plan(?:ını)? (?:yükselttiğinde|yükseltilince|seçilince|seçince|seçtiğinde))\s+yazılır|(?:is|are) written when you (?:upgrade|choose a plan)|aylık makale hakkın başlar, takvimindeki|plan seçtiğinde aylık kotan başlar|Yeni makale üretmek için planını yükselt\./i;
     const kaynaklar = [...webSources, ...docSources].filter((s) => !s.rel.startsWith(`app${path.sep}(admin)`));
     expect(offenders(kaynaklar, belirsiz)).toEqual([]);
     // Ayni kural olumlu: panel ve belgeler plan adini yaziyor
     const lib = (rel: string) => stripComments(read(path.join(WEB_SRC, 'lib', rel)));
-    expect(lib('plan-lock.ts')).toContain(`title: 'Bu makale ${plan.name_tr} plana geçtiğinde yazılır',`);
-    expect(lib('plan-lock.ts')).toContain(`rowHint: '${plan.name_tr} plana geçtiğinde yazılır',`);
-    expect(lib('article-allowance.ts')).toContain(`Yeni makale üretmek için ${plan.name_tr} plana geç.`);
-    expect(lib('article-quota.ts')).toContain(`Takvimindeki diğer konular ${plan.name_tr} plana geçtiğinde yazılır.`);
-    expect(lib('trial-access.ts')).toContain(`Takvimindeki diğer konular ${plan.name_tr} plana geçtiğinde yazılır.`);
-    expect(lib('glossary.ts')).toContain(`Takvimin geri kalanı kilitli görünür ve ${plan.name_tr} plana geçince yazılır;`);
+    expect(lib('plan-lock.ts')).toContain(`title: 'Bu makale ${plan.name_tr} planına geçtiğinde yazılır',`);
+    expect(lib('plan-lock.ts')).toContain(`rowHint: '${plan.name_tr} planına geçtiğinde yazılır',`);
+    expect(lib('article-allowance.ts')).toContain(`Yeni makale üretmek için ${plan.name_tr} planına geç.`);
+    expect(lib('article-quota.ts')).toContain(`Takvimindeki diğer konular ${plan.name_tr} planına geçtiğinde yazılır.`);
+    expect(lib('trial-access.ts')).toContain(`Takvimindeki diğer konular ${plan.name_tr} planına geçtiğinde yazılır.`);
+    expect(lib('glossary.ts')).toContain(`Takvimin geri kalanı kilitli görünür ve ${plan.name_tr} planına geçince yazılır;`);
     const yardim = (slug: string) => stripComments(read(path.join(MARKETING, 'help', slug, 'page.tsx')));
-    expect(yardim('getting-started')).toContain(`panelde kilitli görünür ve ${plan.name_tr} plana geçtiğinde yazılır.`);
-    expect(yardim('auto-pilot')).toContain(`panelde kilitli görünür ve ${plan.name_tr} plana geçtiğinde yazılır`);
+    expect(yardim('getting-started')).toContain(`panelde kilitli görünür ve ${plan.name_tr} planına geçtiğinde yazılır.`);
+    expect(yardim('auto-pilot')).toContain(`panelde kilitli görünür ve ${plan.name_tr} planına geçtiğinde yazılır`);
     expect(yardim('auto-pilot')).toContain(`${plan.name_tr} ve üstü planlarda ilk makale hemen üretilir (${findPlan('starter')!.name_tr} planında makale üretimi yoktur)`);
     const i18nSrc = read(path.join(WEB_SRC, 'lib/i18n.ts'));
     const satir = (k: string) => i18nSrc.split('\n').filter((l) => l.includes(`'${k}':`));
-    expect(satir('land.faq.a2')[0]).toContain(`panelde kilitli görünür ve ${plan.name_tr} plana geçtiğinde yazılır`);
+    expect(satir('land.faq.a2')[0]).toContain(`panelde kilitli görünür ve ${plan.name_tr} planına geçtiğinde yazılır`);
     expect(satir('land.faq.a2')[1]).toContain(`is written when you move to the ${plan.name_en} plan`);
     expect(satir('land.how.s3.body')[0]).toContain(`${plan.name_tr} ve üstü planlarda ilk makale hemen üretilir`);
     expect(satir('land.how.s3.body')[1]).toContain(`On the ${plan.name_en} plan and up your first article is generated right away`);
@@ -1272,7 +1287,7 @@ describe('Pazarlama sayfaları = ürün', () => {
     expect(lay).not.toContain("priceCurrency: 'TRY'");
     // Aralik = musterinin FIYAT gordugu planlar (FIYATLI: herkese acik, ucretli, teklifle degil).
     // Eskiden butun ucretli planlar uzerinden hesaplaniyordu; Kurumsal artik teklifle, Ajans satista degil.
-    expect(FIYATLI.map((p) => p.id)).toEqual(['starter', 'pro']);
+    expect(FIYATLI.map((p) => p.id)).toEqual(['starter', 'growth', 'pro']);
     expect(lay).toContain(`lowPrice: '${Math.min(...FIYATLI.map((p) => p.monthly_usd))}'`);
     expect(lay).toContain(`highPrice: '${Math.max(...FIYATLI.map((p) => p.monthly_usd))}'`);
     expect(lay).toContain(`offerCount: ${FIYATLI.length},`);
@@ -1483,8 +1498,9 @@ describe('Panel metinleri = kod', () => {
     expect(svc).toContain('offerPlanName: inPlan ? undefined : engineOfferPlanName(provider),');
     expect(svc).toContain('publicPlans().find((p) => planEngines(p.id).includes(provider))?.name_tr');
     // Kapsam disinda kalan asistanlari olcen en dusuk satistaki plan (panelde gorunen ad)
+    // 30.11.2026: DeepSeek Buyume'de baslar, Grok Profesyonel'de — oneri asistanin ilk satistaki plani
     for (const e of BASE_ENGINES.filter((x) => !STANDARD_ENGINES.includes(x))) {
-      expect(publicPlans().find((pl) => planEngines(pl.id).includes(e))?.name_tr, e).toBe(findPlan('pro')!.name_tr);
+      expect(publicPlans().find((pl) => planEngines(pl.id).includes(e))?.name_tr, e).toBe(findPlan(GROWTH_ENGINES.includes(e) ? 'growth' : 'pro')!.name_tr);
     }
     const p = comp('ai-keys-panel.tsx');
     expect(p).toMatch(/inPlan\?: boolean;[\s\S]*offerPlanName\?: string;/);
@@ -1661,16 +1677,16 @@ describe('Otomatik akış metinleri = zamanlayıcı (article-scheduler, worker)'
     // 11.11.2026 paket yapisi: makale uretimi yalniz Profesyonel ve ustunde. Kilitli konular
     // "plan yukseltince" degil makale uretimi olan planda yazilir; Baslangic'ta makale yok;
     // panelden alinan planlar PURCHASABLE_PLAN_IDS (Ajans satista degil).
-    const makalePlani = findPlan('pro')!;
+    const makalePlani = articleOfferPlan();
     const makalesiz = findPlan('starter')!;
     expect(makalesiz.articlesPerMonth).toBe(0);
     expect(makalePlani.articlesPerMonth).toBeGreaterThan(0);
     const satilan = PURCHASABLE_PLAN_IDS.map((id) => findPlan(id)!);
-    expect(tr).toContain(`Ücretsiz denemedeki 2 makale hakkı sıfırlanmaz; denemede makaleleri sen başlatırsın, site eklenirken takvime yerleşen diğer konular panelde kilitli görünür ve ${makalePlani.name_tr} plana geçtiğinde yazılır.`);
+    expect(tr).toContain(`Ücretsiz denemedeki 2 makale hakkı sıfırlanmaz; denemede makaleleri sen başlatırsın, site eklenirken takvime yerleşen diğer konular panelde kilitli görünür ve ${makalePlani.name_tr} planına geçtiğinde yazılır.`);
     expect(tr).toContain(`${makalesiz.name_tr} planında makale üretimi yoktur.`);
-    expect(tr).toContain(`${satilan.map((p) => p.name_tr).join(' ve ')} planlarını panelden satın alırsın; ${findPlan('enterprise')!.name_tr} plan satış ekibiyle`);
+    expect(tr).toContain(`${satilan.map((p) => p.name_tr).slice(0, -1).join(', ')} ve ${satilan[satilan.length - 1].name_tr} planlarını panelden satın alırsın; ${findPlan('enterprise')!.name_tr} plan satış ekibiyle`);
     expect(en).toContain(`The ${makalesiz.name_en} plan does not include article generation.`);
-    expect(en).toContain(`You buy the ${satilan.map((p) => p.name_en).join(' and ')} plans from the dashboard; the ${findPlan('enterprise')!.name_en} plan is set up`);
+    expect(en).toContain(`You buy the ${satilan.map((p) => p.name_en).slice(0, -1).join(', ')} and ${satilan[satilan.length - 1].name_en} plans from the dashboard; the ${findPlan('enterprise')!.name_en} plan is set up`);
     for (const p of BASE_PLANS.filter((x) => x.legacy)) {
       expect(tr, `${p.id} satista degil`).not.toContain(p.name_tr);
       expect(en, `${p.id} satista degil`).not.toContain(p.name_en);
@@ -1691,12 +1707,12 @@ describe('Otomatik akış metinleri = zamanlayıcı (article-scheduler, worker)'
     expect(consume).toContain('where: { id: userId, articlesUsedThisMonth: { lt: limit } }');
     expect(consume).toContain('throw await this.articleQuotaError(userId, user.plan, limit);');
     const hata = quota.slice(quota.indexOf('private async articleQuotaError('), quota.indexOf('async consumeArticleAllowance('));
-    // Hata metinleri (11.11.2026): deneme "Profesyonel plana geç" ("plan seç" Baslangic'i da
+    // Hata metinleri (11.11.2026): deneme "Profesyonel planına geç" ("plan seç" Baslangic'i da
     // kapsardi), makale hakki olmayan plan "bu pakette yok", digerleri yenilenme + yola gore oneri
     // Plan adi koddan: makale ureten en dusuk satistaki plan (plans.ts articleOfferPlan)
     expect(articleOfferPlan().id).toBe(makalePlani.id);
     const PLAN = String.raw`(?:${makalePlani.name_tr}|\$\{articleOfferPlan\(\)\.name_tr\})`;
-    expect(hata).toMatch(new RegExp(String.raw`plan === 'TRIAL'[\s\S]*Makale üretimine devam etmek için ${PLAN} plana geç[\s\S]*limit === 0[\s\S]*Makale üretimi bu pakette yok\. Makale üretmek için ${PLAN} plana geç[\s\S]*Hak yeni ayda yenilenir\.`));
+    expect(hata).toMatch(new RegExp(String.raw`plan === 'TRIAL'[\s\S]*Makale üretimine devam etmek için ${PLAN} planına geç[\s\S]*limit === 0[\s\S]*Makale üretimi bu pakette yok\. Makale üretmek için ${PLAN} planına geç[\s\S]*Hak yeni ayda yenilenir\.`));
     // 15.11.2026: son cumle yola gore (plan-limit.ts withUpgradePath); en ust plana yukseltme onerilmez
     expect(hata).toContain('withUpgradePath(`Aylık ${limit} makale hakkın doldu. Hak yeni ayda yenilenir.`, upgrade)');
     expect(hata).not.toMatch(/Plan yükseltebilir/);
@@ -1890,8 +1906,10 @@ describe('Olcum hakki metinleri = measurement-allowance.ts', () => {
     expect(notTr).toContain('hangi asistanların ölçüldüğü kartlarda');
     expect(notEn).toContain('the cards show which assistants each plan measures');
     expect(bas.articlesPerMonth).toBe(0);
-    expect(notTr).toContain(`makale üretimi ${pro.name_tr} ve üstünde`);
-    expect(notEn).toContain(`article generation on ${pro.name_en} and up`);
+    // 30.11.2026: makale uretimi Buyume ve ustunde (articleOfferPlan)
+    expect(pro.articlesPerMonth).toBeGreaterThan(0);
+    expect(notTr).toContain(`makale üretimi ${articleOfferPlan().name_tr} ve üstünde`);
+    expect(notEn).toContain(`article generation on ${articleOfferPlan().name_en} and up`);
     // Eski not: "Ücretli her planda: 13 yayın hedefi · her planda haftada 1 AI görünürlük ölçümü, 6 AI asistanında"
     for (const l of [notTr, notEn]) expect(l).not.toMatch(/Ücretli her planda|On every paid plan|ölçümü, 6 AI asistanında|across 6 AI assistants/);
     for (const m of tr) expect(m, m).not.toMatch(/görünürlük çalıştırması\s*\/\s*ay|her çalıştırma \d+ AI/);
@@ -2348,17 +2366,18 @@ describe('Rehber (/rehber) = ürün', () => {
     }
     expect(sayi.starter ?? 0, 'karsilastirma makalesi RanksUp baslangic fiyatini plans.ts adiyla yaziyor').toBeGreaterThan(0);
     // 11.11.2026: Baslangic makale uretmez; karsilastirma makale uretimini de sattigi icin
-    // makale uretimi olan planin (Profesyonel) fiyatini da plans.ts adiyla yazar
-    expect(sayi.pro ?? 0, 'karsilastirma makalesi makale uretimi olan planin fiyatini yaziyor').toBeGreaterThan(0);
+    // makale uretimi olan planin (30.11.2026'dan beri Buyume) fiyatini da plans.ts adiyla yazar
+    expect(sayi[articleOfferPlan().id] ?? 0, 'karsilastirma makalesi makale uretimi olan planin fiyatini yaziyor').toBeGreaterThan(0);
     // Eski plan adi + fiyat, satistan kalkan planin ve teklifle satilan planin fiyati rehberde yok
     for (const s of tum) {
-      expect(s.text, `${s.rel}: eski plan adi`).not.toMatch(/Büyüme (?:planı|\$)/);
+      // Eski Buyume ($149, 11.11.2026'ya kadar STARTER) — yeni Buyume $199 serbest
+      expect(s.text, `${s.rel}: eski plan adi`).not.toMatch(/Büyüme \$149/);
       for (const p of BASE_PLANS.filter((x) => x.legacy || x.contactSales)) expect(s.text, `${s.rel}: ${p.id} fiyati`).not.toMatch(new RegExp(`${p.name_tr} \\$`));
       for (const n of GIZLI_FIYATLAR) for (const y of yazimlar(n)) expect(s.text, `${s.rel}: gizli fiyat ${y}`).not.toContain(`$${y}/ay`);
     }
     expect(dosya('yapay-zeka-gorunurluk-araclari')).toContain(`${findPlan('starter')!.name_tr} $${findPlan('starter')!.monthly_usd}/ay`);
     // Baslangic fiyatinin yaninda o planin kapsami da yazili: dort asistan, makale uretimi yok
-    expect(dosya('yapay-zeka-gorunurluk-araclari')).toContain(`makale üretimi ${findPlan('pro')!.name_tr} $${findPlan('pro')!.monthly_usd}/ay`);
+    expect(dosya('yapay-zeka-gorunurluk-araclari')).toContain(`makale üretimi ${articleOfferPlan().name_tr} $${articleOfferPlan().monthly_usd}/ay`);
     // Fiyat notu Kullanim Sartlari ile ayni: "KDV dahil"
     expect(read(path.join(MARKETING, 'terms/page.tsx'))).toContain('Aylık veya yıllık ödeme. KDV dahil.');
     expect(dosya('yapay-zeka-gorunurluk-araclari')).toContain(`${findPlan('starter')!.name_tr} $${findPlan('starter')!.monthly_usd}/ay, KDV dahil`);
@@ -2495,7 +2514,7 @@ describe('konumlandirma: deneme slogani ve test ekranlari', () => {
     expect(overlay).toContain(`.replace('{pro}', String(planEngineCount(plans, 'pro') ?? ${pro.aiProviders}))`);
     // Kilitli asistan listesi de sunucudan (web asistan / plan tablosu tutmaz)
     expect(overlay).toContain('lockedEnginesFrom(plans, asked)');
-    expect(checker).toContain("lockedEngines: '{plan} planda ölçülür'");
+    expect(checker).toContain("lockedEngines: '{plan} planında ölçülür'");
     expect(unlock).toContain(`${bas.name_tr} planında ${bas.aiProviders} AI motorunda (ChatGPT, Gemini, Claude, Perplexity), ${pro.name_tr} ve üstünde ${pro.aiProviders} (ayrıca Grok, DeepSeek)`);
     expect(unlock).toContain('planındaki AI motorlarında ölçülüyor');
     // Ucretsiz testin "Soruluyor: X" satirlari yalniz testin sordugu asistanlari sayar

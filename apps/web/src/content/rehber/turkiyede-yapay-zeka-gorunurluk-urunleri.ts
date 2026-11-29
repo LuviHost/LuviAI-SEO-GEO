@@ -54,7 +54,7 @@ export const article: RehberArticle = {
           caption: 'Türkiye’de satılan yapay zekâ görünürlük ürünleri (satıcı sayfaları; erişim tarihleri kaynak satırında)',
           head: ['Ürün', 'Kendini nasıl tanımlıyor?', 'Ölçtüğünü yazdığı asistanlar', 'Başlangıç fiyatı (satıcı sayfası)', 'Deneme'],
           rows: [
-            ['RanksUp (bizim ürünümüz)', 'Site denetimi, yapay zekâ görünürlük ölçümü, içerik ve ASO’yu tek panelde sunan platform', 'Başlangıç’ta ChatGPT, Gemini, Claude, Perplexity; Profesyonel ve üstünde ayrıca Grok, DeepSeek', 'Başlangıç $99/ay, KDV dahil (TL tutarı ödeme günü kuruyla)', '14 gün ücretsiz, kart istemez'],
+            ['RanksUp (bizim ürünümüz)', 'Site denetimi, yapay zekâ görünürlük ölçümü, içerik ve ASO’yu tek panelde sunan platform', 'Başlangıç’ta ChatGPT, Gemini, Claude, Perplexity; Büyüme’de ayrıca DeepSeek; Profesyonel ve üstünde ayrıca Grok', 'Başlangıç $99/ay, KDV dahil (TL tutarı ödeme günü kuruyla)', '14 gün ücretsiz, kart istemez'],
             ['AIWATCH', '“Türkiye pazarı için geliştirilen, kanıt odaklı AI görünürlük platformu”', 'Ana sayfada ChatGPT, Gemini ve “kurulumunuzda açık diğer AI motorları”; hakkımızda sayfasında Claude, Copilot, Perplexity, DeepSeek, Grok ve Google AI Overviews’u da sayarak 12 motor', 'Fiyat yayımlanmıyor; teklifle', 'Ücretsiz site taraması; self-servis başlangıç hesabı açılabiliyor'],
             ['GEON', '“AI Görünürlük Platformu”', 'ChatGPT, Perplexity, Gemini, Claude, Grok, DeepSeek', 'Growth $99/ay (ilk ay sınırlı süre $39), 50 prompt/ay', 'Kayıtta 5 ücretsiz kredi (5 prompt taraması)'],
             ['Geovium', '“GEO platformu”', 'ChatGPT, Gemini, Claude, Perplexity, Grok', 'Starter 2.990 TL + KDV/ay, 25 takip edilen soru', '14 gün ücretsiz, kart gerekmez'],
@@ -145,7 +145,7 @@ export const article: RehberArticle = {
         {
           t: 'ul',
           items: [
-            '**Ne sunuyor:** ChatGPT, Gemini, Claude ve Perplexity’de ölçüm, Profesyonel ve üstü planlarda ayrıca Grok ve DeepSeek; kendi sorularınla ölçüm; rakip ve kaynak takibi; 14 teknik kontrollü site denetimi; Search Console bağlıyken günlük sıra takibi; ASO. Makale üretimi ve yayın Profesyonel ve üstü planlarda.',
+            '**Ne sunuyor:** ChatGPT, Gemini, Claude ve Perplexity’de ölçüm, Büyüme’de ayrıca DeepSeek, Profesyonel ve üstü planlarda ayrıca Grok; kendi sorularınla ölçüm; rakip ve kaynak takibi; 14 teknik kontrollü site denetimi; Search Console bağlıyken günlük sıra takibi; ASO. Makale üretimi ve yayın Profesyonel ve üstü planlarda.',
             '**Sınırları:** Ücretli planlar Başlangıç $99/ay’dan başlar (KDV dahil); yalnız ölçüm isteyen biri için bu listede daha düşük fiyatlı seçenekler var. Copilot ölçülmez. Her site 7 günde bir, ayda en fazla 4 kez ölçülür. Kendi logonla (beyaz etiket) rapor yoktur.',
           ],
           kaynak: ['ranksup-pricing', 'ranksup-terms', 'ranksup-ai-visibility'],

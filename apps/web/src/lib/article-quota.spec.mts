@@ -74,7 +74,7 @@ describe('billingArticleUsage — abonelik sayfasi (K2): ayrim PLANA gore, sayil
     expect(u.ariaLabel).not.toMatch(aylikMetin);
     // 11.11.2026 paket yapisi: aylik makale kotasi yalniz Profesyonel ve ustunde (Baslangic makale
     // uretmez) — "plan seçtiğinde aylık kotan başlar" Baslangic'i da kapsardi
-    expect(u.note).toEqual({ tone: 'muted', text: 'Deneme hakkı aylık yenilenmez; aylık makale kotası Profesyonel ve üstü planlarda başlar.' });
+    expect(u.note).toEqual({ tone: 'muted', text: 'Deneme hakkı aylık yenilenmez; aylık makale kotası Büyüme ve üstü planlarda başlar.' });
     expect(u.note?.text).not.toMatch(/plan seçtiğinde/);
   });
 
@@ -85,7 +85,7 @@ describe('billingArticleUsage — abonelik sayfasi (K2): ayrim PLANA gore, sayil
     expect(u.note?.text).toContain('aylık yenilenmez');
     expect(u.note?.text).not.toMatch(/Aylık kotanın/);
     // Kilitli konular "bir plan seçtiğinde" degil, makale uretimi olan planda yazilir
-    expect(u.note?.text).toContain('Takvimindeki diğer konular Profesyonel plana geçtiğinde yazılır.');
+    expect(u.note?.text).toContain('Takvimindeki diğer konular Büyüme planına geçtiğinde yazılır.');
     expect(u.note?.text).not.toMatch(/plan seçtiğinde/);
   });
 
@@ -103,7 +103,7 @@ describe('billingArticleUsage — abonelik sayfasi (K2): ayrim PLANA gore, sayil
     expect(findPlan('pro')!.articlesPerMonth).toBeGreaterThan(0);
     const u = billingArticleUsage({ plan: { id: 'starter', name: baslangic.name_tr, monthly: baslangic.monthly_usd }, articleQuota: { limit: 0, remaining: 0, used: 0 } });
     expect(u).toMatchObject({ label: 'Bu ay üretilen içerik', value: '0 / 0', pct: 0 });
-    expect(u.note).toEqual({ tone: 'muted', text: 'Bu pakette makale üretimi yok; makale üretimi Profesyonel ve üstü planlardadır.' });
+    expect(u.note).toEqual({ tone: 'muted', text: 'Bu pakette makale üretimi yok; makale üretimi Büyüme ve üstü planlardadır.' });
   });
 
   it('kota okunamadiysa sayi uydurulmaz: deger "—", cubuk yok', () => {

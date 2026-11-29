@@ -63,14 +63,14 @@ export function upgradeOfferFor(
  * (upgradeOfferFor) yazilir; metin "planını yükseltebilirsin" derken dugmenin "Teklif al" ya
  * da "Sınıra ulaştın" demesi boylece olmaz (sahip istegi 15.11.2026: en ust plandaki hesaba
  * yukseltme onerilmesin).
- *  - 'buy'   → "Daha fazlası için Profesyonel plana geçebilirsin."
+ *  - 'buy'   → "Daha fazlası için Profesyonel planına geçebilirsin."
  *  - 'quote' → "Daha fazlası için Kurumsal planı teklifle sunuluyor."
  *  - 'wait'  → '' (kaldiran plan yok: cumle yalniz yenilenmeyi soyler)
  */
 export function upgradePathSentence(upgrade: UpgradeOffer, lead = 'Daha fazlası için'): string {
   if (upgrade.kind === 'wait' || !upgrade.planName) return '';
   return upgrade.kind === 'buy'
-    ? `${lead} ${upgrade.planName} plana geçebilirsin.`
+    ? `${lead} ${upgrade.planName} planına geçebilirsin.`
     : `${lead} ${upgrade.planName} planı teklifle sunuluyor.`;
 }
 

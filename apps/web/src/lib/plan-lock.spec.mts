@@ -77,15 +77,15 @@ describe('kilitli kart metinleri — durust', () => {
 
   // 11.11.2026 paket yapisi: makale uretimi olan en dusuk satistaki plan Profesyonel (Baslangic
   // makale uretmez). Metin "planini yukselttiginde" derse Baslangic'a gecen hesap yaniltilir.
-  it('yazinin PROFESYONEL PLANA GECINCE yazilacagini soyler (plans.ts: makale uretimi olan en dusuk plan), yazildigini iddia etmez', () => {
+  it('yazinin MAKALE PLANINA GECINCE yazilacagini soyler (plans.ts: makale uretimi olan en dusuk plan), yazildigini iddia etmez', () => {
     const makalePlani = publicPlans()
       .filter((p) => p.id !== 'trial' && p.articlesPerMonth > 0)
       .sort((a, b) => PLAN_RANK[a.id] - PLAN_RANK[b.id])[0];
-    expect(makalePlani.id).toBe('pro');
+    expect(makalePlani.id).toBe('growth'); // 30.11.2026: makale uretimi Buyume ve ustunde
     expect(findPlan('starter')!.articlesPerMonth).toBe(0);
-    expect(PLAN_LOCK_COPY.title).toBe(`Bu makale ${makalePlani.name_tr} plana geçtiğinde yazılır`);
-    expect(PLAN_LOCK_COPY.body).toContain(`${makalePlani.name_tr} plana geçtiğinde takvimdeki sırasıyla yazılır`);
-    expect(PLAN_LOCK_COPY.rowHint).toBe(`${makalePlani.name_tr} plana geçtiğinde yazılır`);
+    expect(PLAN_LOCK_COPY.title).toBe(`Bu makale ${makalePlani.name_tr} planına geçtiğinde yazılır`);
+    expect(PLAN_LOCK_COPY.body).toContain(`${makalePlani.name_tr} planına geçtiğinde takvimdeki sırasıyla yazılır`);
+    expect(PLAN_LOCK_COPY.rowHint).toBe(`${makalePlani.name_tr} planına geçtiğinde yazılır`);
     expect(all).not.toMatch(/planını yükselttiğinde|plan seçtiğinde/i);
     expect(PLAN_LOCK_COPY.body).toContain('makale henüz yazılmadı');
     expect(PLAN_LOCK_COPY.body).toContain('toplam 2 makale');

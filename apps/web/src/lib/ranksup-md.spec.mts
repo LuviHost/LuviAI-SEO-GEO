@@ -50,7 +50,7 @@ const ucretli = publicPlans().filter((p) => p.id !== 'trial');
 
 describe('/ranksup.md', () => {
   it('satistaki her ucretli plan tabloda: ad, fiyat (teklifle satilan planda "teklifle"), makale (yoksa "yok"), site, calistirma tavani plans.ts ile ayni', () => {
-    expect(ucretli.map((p) => p.id)).toEqual(['starter', 'pro', 'enterprise']);
+    expect(ucretli.map((p) => p.id)).toEqual(['starter', 'growth', 'pro', 'enterprise']);
     for (const p of ucretli) {
       const aylik = p.contactSales ? 'teklifle' : `$${tl(p.monthly_usd)}`;
       const yillik = p.contactSales ? 'teklifle' : `$${tl(p.annual_usd)}`;
@@ -128,7 +128,7 @@ describe('/ranksup.md', () => {
 
   it('"Nasıl başlanır": makale uretimine hangi planla devam edildigi plan verisinden adiyla yazili ("plan seç" tek basina degil)', () => {
     const makalePlani = ucretli.find((p) => p.articlesPerMonth > 0)!;
-    expect(makalePlani.id).toBe('pro');
+    expect(makalePlani.id).toBe('growth'); // 30.11.2026
     expect(ucretli.find((p) => p.id === 'starter')!.articlesPerMonth).toBe(0);
     expect(md).toContain(`4. Devam etmek için plan seç (makale üretimi ${makalePlani.name_tr} ve üstü planlardadır): https://ranksup.ai/pricing`);
     expect(md).not.toMatch(/^4\. Devam etmek için plan seç: /m);

@@ -50,7 +50,7 @@ export interface GenerationLock {
 // Sunucunun deneme 403'u ile ayni yonlendirme (quota.service articleQuotaError).
 export const GENERATION_LOCK_COPY = {
   trial: (limit: number) =>
-    `Ücretsiz denemedeki ${limit} makale hakkını kullandın. Yeni makale üretmek için Profesyonel plana geç.`,
+    `Ücretsiz denemedeki ${limit} makale hakkını kullandın. Yeni makale üretmek için Büyüme planına geç.`,
   monthly: (limit: number) =>
     `Bu ayki ${limit} makale hakkını kullandın. Hakkın gelecek ayın başında yenilenir; beklemeden devam etmek için planını yükselt.`,
   // Ust plan yalniz teklifle (Profesyonel → Kurumsal): "planını yükselt" kartla alinacak
@@ -63,13 +63,13 @@ export const GENERATION_LOCK_COPY = {
   // Plan okunamadi ama sayilar hakkin bittigini soyluyor: "ay basinda yenilenir"
   // denemede yalan olurdu, o yuzden yenilenme iddiasi yok
   generic: (limit: number) =>
-    `${limit} makale hakkının tamamını kullandın. Yeni makale üretmek için planını yükselt; makale üretimi Profesyonel ve üstü planlardadır.`,
+    `${limit} makale hakkının tamamını kullandın. Yeni makale üretmek için planını yükselt; makale üretimi Büyüme ve üstü planlardadır.`,
   // Makale uretimi olmayan paket (Baslangic). Sunucunun 403'u ile AYNI cumle
   // (api billing/quota.service articleQuotaError, limit 0).
-  noArticles: 'Makale üretimi bu pakette yok. Makale üretmek için Profesyonel plana geç.',
+  noArticles: 'Makale üretimi bu pakette yok. Makale üretmek için Büyüme planına geç.',
   // Plani biten eski musteri deneme duzeyine duser (api trial-policy 'lapsed'). Ona
   // "ücretsiz denemedeki 2 makale hakkını kullandın" demek yanlis hitapti (15.11.2026).
-  lapsed: 'Planın sona erdi; hesabın deneme düzeyinde ve makale hakkın kalmadı. Yeni makale üretmek için Profesyonel plana geç.',
+  lapsed: 'Planın sona erdi; hesabın deneme düzeyinde ve makale hakkın kalmadı. Yeni makale üretmek için Büyüme planına geç.',
 } as const;
 
 /**

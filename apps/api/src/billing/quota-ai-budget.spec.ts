@@ -112,7 +112,7 @@ describe('musteriye giden metin — her planda dogru', () => {
 
   it('Baslangic: yenilenmeyi ve Profesyonel\'in daha yuksek sinirini soyler', async () => {
     expect(await metin('STARTER', 25.5)).toBe(
-      'Aylık AI kullanım bütçen doldu ($25.50 / $25). Bütçe yeni ayın başında sıfırlanır; Profesyonel planda sınır daha yüksek.',
+      'Aylık AI kullanım bütçen doldu ($25.50 / $25). Bütçe yeni ayın başında sıfırlanır; Büyüme planında sınır daha yüksek.',
     );
   });
 

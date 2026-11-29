@@ -132,6 +132,8 @@ export class QuotaService {
     // 11.11.2026: Baslangic paketinde makale uretimi yok (plans.ts articlesPerMonth 0)
     // 18.11.2026: Baslangic 1 site, 20 calistirma; Profesyonel 2 site, 80 (site basina hak: site x 4 x soru)
     STARTER:    { articles: 0,    sites: 1,  publishTargets: 'all' as const,                                  citationTests: 20 },
+    // 30.11.2026 Buyume (plans.ts 'growth'): 1 site, 15 makale, 1 x 4 x 10 soru = 40
+    GROWTH:     { articles: 15,   sites: 1,  publishTargets: 'all' as const,                                  citationTests: 40 },
     PRO:        { articles: 40,   sites: 2,  publishTargets: 'all' as const,                                  citationTests: 80 },
     AGENCY:     { articles: 100,  sites: 15, publishTargets: 'all' as const,                                  citationTests: 300 },
     ENTERPRISE: { articles: 350,  sites: 50, publishTargets: 'all' as const,                                  citationTests: 1000 },
@@ -172,6 +174,8 @@ export class QuotaService {
   private readonly SPEND_CAP_USD: Record<string, number> = {
     TRIAL: 8,
     STARTER: 25,
+    // Buyume: 15 makale x en cok ~$1.5 + 250 mesaj x ~$0.1 ortalama; tavan normal kullanimi kesmesin
+    GROWTH: 60,
     PRO: 120,
     AGENCY: 200,
     ENTERPRISE: 700,
@@ -227,13 +231,13 @@ export class QuotaService {
     const upgrade = upgradeOfferFor(plan, (p) => p.articlesPerMonth > limit);
     if (plan === 'TRIAL') {
       if (await this.isLapsed(userId, plan)) {
-        return planLimitError(`${LAPSED_LEAD} ve makale hakkın kalmadı. Yeni makale üretmek için ${articleOfferPlan().name_tr} plana geç.`, upgrade);
+        return planLimitError(`${LAPSED_LEAD} ve makale hakkın kalmadı. Yeni makale üretmek için ${articleOfferPlan().name_tr} planına geç.`, upgrade);
       }
       // Makale uretimi yalniz Profesyonel ve ustunde: "plan sec" Baslangic'i da kapsardi ve yanlis olurdu
-      return planLimitError(`Deneme hesabındaki ${limit} ücretsiz makale hakkını kullandın. Makale üretimine devam etmek için ${articleOfferPlan().name_tr} plana geç.`, upgrade);
+      return planLimitError(`Deneme hesabındaki ${limit} ücretsiz makale hakkını kullandın. Makale üretimine devam etmek için ${articleOfferPlan().name_tr} planına geç.`, upgrade);
     }
     if (limit === 0) {
-      return planLimitError(`Makale üretimi bu pakette yok. Makale üretmek için ${articleOfferPlan().name_tr} plana geç.`, upgrade);
+      return planLimitError(`Makale üretimi bu pakette yok. Makale üretmek için ${articleOfferPlan().name_tr} planına geç.`, upgrade);
     }
     return planLimitError(withUpgradePath(`Aylık ${limit} makale hakkın doldu. Hak yeni ayda yenilenir.`, upgrade), upgrade);
   }
@@ -597,7 +601,7 @@ export class QuotaService {
     }
     const ust = this.upgradeOffers(plan).find((p) => (this.SPEND_CAP_USD[p.id.toUpperCase()] ?? 0) > cap);
     return `Aylık AI kullanım bütçen doldu ${tutar}. Bütçe yeni ayın başında sıfırlanır` +
-      (ust ? `; ${ust.name_tr} planda sınır daha yüksek.` : '.');
+      (ust ? `; ${ust.name_tr} planında sınır daha yüksek.` : '.');
   }
 
   /**
@@ -817,7 +821,7 @@ export class QuotaService {
     const upgrade = upgradeOfferFor(plan, (p) => planHasFeature(p.id, feature));
     // Son cumle dugmeyle ayni yolu soyler: kartla alinan plana "geçerek kullanabilirsin",
     // yalniz teklifle satilana "teklifle sunuluyor" (eskiden hepsine "Planını yükselterek")
-    const yol = upgrade.kind === 'buy' ? ` ${upgrade.planName} plana geçerek kullanabilirsin.`
+    const yol = upgrade.kind === 'buy' ? ` ${upgrade.planName} planına geçerek kullanabilirsin.`
       : upgrade.kind === 'quote' ? ` ${upgrade.planName} planı teklifle sunuluyor.`
       : '';
     throw planLimitError(`${PLAN_FEATURE_LABELS[feature]} ${needed} planına dahildir.${yol}`, upgrade);
@@ -1037,7 +1041,7 @@ export class QuotaService {
     const byokSahibi = planHasFeature(String(plan ?? '').toLowerCase() as PlanId, 'byok');
     return planLimitError(
       `${hak} ` +
-      `${byokSahibi ? 'Kendi' : `${byokPlan} planda kendi`} API anahtarlarını (BYOK) bağlarsan havuz kotası dolduğunda da ölçüm bu anahtarlarla sürer; haftalık ölçüm hakkı yine geçerlidir.`,
+      `${byokSahibi ? 'Kendi' : `${byokPlan} planında kendi`} API anahtarlarını (BYOK) bağlarsan havuz kotası dolduğunda da ölçüm bu anahtarlarla sürer; haftalık ölçüm hakkı yine geçerlidir.`,
       upgrade,
     );
   }

@@ -195,7 +195,8 @@ export function PricingView({ initial }: { initial: Record<Locale, PricingData |
         )}
 
         {/* Bitisik hucreler: kartlar arasi bosluk yerine tek ince cizgi */}
-        <div className="grid border-l border-t border-border lg:grid-cols-3">
+        {/* 30.11.2026: dort paket (Baslangic, Buyume, Profesyonel, Kurumsal) — tablette iki, genis ekranda dort sutun */}
+        <div className="grid border-l border-t border-border md:grid-cols-2 xl:grid-cols-4">
           {realPlans.map((p) => {
             // Fiyat USD kanonik; TL karsiligi backend'de gunun TCMB kuruyla hesaplandi
             const price = cycle === 'annual' ? p.annual : p.monthly;

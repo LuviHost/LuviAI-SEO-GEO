@@ -95,7 +95,7 @@ export interface TrialPopup {
 const POPUP_COPY: Record<TrialPopupKey, Omit<TrialPopup, 'key'>> = {
   day7: {
     title: 'Denemenin ilk haftası doldu',
-    body: 'Ücretsiz denemenin 7 günü kaldı. Profesyonel plana geçtiğinde aylık makale hakkın başlar ve takvimindeki konular sırayla yazılır; hangi planı seçersen seç sitelerin, içeriklerin olduğu gibi kalır.',
+    body: 'Ücretsiz denemenin 7 günü kaldı. Büyüme planına geçtiğinde aylık makale hakkın başlar ve takvimindeki konular sırayla yazılır; hangi planı seçersen seç sitelerin, içeriklerin olduğu gibi kalır.',
   },
   day11: {
     title: 'Deneme sürenin bitmesine 3 gün kaldı',
@@ -107,7 +107,7 @@ const POPUP_COPY: Record<TrialPopupKey, Omit<TrialPopup, 'key'>> = {
   },
   limit: {
     title: 'Ücretsiz 2 makale hakkını kullandın',
-    body: 'Takvimindeki diğer konular Profesyonel plana geçtiğinde yazılır. Aylık makale hakkı Profesyonel ve üstü planlarda başlar.',
+    body: 'Takvimindeki diğer konular Büyüme planına geçtiğinde yazılır. Aylık makale hakkı Büyüme ve üstü planlarda başlar.',
   },
 };
 

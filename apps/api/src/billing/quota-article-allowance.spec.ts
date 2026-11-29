@@ -42,7 +42,7 @@ describe('QuotaService.consumeArticleAllowance — deneme hesabi toplam 2', () =
     const rejected = results.find((r) => r.status === 'rejected') as PromiseRejectedResult;
     expect(rejected.reason).toBeInstanceOf(ForbiddenException);
     // 11.11.2026: makale uretimi yalniz Profesyonel ve ustunde — "plan seç" Baslangic'i da kapsardi
-    expect(rejected.reason.message).toBe('Deneme hesabındaki 2 ücretsiz makale hakkını kullandın. Makale üretimine devam etmek için Profesyonel plana geç.');
+    expect(rejected.reason.message).toBe('Deneme hesabındaki 2 ücretsiz makale hakkını kullandın. Makale üretimine devam etmek için Büyüme planına geç.');
     expect(prisma.row.articlesUsedThisMonth).toBe(2);
   });
 
@@ -73,11 +73,11 @@ describe('QuotaService.consumeArticleAllowance — deneme hesabi toplam 2', () =
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(0);
     for (const r of results as PromiseRejectedResult[]) {
       expect(r.reason).toBeInstanceOf(ForbiddenException);
-      expect(r.reason.message).toBe('Makale üretimi bu pakette yok. Makale üretmek için Profesyonel plana geç.');
+      expect(r.reason.message).toBe('Makale üretimi bu pakette yok. Makale üretmek için Büyüme planına geç.');
       expect(r.reason.message).not.toMatch(/ayın sonunu|kotan doldu|Aylık 0/);
     }
     expect(prisma.row.articlesUsedThisMonth).toBe(0);
-    await expect(q.enforceArticleQuota('u1')).rejects.toThrow('Makale üretimi bu pakette yok. Makale üretmek için Profesyonel plana geç.');
+    await expect(q.enforceArticleQuota('u1')).rejects.toThrow('Makale üretimi bu pakette yok. Makale üretmek için Büyüme planına geç.');
     expect(await q.checkArticleQuota('u1')).toEqual({ allowed: false, remaining: 0, limit: 0 });
   });
 

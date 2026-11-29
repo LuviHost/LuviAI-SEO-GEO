@@ -4,7 +4,7 @@ import type { AiCitationTrackerService } from './ai-citation-tracker.service.js'
 import type { CitationResult } from './ai-citation.service.js';
 import { aiCitationSkipFromResults, type AiCitationSkip, type AuditAiOlcumu } from './audit.service.js';
 import { isErrorProbe } from './citation-score.js';
-import { isStandardTierVersion } from './host-match.js';
+import { versionTier } from './host-match.js';
 import {
   SETUP_MEASUREMENT_LIMIT_CODE, SETUP_MEASUREMENT_WINDOW_MS, decideSetupMeasurement, parseSetupRecords, pruneSetupRecords,
   setupHost, setupLimitMessage, type SetupMeasurementBlock, type SetupMeasurementRecord,
@@ -161,7 +161,7 @@ async function recentMeasuredRun(prisma: Pick<PrismaService, 'aiCitationRun'>, s
     select: { runAt: true, providers: true, matchVersion: true },
   });
   const providers = Array.isArray(run?.providers) ? (run!.providers as unknown[]) : [];
-  const modelTier = isStandardTierVersion(run?.matchVersion ?? 1) ? 'standard' as const : 'premium' as const;
+  const modelTier = versionTier(run?.matchVersion ?? 1);
   const results = providers
     .filter((p): p is Record<string, unknown> => !!p && typeof p === 'object' && typeof (p as { provider?: unknown }).provider === 'string')
     .map((p) => ({

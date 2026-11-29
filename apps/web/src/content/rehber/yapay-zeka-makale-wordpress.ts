@@ -9,7 +9,7 @@ import { SRC } from './sources';
  * Google yönergesi ve spam politikası 29.11.2026'da okundu; WordPress uygulama şifreleri Make WordPress Core
  * duyurusundan. RanksUp yayın hedefi alanları api publish-targets/publish-target-catalog.ts ile aynı
  * (App Password, "Yayın durumu" varsayılan Taslak, isteğe bağlı kategori, 5.6 öncesi için XML-RPC). Makale
- * hakkı plans.ts ile aynı: Profesyonel ayda 40, Başlangıç'ta yok, deneme toplam 2.
+ * hakkı plans.ts ile aynı: Büyüme ayda 15 (30.11.2026'dan beri), Profesyonel ayda 40, Başlangıç'ta yok, deneme toplam 2.
  *
  * Yazılım için "araç" sözcüğü kullanılmaz (sahip tercihi); "ürün", "platform", "yazılım".
  */
@@ -80,7 +80,7 @@ export const article: RehberArticle = {
       blocks: [
         {
           t: 'p',
-          text: 'Türkiye’de satılan ürünlerden SEOYEN, sayfasında “WordPress’e tek tıkla yayınlama” özelliği sunduğunu yazıyor. RanksUp’ta Profesyonel ve üstü planlarda makale üretimi ve WordPress’e yayın var. Başka bir ürün seçeceksen yayın durumunu (taslak / yayında) seçtirip seçtirmediğine ve yazıyı sonradan güncelleyip güncelleyemediğine bak.',
+          text: 'Türkiye’de satılan ürünlerden SEOYEN, sayfasında “WordPress’e tek tıkla yayınlama” özelliği sunduğunu yazıyor. RanksUp’ta Büyüme ve üstü planlarda makale üretimi ve WordPress’e yayın var. Başka bir ürün seçeceksen yayın durumunu (taslak / yayında) seçtirip seçtirmediğine ve yazıyı sonradan güncelleyip güncelleyemediğine bak.',
           kaynak: ['seoyen', 'ranksup-pricing', 'ranksup-wordpress'],
         },
         {
@@ -88,7 +88,7 @@ export const article: RehberArticle = {
           caption: 'RanksUp’ta makale ve WordPress yayını (plan sayfası 11.11.2026, panel 29.11.2026)',
           head: ['Konu', 'RanksUp (bizim ürünümüz)'],
           rows: [
-            ['Hangi planda?', 'Profesyonel $349/ay (KDV dahil) ve üstü: ayda 40 makale; Başlangıç planında makale yok; ücretsiz denemede 2 makale'],
+            ['Hangi planda?', 'Büyüme $199/ay (KDV dahil): ayda 15 makale; Profesyonel $349/ay: ayda 40 makale; Başlangıç planında makale yok; ücretsiz denemede 2 makale'],
             ['Bağlantı', 'WordPress REST API ve uygulama şifresi; WordPress 5.6 öncesi için XML-RPC'],
             ['Yayın durumu', 'Varsayılan taslak; istersen doğrudan yayında'],
             ['Kategori', 'İsteğe bağlı; boşsa WordPress’in varsayılan kategorisi'],

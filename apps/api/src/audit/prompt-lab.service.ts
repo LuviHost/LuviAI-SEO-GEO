@@ -980,7 +980,7 @@ export class PromptLabService {
     date: Date,
     rows: Array<{ provider: string; probe: CitationProbe }>,
     /** Olcumun model kademesi (runQueries sonucundan); yontem surumu buna gore damgalanir */
-    tier?: 'standard' | 'premium',
+    tier?: 'standard' | 'mid' | 'premium',
   ) {
     // Google organik sira (AI Bakisi cikmayan arama dahil) — hata olcumu bozmaz
     const organik = organicRows(siteId, promptId, fanoutId, date, rows);

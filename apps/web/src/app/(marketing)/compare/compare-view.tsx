@@ -77,7 +77,7 @@ const FEATURE_GROUPS_TR: FeatureGroup[] = [
     icon: <Sparkles className="h-4 w-4" />,
     rows: [
       // 11.11.2026 paket yapisi (api plans.ts): makale uretimi yalniz Profesyonel ve ustunde (Baslangic 0)
-      { name: 'AI ile makale üretimi', luviai: true, surfer: true, jasper: true, ahrefs: null, frase: true, seoyen: true, hint: 'RanksUp: Profesyonel ve üstü planlarda; ücretsiz denemede toplam 2 makale. Başlangıç planında makale üretimi yoktur.' },
+      { name: 'AI ile makale üretimi', luviai: true, surfer: true, jasper: true, ahrefs: null, frase: true, seoyen: true, hint: 'RanksUp: Büyüme ve üstü planlarda; ücretsiz denemede toplam 2 makale. Başlangıç planında makale üretimi yoktur.' },
       // Uretim hatti 5 ajan: apps/api/src/articles/pipeline.service.ts (yayin bir ajan degil)
       { name: '5 ajanlı üretim hattı + yayın öncesi kalite kapısı', luviai: true, surfer: null, jasper: null, ahrefs: null, frase: null, hint: 'Anahtar kelime → taslak → yazar → editör → görsel; kaynaksız sayı, uydurma iç bağlantı ve yapı kontrolleri yayından önce yapılır.' },
       { name: 'Marka sesi (her site için ayrı marka beyni)', luviai: true, surfer: 'Brand Knowledge', jasper: 'Brand Voice', ahrefs: null, frase: 'Brand Voice' },
@@ -179,7 +179,7 @@ const FEATURE_GROUPS_EN: FeatureGroup[] = [
     title: 'AI Content Generation',
     icon: <Sparkles className="h-4 w-4" />,
     rows: [
-      { name: 'AI article generation', luviai: true, surfer: true, jasper: true, ahrefs: null, frase: true, seoyen: true, hint: 'RanksUp: on the Professional plan and up; the free trial includes 2 articles in total. The Starter plan does not include article generation.' },
+      { name: 'AI article generation', luviai: true, surfer: true, jasper: true, ahrefs: null, frase: true, seoyen: true, hint: 'RanksUp: on the Growth plan and up; the free trial includes 2 articles in total. The Starter plan does not include article generation.' },
       { name: '5-agent pipeline + pre-publish quality gate', luviai: true, surfer: null, jasper: null, ahrefs: null, frase: null, hint: 'Keyword → outline → writer → editor → visuals; unsourced numbers, made-up internal links and structure are checked before publishing.' },
       { name: 'Brand voice (separate brand brain per site)', luviai: true, surfer: 'Brand Knowledge', jasper: 'Brand Voice', ahrefs: null, frase: 'Brand Voice' },
       { name: 'Turkish optimized', luviai: 'native', surfer: 'partial', jasper: 'partial', ahrefs: 'partial', frase: 'partial' },

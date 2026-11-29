@@ -129,7 +129,9 @@ enum PlanTier {
   // Is ortagi (18.11.2026): ajans musterisinin markasi icin dar sinirli plan. Panelde satilmaz,
   // yonetici atar (admin/users/:id/plan), odeme havale + elle fatura. Sona eklendi: MySQL
   // ENUM'unda mevcut degerlerin sirasi degismesin (billing/plans.ts 'partner').
-  PARTNER
+  PARTNER  // Buyume (30.11.2026): Baslangic ile Profesyonel arasi, orta modeller (billing/plans.ts 'growth').
+  // Sona eklendi: MySQL ENUM'unda mevcut degerlerin sirasi degismesin.
+  GROWTH
 }
 
 enum SubscriptionStatus {

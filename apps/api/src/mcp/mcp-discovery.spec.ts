@@ -120,7 +120,7 @@ describe('MCP Server Card (SEP-2127) bicimi', () => {
   it('Authorization aciklamasi MCP planini plans.ts\'ten aliyor (elle yazilmis plan adi yok)', () => {
     const plan = findPlan(FEATURE_MIN_PLAN.mcpAccess)!.name_tr;
     expect(MCP_MIN_PLAN_NAME).toBe(plan);
-    expect(card.remotes[0].headers[0].description).toContain(`${plan} planda`);
+    expect(card.remotes[0].headers[0].description).toContain(`${plan} planında`);
   });
 
   it('arac/kaynak/istem listesi YOK — spesifikasyon bunlari bilerek disarida birakir', () => {

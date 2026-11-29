@@ -17,6 +17,8 @@ import { LAPSED_SOURCE_REQUIRED_MESSAGE, TRIAL_SOURCE_REQUIRED_MESSAGE } from '.
  */
 
 const pro = findPlan('pro')!;
+// 30.11.2026 Buyume: makale, olcum tavani, AI butcesi ve mesaj hakkinda Baslangic/denemenin ilk ust plani
+const growth = findPlan('growth')!;
 const starter = findPlan('starter')!;
 const enterprise = findPlan('enterprise')!;
 
@@ -29,9 +31,9 @@ describe('upgradeOfferFor', () => {
     expect(upgradeOfferFor('TRIAL', (p) => p.sites > 1)).toEqual({ kind: 'buy', planId: 'pro', planName: pro.name_tr });
   });
 
-  it('ara plan siniri kaldirmiyorsa atlanir: denemede makale icin Baslangic degil Profesyonel', () => {
+  it('ara plan siniri kaldirmiyorsa atlanir: denemede makale icin Baslangic degil Buyume', () => {
     expect(starter.articlesPerMonth).toBe(0);
-    expect(upgradeOfferFor('TRIAL', (p) => p.articlesPerMonth > 2)).toMatchObject({ kind: 'buy', planId: 'pro' });
+    expect(upgradeOfferFor('TRIAL', (p) => p.articlesPerMonth > 2)).toMatchObject({ kind: 'buy', planId: 'growth' });
   });
 
   it('yalniz teklifle satilan plan "satin al" diye onerilmez', () => {
@@ -57,7 +59,7 @@ describe('upgradeOfferFor', () => {
   it('purchasableOnly: teklifle satilan plan aday olmaz (AI butcesi / Asistan mesaji metinleriyle ayni kural)', () => {
     expect(upgradeOfferFor('PRO', (p) => p.chatMessagesPerMonth > pro.chatMessagesPerMonth, { purchasableOnly: true }).kind).toBe('wait');
     expect(upgradeOfferFor('STARTER', (p) => p.chatMessagesPerMonth > starter.chatMessagesPerMonth, { purchasableOnly: true }))
-      .toMatchObject({ kind: 'buy', planId: 'pro' });
+      .toMatchObject({ kind: 'buy', planId: 'growth' });
   });
 
   it('taninmayan / bos plan deneme sayilir', () => {
@@ -135,18 +137,18 @@ describe('QuotaService plan siniri hatalari kod ve yukseltme yolu tasir', () => 
     expect(radar.upgrade).toEqual({ kind: 'quote', planId: 'enterprise', planName: enterprise.name_tr });
   });
 
-  it('makale hakki: deneme ve Baslangic Profesyonel\'e, Profesyonel teklife', async () => {
+  it('makale hakki: deneme ve Baslangic Buyume\'ye, Profesyonel teklife', async () => {
     const trial = await limitBody(() => new QuotaService(fakePrisma({ plan: 'TRIAL', articlesUsedThisMonth: 2 })).enforceArticleQuota('u1'));
-    expect(trial).toMatchObject({ code: PLAN_LIMIT_CODE, upgrade: { kind: 'buy', planId: 'pro' } });
+    expect(trial).toMatchObject({ code: PLAN_LIMIT_CODE, upgrade: { kind: 'buy', planId: 'growth' } });
     const start = await limitBody(() => new QuotaService(fakePrisma({ plan: 'STARTER', articlesUsedThisMonth: 0 })).enforceArticleQuota('u1'));
-    expect(start).toMatchObject({ code: PLAN_LIMIT_CODE, upgrade: { kind: 'buy', planId: 'pro' } });
+    expect(start).toMatchObject({ code: PLAN_LIMIT_CODE, upgrade: { kind: 'buy', planId: 'growth' } });
     const full = await limitBody(() => new QuotaService(fakePrisma({ plan: 'PRO', articlesUsedThisMonth: pro.articlesPerMonth })).enforceArticleQuota('u1'));
     expect(full).toMatchObject({ code: PLAN_LIMIT_CODE, upgrade: { kind: 'quote', planId: 'enterprise' } });
   });
 
-  it('aylik AI calistirma tavani: Baslangic Profesyonel\'e, Profesyonel teklife', async () => {
+  it('aylik AI calistirma tavani: Baslangic Buyume\'ye, Profesyonel teklife', async () => {
     const start = await limitBody(() => new QuotaService(fakePrisma({ plan: 'STARTER', aiCitationTestsThisMonth: starter.aiRunsPerMonth })).enforceCitationQuota('u1'));
-    expect(start).toMatchObject({ code: PLAN_LIMIT_CODE, upgrade: { kind: 'buy', planId: 'pro' } });
+    expect(start).toMatchObject({ code: PLAN_LIMIT_CODE, upgrade: { kind: 'buy', planId: 'growth' } });
     const full = await limitBody(() => new QuotaService(fakePrisma({ plan: 'PRO', aiCitationTestsThisMonth: pro.aiRunsPerMonth })).enforceCitationQuota('u1'));
     expect(full).toMatchObject({ code: PLAN_LIMIT_CODE, upgrade: { kind: 'quote', planId: 'enterprise' } });
   });
@@ -170,8 +172,8 @@ describe('QuotaService plan siniri hatalari kod ve yukseltme yolu tasir', () => 
   it('AI butcesi: kod degismedi, yukseltme yolu metinle ayni (Profesyonel\'de oneri yok)', async () => {
     const start = await limitBody(() => new QuotaService(fakePrisma({ plan: 'STARTER', aiCostThisMonthUsd: 25 })).enforceAiCostBudget('u1'));
     expect(start.code).toBe('AI_BUDGET_EXHAUSTED');
-    expect(start.upgrade).toMatchObject({ kind: 'buy', planId: 'pro' });
-    expect(start.message).toContain(`${pro.name_tr} planda sınır daha yüksek`);
+    expect(start.upgrade).toMatchObject({ kind: 'buy', planId: 'growth' });
+    expect(start.message).toContain(`${growth.name_tr} planında sınır daha yüksek`);
 
     const full = await limitBody(() => new QuotaService(fakePrisma({ plan: 'PRO', aiCostThisMonthUsd: 120 })).enforceAiCostBudget('u1'));
     expect(full.code).toBe('AI_BUDGET_EXHAUSTED');
@@ -263,7 +265,7 @@ describe('durustluk kurali: onerilen plan duvari GERCEKTEN kaldirir', () => {
 
   it('AI butcesi: 403 atmayan okuma da yolu tasir (panel sohbeti bunu kullanir)', async () => {
     const start = await new QuotaService(fakePrisma({ plan: 'STARTER', aiCostThisMonthUsd: 25 })).aiBudgetBlockDetail('u1');
-    expect(start?.upgrade).toMatchObject({ kind: 'buy', planId: 'pro' });
+    expect(start?.upgrade).toMatchObject({ kind: 'buy', planId: 'growth' });
     expect(start?.message).toContain('sınır daha yüksek');
     const full = await new QuotaService(fakePrisma({ plan: 'PRO', aiCostThisMonthUsd: 120 })).aiBudgetBlockDetail('u1');
     expect(full?.upgrade.kind).toBe('wait');
@@ -301,7 +303,7 @@ describe('sinir cumlesi yola ve hesaba gore', () => {
   const YUKSELT = /yükselt|plana geç|teklif/i;
 
   it('yol cumlesi: kartla "plana geçebilirsin", teklifle "teklifle sunuluyor", yoksa bos', () => {
-    expect(upgradePathSentence(BUY)).toBe(`Daha fazlası için ${pro.name_tr} plana geçebilirsin.`);
+    expect(upgradePathSentence(BUY)).toBe(`Daha fazlası için ${pro.name_tr} planına geçebilirsin.`);
     expect(upgradePathSentence(QUOTE)).toBe(`Daha fazlası için ${enterprise.name_tr} planı teklifle sunuluyor.`);
     expect(upgradePathSentence(WAIT)).toBe('');
     expect(withUpgradePath('Hak yeni ayda yenilenir.', WAIT)).toBe('Hak yeni ayda yenilenir.');
@@ -346,11 +348,11 @@ describe('sinir cumlesi yola ve hesaba gore', () => {
     for (const m of [makale.message, video.message, olcum.message, radar.message]) expect(m).not.toMatch(/yükselt/i);
   });
 
-  it('kartla alinan ust plan adiyla soylenir (Baslangic → Profesyonel)', async () => {
+  it('kartla alinan ust plan adiyla soylenir (Baslangic → Buyume; ozellikte Profesyonel)', async () => {
     const olcum = await limitBody(() => new QuotaService(fakePrisma({ plan: 'STARTER', aiCitationTestsThisMonth: starter.aiRunsPerMonth })).enforceCitationQuota('u1'));
-    expect(olcum.message).toContain(`Hak yeni ayda yenilenir. Daha fazlası için ${pro.name_tr} plana geçebilirsin.`);
+    expect(olcum.message).toContain(`Hak yeni ayda yenilenir. Daha fazlası için ${growth.name_tr} planına geçebilirsin.`);
     const stuck = await limitBody(() => new QuotaService(fakePrisma({})).assertPlanFeature('STARTER', 'stuckPages'));
-    expect(stuck.message).toMatch(new RegExp(`${pro.name_tr} planına dahildir\\. ${pro.name_tr} plana geçerek kullanabilirsin\\.$`));
+    expect(stuck.message).toMatch(new RegExp(`${pro.name_tr} planına dahildir\\. ${pro.name_tr} planına geçerek kullanabilirsin\\.$`));
     expect(trackedAppLimitMessage(1, 1, BUY)).toBe(`Planın 1 uygulamaya kadar izin veriyor; şu an 1 uygulaman var. ${pro.name_tr} planında ${pro.trackedApps} uygulamaya kadar ekleyebilirsin.`);
     expect(trackedAppLimitMessage(3, 3, QUOTE)).toBe(`Planın 3 uygulamaya kadar izin veriyor; şu an 3 uygulaman var. Daha fazla uygulama için ${enterprise.name_tr} planı teklifle sunuluyor.`);
   });
@@ -361,8 +363,8 @@ describe('sinir cumlesi yola ve hesaba gore', () => {
     const GIRIS = 'Planın sona erdi; hesabın deneme düzeyinde';
 
     const makale = await limitBody(() => dusen({ articlesUsedThisMonth: 12 }).enforceArticleQuota('u1'));
-    expect(makale.message).toBe(`${GIRIS} ve makale hakkın kalmadı. Yeni makale üretmek için ${pro.name_tr} plana geç.`);
-    expect(makale.upgrade).toMatchObject({ kind: 'buy', planId: 'pro' });
+    expect(makale.message).toBe(`${GIRIS} ve makale hakkın kalmadı. Yeni makale üretmek için ${growth.name_tr} planına geç.`);
+    expect(makale.upgrade).toMatchObject({ kind: 'buy', planId: 'growth' });
     const olcum = await limitBody(() => dusen({ aiCitationTestsThisMonth: 9 }).enforceCitationQuota('u1'));
     expect(olcum.message.startsWith(`${GIRIS} ve bu düzeydeki 3 AI görünürlük çalıştırması hakkını kullandın (9/3); bu hak yenilenmez.`)).toBe(true);
     const butce = await limitBody(() => dusen({ aiCostThisMonthUsd: 30 }).enforceAiCostBudget('u1'));
@@ -374,7 +376,7 @@ describe('sinir cumlesi yola ve hesaba gore', () => {
 
     // Gercek deneme hesabi (odenmis fatura yok): eski hitap aynen
     expect((await limitBody(() => deneme({ articlesUsedThisMonth: 2 }).enforceArticleQuota('u1'))).message)
-      .toBe(`Deneme hesabındaki 2 ücretsiz makale hakkını kullandın. Makale üretimine devam etmek için ${pro.name_tr} plana geç.`);
+      .toBe(`Deneme hesabındaki 2 ücretsiz makale hakkını kullandın. Makale üretimine devam etmek için ${growth.name_tr} planına geç.`);
     expect((await limitBody(() => deneme({ aiCitationTestsThisMonth: 3 }).enforceCitationQuota('u1'))).message).toContain('Deneme hesabındaki 3 AI görünürlük çalıştırması');
     expect((await limitBody(() => deneme({}, { chat: 20 }).consumeChatMessageSlot({ id: 'u1', role: 'USER', plan: 'TRIAL' }))).message).toContain('Deneme hesabındaki 20 Asistan mesajı');
   });
@@ -395,8 +397,10 @@ describe('sinir cumlesi yola ve hesaba gore', () => {
   it('plani biten hesap: onerilen plan bu ayki KULLANIMI da asmali (calistirma)', async () => {
     const otuz = await limitBody(() => new QuotaService(fakePrisma({ plan: 'TRIAL', aiCitationTestsThisMonth: 30 }, { everPaid: true })).enforceCitationQuota('u1'));
     expect(starter.aiRunsPerMonth).toBeLessThan(30);
-    expect(otuz.upgrade).toEqual({ kind: 'buy', planId: 'pro', planName: pro.name_tr });
-    expect(otuz.message).toContain(`(30/3); bu hak yenilenmez. Devam etmek için ${pro.name_tr} plana geçebilirsin.`);
+    // 30.11.2026: Buyume (40 calistirma) 30'u kaldirir — en dusuk yeterli plan
+    expect(growth.aiRunsPerMonth).toBeGreaterThan(30);
+    expect(otuz.upgrade).toEqual({ kind: 'buy', planId: 'growth', planName: growth.name_tr });
+    expect(otuz.message).toContain(`(30/3); bu hak yenilenmez. Devam etmek için ${growth.name_tr} planına geçebilirsin.`);
     expect(otuz.message).not.toContain(starter.name_tr);
     // 18.11.2026: Profesyonel 200 calistirma — 250 kullanan hesaba Profesyonel duvari kaldirmaz
     expect(pro.aiRunsPerMonth).toBeLessThan(250);
@@ -406,7 +410,7 @@ describe('sinir cumlesi yola ve hesaba gore', () => {
     // Gercek deneme (3/3): son cumle dugmenin soyledigi plani soyler ("bir plan seçebilirsin" degil)
     const deneme = await limitBody(() => new QuotaService(fakePrisma({ plan: 'TRIAL', aiCitationTestsThisMonth: 3 })).enforceCitationQuota('u1'));
     expect(deneme.upgrade).toMatchObject({ kind: 'buy', planId: 'starter' });
-    expect(deneme.message).toContain(`deneme hakkı yenilenmez. Devam etmek için ${starter.name_tr} plana geçebilirsin.`);
+    expect(deneme.message).toContain(`deneme hakkı yenilenmez. Devam etmek için ${starter.name_tr} planına geçebilirsin.`);
     expect(deneme.message).not.toMatch(/bir plan seçebilirsin/);
   });
 
@@ -442,7 +446,7 @@ describe('sinir cumlesi yola ve hesaba gore', () => {
     expect(pro.aiRunsPerMonth).toBe(80);
     const q = new QuotaService(fakePrisma({ plan: 'STARTER' }));
     expect(await q.citationUpgradeFor('u1', 20, 18 + 80 - 1)).toEqual({ kind: 'quote', planId: 'enterprise', planName: enterprise.name_tr });
-    expect(await q.citationUpgradeFor('u1', 20, 18 + 5 - 1)).toEqual({ kind: 'buy', planId: 'pro', planName: pro.name_tr });
+    expect(await q.citationUpgradeFor('u1', 20, 18 + 5 - 1)).toEqual({ kind: 'buy', planId: 'growth', planName: growth.name_tr });
     expect(await new QuotaService(fakePrisma({ plan: 'STARTER' }, { userHata: true })).citationUpgradeFor('u1', 20)).toEqual(WAIT);
   });
 
