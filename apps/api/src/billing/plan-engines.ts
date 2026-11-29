@@ -49,9 +49,12 @@ function planIdOf(owner: Owner): PlanId | null {
 
 /** Bu sahibin olcumlerinde SORULABILECEK asistanlar (kosullu olanlar dahil; anahtari yoksa yine olculmez) */
 export function ownerEngines(owner: Owner): MeasurementEngine[] {
-  if (owner?.role === 'ADMIN') return [...BASE_ENGINES, ...CONDITIONAL_ENGINES];
   const plan = planIdOf(owner);
-  const kapsam = plan ? planEngines(plan) : [...STANDARD_ENGINES, ...GOOGLE_SURFACES];
+  // ADMIN plan sinirindan muaf (butun asistanlar) AMA kapattigi asistan olculmez (29.11.2026,
+  // sahip: "Grok'u ölçümden çıkar" — kendi 23 soruluk olcumunde Grok tek basina ~9,8 USD).
+  const kapsam = owner?.role === 'ADMIN'
+    ? [...BASE_ENGINES, ...CONDITIONAL_ENGINES]
+    : plan ? planEngines(plan) : [...STANDARD_ENGINES, ...GOOGLE_SURFACES];
   const kapali = new Set<string>(disabledEnginesOf(owner?.disabledEngines));
   return kapali.size ? kapsam.filter((e) => !kapali.has(e)) : kapsam;
 }

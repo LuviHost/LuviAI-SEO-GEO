@@ -62,6 +62,13 @@ describe('ownerEngines / ownerModelTier — ADMIN muaf', () => {
     }
   });
 
+  it('ADMIN kapattigi asistani olcmez; kapatmadiklari plandan bagimsiz kalir (29.11.2026)', () => {
+    const e = ownerEngines({ plan: 'TRIAL', role: 'ADMIN', disabledEngines: ['xai'] });
+    expect(e).not.toContain('xai');
+    expect(e).toEqual(HEPSI.filter((x) => x !== 'xai'));
+    expect(ownerModelTier({ plan: 'TRIAL', role: 'ADMIN' })).toBe('premium');
+  });
+
   it('muafiyet yalniz ADMIN rolunde: baska rol (ajans sahibi dahil) plana gore kalir', () => {
     for (const role of ['USER', 'AGENCY_OWNER', 'admin', '', null, undefined]) {
       expect(ownerEngines({ plan: 'STARTER', role }), String(role)).toEqual(DORT);
