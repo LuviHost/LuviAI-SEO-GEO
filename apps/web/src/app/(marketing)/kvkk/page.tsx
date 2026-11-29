@@ -23,7 +23,7 @@ export default function KvkkPage() {
             Islenen Kisisel Veriler bolumune eklendi; gizlilik sayfasiyla ayni gun.
             11 Kasim 2026: Aktarilan Taraflar'a AI olcumu icin Meta (Muse) eklendi; gizlilik sayfasiyla ayni gun. */}
         <p className="text-sm text-muted-foreground mb-1">Yürürlük: 27 Nisan 2026</p>
-        <p className="text-sm text-muted-foreground mb-1">Son güncelleme: 27 Kasım 2026</p>
+        <p className="text-sm text-muted-foreground mb-1">Son güncelleme: 29 Kasım 2026</p>
         <p className="text-sm text-muted-foreground mb-8">
           Değişiklik: Aktarılan Taraflar bölümüne yalnız çerez onayınızla yüklenen Google ve Microsoft araçları ile sizi
           davet eden iş ortağının ortaklık panelinde gördüğü bilgiler eklendi. İşlenen Kişisel Veriler bölümüne RanksUp
@@ -36,6 +36,8 @@ export default function KvkkPage() {
           (2 Kasım 2026). Aktarılan Taraflar bölümüne AI görünürlük ölçümü için Meta (Muse, ABD) eklendi (11 Kasım
           2026). Aktarılan Taraflar bölümüne Google AI Modu ve AI Bakışı ölçümü için DataForSEO (Estonya, AB) eklendi;
           ona yalnız ölçüm soruları gider (16 Kasım 2026). Ücretsiz SEO Analizi bölümü eklendi (25 Kasım 2026).
+          Gizlilik politikasının çerez bölümüne yalnız RanksUp yöneticilerinin tarayıcısında oluşan ekip trafiği işareti
+          (ru_internal) eklendi; bu metnin içeriği değişmedi (29 Kasım 2026).
         </p>
 
         <div className="space-y-6 text-sm leading-relaxed">

@@ -482,7 +482,7 @@ describe('cerez adlari ve alanlari', () => {
     for (const n of ['_ga', '_ga_TSH8KWCC', '_gid', '_gat', '_gat_UA-1', '_gcl_au', '_gcl_aw', '_gac_UA-1', '_gaexp', '_gaexp_rc', '_clck', '_clsk', 'FPGCLAW', 'FPAU', 'FPGSID']) {
       expect(isTrackingCookie(n), n).toBe(true);
     }
-    for (const n of ['luvi_ref', 'authjs.session-token', '__Secure-authjs.session-token', '__Host-authjs.csrf-token', 'luviai_admin_unlocked', 'theme', 'ga', '_galaxy', '_clckx', 'cf_clearance', '__cf_bm', 'luvi_lsid']) {
+    for (const n of ['luvi_ref', 'authjs.session-token', '__Secure-authjs.session-token', '__Host-authjs.csrf-token', 'luviai_admin_unlocked', 'ru_internal', 'theme', 'ga', '_galaxy', '_clckx', 'cf_clearance', '__cf_bm', 'luvi_lsid']) {
       expect(isTrackingCookie(n), n).toBe(false);
     }
   });
