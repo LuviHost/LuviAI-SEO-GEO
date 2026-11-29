@@ -26,14 +26,14 @@ import type { Provider } from './ai-citation.service.js';
  */
 const OLCULEN_EN_YUKSEK: Array<[Provider, 'standard' | 'mid' | 'premium', number, string]> = [
   ['openai', 'premium', 0.1875, 'gpt-6-astra (15 cagri)'],
-  // 'mid' (Buyume, 30.11.2026) — TAHMIN, olculmedi: ilk Buyume olcumunden sonra gercek en yuksekle degistir.
-  // gpt-6.1-terra canli denemede (11.11.2026, 3 soru) ortalama 0.0254; astra'nin en yuksek / ortalama
-  // orani (~1.24) ile 0.032. Sonnet 5.5: Opus en yuksegi 0.169'un token payi yariya (fiyat $2/$10 vs
-  // $4/$20), arama ayni → ~0.09.
-  ['openai', 'mid', 0.032, 'gpt-6.1-terra (TAHMIN)'],
+  // 'mid' (Buyume) — 30.11.2026 ilk gercek Buyume olcumu (test hesabi, 10 soru, ai-gercek sayaclari):
+  // soru basina ORTALAMA terra 0.0337, Sonnet 5.5 0.0784, DeepSeek 0.043, Muse 0.047, Perplexity 0.0048.
+  // Cagri basina en yuksek kaydedilmedi (sayac gunluk toplam); tavan ortalamanin ~1.5 kati alindi
+  // (ust modellerde en yuksek / ortalama ~1.24). Daha cok olcum birikince gercek en yuksekle degistir.
+  ['openai', 'mid', 0.05, 'gpt-6.1-terra (ort. 0.034 x 1.5)'],
   ['openai', 'standard', 0.0321, 'gpt-6-luna'],
   ['anthropic', 'premium', 0.1690, 'claude-opus-5-5'],
-  ['anthropic', 'mid', 0.09, 'claude-sonnet-5-5 (TAHMIN)'],
+  ['anthropic', 'mid', 0.12, 'claude-sonnet-5-5 (ort. 0.078 x 1.5)'],
   ['anthropic', 'standard', 0.0236, 'claude-haiku-5-5'],
   ['gemini', 'premium', 0.0293, 'gemini-3.5-flash-lite'],
   ['perplexity', 'premium', 0.0052, 'sonar'],
@@ -359,10 +359,11 @@ describe('aylik en kotu maliyet — satistaki planin geliri en pahali ayi tasir'
     // ≈ 40 USD pay. (5 siteyken ≈ 308 USD, ≈ 73 USD acikti.) Sayi degisirse karar sahiple yeniden verilir.
     expect(netGelir('pro')).toBeCloseTo(235.1, 0);
     expect(netGelir('pro') - (enKotuSoru('pro') * soruMaliyeti('pro') + 120)).toBeCloseTo(39.7, 0);
-    // Buyume (30.11.2026, orta modeller TAHMINI ile): soru basina ~0.39 USD, en pahali olcum ayi ~15.6 USD
-    // (40 soru); yillik net gelir ~134 USD, olcum + AI butcesi (60) ~75.6 → ~58 USD pay
-    expect(soruMaliyeti('growth')).toBeCloseTo(0.3901, 3);
-    expect(enKotuSoru('growth') * soruMaliyeti('growth')).toBeCloseTo(15.6, 0);
+    // Buyume (30.11.2026 ilk gercek olcumle): soru basina tavanla ~0.44 USD (olculen ortalama ~0.21, Gemini
+    // haric), en pahali olcum ayi ~17.5 USD (40 soru); yillik net gelir ~134 USD, olcum + AI butcesi (60)
+    // ~77.5 → ~56 USD pay
+    expect(soruMaliyeti('growth')).toBeCloseTo(0.4381, 3);
+    expect(enKotuSoru('growth') * soruMaliyeti('growth')).toBeCloseTo(17.5, 0);
     expect(netGelir('growth')).toBeCloseTo(134.0, 0);
   });
 });
