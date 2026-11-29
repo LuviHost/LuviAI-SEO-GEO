@@ -86,7 +86,16 @@ describe('snapshot toplami — GSC gun agregasi, ilk-50 sayfa toplami DEGIL', ()
       if (dims(b) === 'query,page') return [row([`sorgu ${b.startDate}`, 'https://ornek.com/a'], 5, 50, 3)];
       return [];
     });
-    const r = await svc.backfillSnapshots('s1', 30, { detailDays: 2 });
+    // backfillSnapshots donemi BUGUNDEN sayar (new Date()); sabit Ekim gunleri 30.11.2026'dan
+    // itibaren pencereden cikip testi kirmizi yapiyordu. Yalniz Date sabitlenir (zamanlayicilar gercek).
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-01T12:00:00Z'));
+    let r: Awaited<ReturnType<typeof svc.backfillSnapshots>>;
+    try {
+      r = await svc.backfillSnapshots('s1', 30, { detailDays: 2 });
+    } finally {
+      vi.useRealTimers();
+    }
     expect(r.saved).toBe(3);
     expect(r.detailedDays).toBe(2);
     expect(r.totalClicks).toBe(700 + 701 + 702);
