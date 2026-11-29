@@ -7,6 +7,7 @@ import { AppSessionProvider } from '@/components/session-provider';
 import { ThemedToaster } from '@/components/themed-toaster';
 import { RefTracker } from '@/components/ref-tracker';
 import { SignupEvent } from '@/components/signup-event';
+import { InternalTrafficMark } from '@/components/internal-traffic-mark';
 import { fontVariables } from '@/lib/fonts';
 
 // Microsoft Clarity project ID — heatmap + session recording.
@@ -267,6 +268,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             {children}
             <CookieConsent gtmId={GTM_ID} clarityId={CLARITY_PROJECT_ID} gaId={GA_MEASUREMENT_ID} />
             <SignupEvent gaId={GA_MEASUREMENT_ID} />
+            <InternalTrafficMark />
             <ThemedToaster />
           </ThemeProvider>
         </AppSessionProvider>
