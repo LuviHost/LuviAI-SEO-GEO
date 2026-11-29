@@ -30,6 +30,19 @@ describe('kredi uyarisi kurallari', () => {
     expect(d.title).toBe('DataForSEO bakiyesi azaldı: 0,19 USD');
   });
 
+  it('fatura saglayicisi (Meta): "kredisi bitti / yükle" degil, harcama siniri; borc bakiye gibi yazilmaz', () => {
+    const m = uyariMetni({
+      ad: 'Meta AI (Muse)', kullanim: 'Meta AI ölçümü', durum: 'KREDI_BITTI', yukleUrl: 'https://dev.meta.ai/',
+      bakiye: null, tahmin: { tutar: 483.01, paraBirimi: 'TRY' }, bakiyeTuru: 'fatura', faturaEsigi: { tutar: 500, paraBirimi: 'TRY' },
+    });
+    expect(m.title).toBe('Meta AI (Muse) harcama sınırı doldu');
+    expect(m.body).toContain('aylık harcama sınırı doldu');
+    expect(m.body).toContain('birikmiş fatura tahminen 483,01 TL');
+    expect(m.body).toContain('500,00 TL');
+    expect(m.body).toContain('Adjust limit');
+    expect(m.body).not.toMatch(/kredisi bitti|bakiye|Yüklemek/);
+  });
+
   it('elle kontrol: kredi disi hata "Bağlantı hatası", sonraki basari temizler', async () => {
     _basariSeyreltmeSifirla();
     const depo = new Map<string, string>();

@@ -149,10 +149,11 @@ export function SaglayiciKrediler() {
             </div>
             <div className="divide-y">
               {veri.satirlar.map((s) => {
-                const e = ETIKET[s.durum];
+                const fatura = s.bakiyeTuru === 'fatura';
+                // Fatura (Meta): kredi bitmez; istekler aylik harcama siniri dolunca ya da kart cekilemeyince durur
+                const e = fatura && s.durum === 'KREDI_BITTI' ? { metin: 'Harcama sınırı doldu', variant: 'danger' as const } : ETIKET[s.durum];
                 const sorun = s.durum === 'KREDI_BITTI' || s.durum === 'AZALDI';
                 const duzenleniyor = giris?.id === s.id;
-                const fatura = s.bakiyeTuru === 'fatura';
                 // Fatura: tahmini borc esige ulastiysa kart cekilmis olabilir — tutar saglayicida sifirlanir
                 const esikAsildi = fatura && !!s.tahmin && !!s.faturaEsigi
                   && s.tahmin.paraBirimi === s.faturaEsigi.paraBirimi && s.tahmin.tutar >= s.faturaEsigi.tutar;
@@ -226,7 +227,7 @@ export function SaglayiciKrediler() {
                         )}
                         <Button asChild size="sm" variant={sorun ? 'default' : 'outline'}>
                           <a href={s.yukleUrl} target="_blank" rel="noopener noreferrer">
-                            Yükle <ExternalLink className="h-3.5 w-3.5 ml-1.5" />
+                            {fatura ? 'Sınırı aç' : 'Yükle'} <ExternalLink className="h-3.5 w-3.5 ml-1.5" />
                           </a>
                         </Button>
                       </div>

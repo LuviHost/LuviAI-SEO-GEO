@@ -112,7 +112,23 @@ export function uyariMetni(s: {
   ad: string; kullanim: string; durum: SatirDurumu; yukleUrl: string;
   bakiye: { tutar: number | null; paraBirimi: string | null } | null;
   tahmin?: { tutar: number; paraBirimi: string } | null;
+  /** 'fatura' (Meta): kredi yok; tahmin bu ayin birikmis faturasidir (bakiye degil) */
+  bakiyeTuru?: BakiyeTuru;
+  faturaEsigi?: { tutar: number; paraBirimi: string } | null;
 }): { title: string; body: string } {
+  const para = (n: number, birim: string) =>
+    `${n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${birim === 'TRY' ? 'TL' : birim}`;
+  // NEDEN (29.11.2026): Meta kartla sonradan odenir; "kredisi bitti (bakiye tahmini 483 TL), yükle"
+  // metni birikmis faturayi bakiye gibi gosteriyordu. Gercek neden dev.meta.ai'deki aylik harcama
+  // sinirinin dolmasi (sahibin ekraninda 10 TL sinir, 483 TL harcama) ya da kartin cekilememesi.
+  if (s.bakiyeTuru === 'fatura' && s.durum === 'KREDI_BITTI') {
+    const borc = s.tahmin ? ` Bu ayki birikmiş fatura tahminen ${para(s.tahmin.tutar, s.tahmin.paraBirimi)}` : '';
+    const esik = s.faturaEsigi ? ` (kart ${para(s.faturaEsigi.tutar, s.faturaEsigi.paraBirimi)} olunca ya da ay başında çekilir).` : borc ? '.' : '';
+    return {
+      title: `${s.ad} harcama sınırı doldu`,
+      body: `${s.ad} istekleri durdu: sağlayıcıdaki aylık harcama sınırı doldu ya da kart çekilemedi; düzelene kadar ${s.kullanim.toLocaleLowerCase('tr')} çalışmıyor.${borc}${esik} Billing sayfasında Monthly spend limit → Adjust limit ile sınırı yükseltin, kartı kontrol edin: ${s.yukleUrl}`,
+    };
+  }
   const kaynak = s.bakiye?.tutar != null ? { tutar: s.bakiye.tutar, birim: s.bakiye.paraBirimi ?? 'USD', onek: '' }
     : s.tahmin ? { tutar: s.tahmin.tutar, birim: s.tahmin.paraBirimi, onek: 'tahmini ' } : null;
   const tutar = kaynak
