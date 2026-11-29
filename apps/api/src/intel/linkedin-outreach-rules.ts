@@ -447,6 +447,15 @@ export interface ProspectLike {
   sektor?: string | null;
   /** Kampanya turu — not/mesaj sablonunu belirler (varsayilan MUSTERI) */
   kampanya?: Kampanya | null;
+  /** Elle hitap (panel): 'BEY' | 'HANIM' | 'AD'; yoksa addan otomatik */
+  hitap?: string | null;
+}
+
+/** Panelde secilebilen hitaplar — 'AD' = yalniz ad ("Merhaba Deniz") */
+export const ELLE_HITAPLAR = ['BEY', 'HANIM', 'AD'] as const;
+export type ElleHitap = (typeof ELLE_HITAPLAR)[number];
+export function elleHitapMi(v: unknown): v is ElleHitap {
+  return typeof v === 'string' && (ELLE_HITAPLAR as readonly string[]).includes(v);
 }
 
 /** Kampanya turleri — Prisma enum LinkedinKampanya ile birebir */
@@ -608,7 +617,9 @@ function adCinsiyeti(adKucuk: string): 'Bey' | 'Hanım' | null {
  */
 function hitap(p: ProspectLike): string {
   const ad = p.ad.trim().replace(/\s+/g, ' ');
-  const g = hitapCinsiyeti(ad);
+  // 30.11.2026: yoneticinin panelde sectigi hitap otomatik tahminden once gelir
+  const elle = elleHitapMi(p.hitap) ? p.hitap : null;
+  const g = elle === 'BEY' ? 'Bey' : elle === 'HANIM' ? 'Hanım' : elle === 'AD' ? null : hitapCinsiyeti(ad);
   return g ? `Merhaba ${ad} ${g}` : `Merhaba ${ad}`;
 }
 

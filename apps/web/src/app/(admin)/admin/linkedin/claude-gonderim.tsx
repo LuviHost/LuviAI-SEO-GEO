@@ -52,6 +52,20 @@ function saat(iso: string | null | undefined): string {
 
 export function ClaudeGonderimCard({ onDone }: { onDone: () => Promise<void> }) {
   const [aday, setAday] = useState<LinkedinClaudeAdaylar | null>(null);
+  const [hitapBekliyor, setHitapBekliyor] = useState<string | null>(null);
+
+  /** Elle hitap: sunucu notu yeniden uretir; listede yalniz o satir guncellenir */
+  const hitapSec = useCallback(async (id: string, hitap: 'BEY' | 'HANIM' | null) => {
+    setHitapBekliyor(id);
+    try {
+      const r = await api.linkedinHitap(id, hitap);
+      setAday((onceki) => onceki && { ...onceki, adaylar: onceki.adaylar.map((x) => (x.id === id ? { ...x, hitap: r.hitap, not: r.not } : x)) });
+    } catch (err: any) {
+      toast.error(err?.message ?? 'Hitap kaydedilemedi');
+    } finally {
+      setHitapBekliyor(null);
+    }
+  }, []);
   const [durum, setDurum] = useState<LinkedinClaudeDurum | null>(null);
   const [secili, setSecili] = useState<Set<string>>(new Set());
   const [kuru, setKuru] = useState(true);
@@ -321,6 +335,24 @@ export function ClaudeGonderimCard({ onDone }: { onDone: () => Promise<void> }) 
                           profil <ExternalLink className="h-3 w-3" />
                         </a>
                         {a.lastError && <Badge variant="warning" title={a.lastError}>önceki deneme hatalı</Badge>}
+                        {/* 30.11.2026: addan cinsiyet cikmiyorsa (Deniz, Can, Özgür…) hitabi yonetici secer */}
+                        {(a.hitapOtomatik === null || a.hitap) && (
+                          <span className="inline-flex items-center gap-1 text-xs" role="group" aria-label={`${a.ad} için hitap`}>
+                            {(['BEY', 'HANIM'] as const).map((h) => (
+                              <button
+                                key={h}
+                                type="button"
+                                disabled={hitapBekliyor === a.id}
+                                onClick={() => hitapSec(a.id, a.hitap === h ? null : h)}
+                                aria-pressed={a.hitap === h}
+                                className={cn('rounded border px-1.5 py-0.5', a.hitap === h ? 'border-foreground font-medium' : 'text-muted-foreground hover:text-foreground')}
+                              >
+                                {h === 'BEY' ? 'Bey' : 'Hanım'}
+                              </button>
+                            ))}
+                            {!a.hitap && <span className="text-muted-foreground">seçilmezse yalnız ad</span>}
+                          </span>
+                        )}
                       </div>
                       <button
                         type="button"

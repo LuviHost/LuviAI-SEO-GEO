@@ -3276,6 +3276,9 @@ model LinkedinProspect {
   kademe     Int              @default(1)
   /// Hangi kampanya sablonu kullanilacak (not + mesaj metni buna gore uretilir)
   kampanya   LinkedinKampanya @default(MUSTERI)
+  /// Elle hitap (30.11.2026): 'BEY' | 'HANIM' | 'AD' (yalniz ad). null = addan otomatik (hitapCinsiyeti).
+  /// Panelde iki cinsiyetli adlarda (Deniz, Can, Ozgur...) yonetici secer; renderNote her uretimde okur.
+  hitap      String?          @db.VarChar(8)
   /// Normalize: https://www.linkedin.com/in/<slug>/
   profileUrl String           @unique @db.VarChar(255)
 

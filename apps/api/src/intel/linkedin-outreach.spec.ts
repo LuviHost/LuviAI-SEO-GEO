@@ -312,6 +312,15 @@ describe('sablonlar', () => {
     // Buyuk harfle kayitli ad da taninir
     expect(renderNote({ ...p, ad: 'AYŞE' }).startsWith('Merhaba AYŞE Hanım,')).toBe(true);
   });
+  it('renderNote: elle hitap (panel) otomatik tahminden once gelir; gecersiz deger yok sayilir (30.11.2026)', () => {
+    expect(renderNote({ ...p, ad: 'Deniz', hitap: 'HANIM' }).startsWith('Merhaba Deniz Hanım,')).toBe(true);
+    expect(renderNote({ ...p, ad: 'Deniz', hitap: 'BEY' }).startsWith('Merhaba Deniz Bey,')).toBe(true);
+    expect(renderNote({ ...p, ad: 'Ayşe', hitap: 'AD' }).startsWith('Merhaba Ayşe,')).toBe(true);
+    expect(renderNote({ ...p, ad: 'Deniz', hitap: null }).startsWith('Merhaba Deniz,')).toBe(true);
+    expect(renderNote({ ...p, ad: 'Ayşe', hitap: 'uydurma' }).startsWith('Merhaba Ayşe Hanım,')).toBe(true);
+    for (const h of ['BEY', 'HANIM', 'AD']) expect(renderNote({ ...p, ad: 'Deniz', hitap: h }).length).toBeLessThanOrEqual(300);
+  });
+
   it('renderNote: cok uzun isim/firma → yine <=300; uzun firma cumlesi atilir, CTA kalir', () => {
     const long = { ad: 'Muhammed Abdurrahman Emirhan', soyad: 'Karaosmanoğlu-Yıldırımhanoğulları', firma: 'Uluslararası Entegre Lojistik ve Dijital Perakende Teknolojileri Anonim Şirketi Holding Grubu', sektor: 'turizm-havayolu-telekom-otomotiv' };
     const n = renderNote(long);
