@@ -7,6 +7,7 @@ import {
 } from './email-layout.js';
 import { ENGINE_LABELS, articleOfferPlan, planAssistants } from '../billing/plans.js';
 import { PANEL_DEDUPE_WINDOW_MS, panelNotificationFor } from './panel-notification.js';
+import { gunOnce, weeklySummaryDate } from '../audit/weekly-ai-summary.js';
 
 /**
  * Deneme hesabinin olctugu asistanlar, e-posta cumlesi olarak ("A, B, C ve D") — plans.ts
@@ -607,47 +608,119 @@ export class EmailService {
       }
 
       case 'weekly_report': {
-        const tik = data.totalClicks ?? null;
-        const gos = data.totalImpressions ?? null;
+        const tik = typeof data.totalClicks === 'number' ? data.totalClicks : null;
+        const gos = typeof data.totalImpressions === 'number' ? data.totalImpressions : null;
         const oncekiTik = typeof data.prevClicks === 'number' ? data.prevClicks : null;
         const fark = tik !== null && oncekiTik !== null ? tik - oncekiTik : null;
+        // Search Console verisi yoksa (tik null) arama karti hic cizilmez: olculemeyen sey 0 gosterilmez
+        const aramaVar = tik !== null;
+
+        // AI gorunurluk ozeti (audit/weekly-ai-summary.ts) — site basina; sitenin SON olcumu
+        const aiSites = (Array.isArray(data.aiSites) ? data.aiSites : []) as Array<any>;
+        const isaretli = (n: number) => (n > 0 ? `+${n}` : String(n));
+        const yuzde = (n: number) => `%${String(n).replace('.', ',')}`;
+        const aiBolumu = aiSites
+          .map((s) => {
+            const soruToplam = (s.questions?.won ?? 0) + (s.questions?.lost ?? 0);
+            const kayip: string[] = Array.isArray(s.questions?.lostSample) ? s.questions.lostSample : [];
+            const ton = s.sentiment
+              ? `Ton: ${sayi(s.sentiment.positive)} olumlu, ${sayi(s.sentiment.neutral)} nötr, ${sayi(s.sentiment.negative)} olumsuz.`
+              : '';
+            const degisim =
+              s.changes && (s.changes.improved > 0 || s.changes.declined > 0)
+                ? `Önceki ölçümden bu yana ${sayi(s.changes.improved)} soruda iyileşme, ${sayi(s.changes.declined)} soruda düşüş.`
+                : '';
+            const yazilar =
+              s.articles && (s.articles.published > 0 || s.articles.updated > 0)
+                ? `Bu hafta ${sayi(s.articles.published)} yazı yayınlandı, ${sayi(s.articles.updated)} yazı güncellendi.`
+                : '';
+            const sonOlcum =
+              `Son ölçüm: ${kacisla(weeklySummaryDate(String(s.runAt)))} (${gunOnce(Number(s.daysSinceRun) || 0)}).` +
+              (s.stale ? ' Son 7 günde yeni ölçüm yapılmadı; panelde "Yeniden Test" ile güncelleyebilirsin.' : '');
+            return (
+              etiket(`AI görünürlüğü: ${String(s.siteName ?? 'site')}`) +
+              olcuSatiri([
+                {
+                  etiket: 'Görünürlük skoru',
+                  deger: typeof s.score === 'number' ? `${s.score}/100` : null,
+                  alt: typeof s.scoreDelta === 'number' ? `önceki ölçüme göre ${isaretli(s.scoreDelta)}` : undefined,
+                },
+                {
+                  etiket: 'Göründüğü cevap',
+                  deger: s.appearance?.total > 0 ? `${s.appearance.visible}/${s.appearance.total}` : null,
+                  alt: typeof s.appearance?.pct === 'number' ? `%${s.appearance.pct}` : undefined,
+                },
+                {
+                  etiket: 'Ses payı',
+                  deger: typeof s.sovPct === 'number' ? yuzde(s.sovPct) : null,
+                  alt: typeof s.sovPct === 'number' ? undefined : 'ölçülemedi',
+                },
+              ]) +
+              (soruToplam > 0
+                ? p(`<strong>${sayi(s.questions.won)} soruda görünüyor</strong>, ${sayi(s.questions.lost)} soruda görünmüyor.`)
+                : '') +
+              (kayip.length > 0 ? liste(kayip.map((q) => `Görünmüyor: ${kacisla(String(q))}`)) : '') +
+              (ton ? p(ton) : '') +
+              (degisim ? p(degisim) : '') +
+              (s.methodChanged ? p('Ölçüm yöntemi güncellendiği için önceki ölçümle fark verilmedi.') : '') +
+              (yazilar ? p(yazilar) : '') +
+              p(sonOlcum) +
+              (typeof s.panelUrl === 'string' ? p(baglanti('Panelde aç', s.panelUrl)) : '')
+            );
+          })
+          .join('');
+
+        const ilkAi = aiSites[0];
+        const konu = aramaVar
+          ? `Haftalık rapor: ${sayi(tik)} tıklama`
+          : typeof ilkAi?.score === 'number'
+            ? `Haftalık rapor: AI görünürlüğü ${ilkAi.score}/100`
+            : 'Haftalık rapor';
+        const onizleme = aramaVar
+          ? `${sayi(tik)} tıklama, ${sayi(gos)} gösterim, ${sayi(data.articlesPublished ?? 0)} yeni makale.`
+          : ilkAi
+            ? `${String(ilkAi.siteName ?? 'Siten')}: ${sayi(ilkAi.questions?.won ?? 0)} soruda görünüyor, ${sayi(ilkAi.questions?.lost ?? 0)} soruda görünmüyor.`
+            : 'Haftalık özetin hazır.';
 
         return yap(
-          `Haftalık rapor: ${sayi(tik)} tıklama`,
-          `${sayi(tik)} tıklama, ${sayi(gos)} gösterim, ${sayi(data.articlesPublished ?? 0)} yeni makale.`,
-          // Ekran karti: haftanin verisi tek kartta (buyuk sayi + gunluk seyir + uc olcu)
-          ekranKarti(
-            // Tek buyuk sayi: haftanin en onemli rakami. Fark ancak onceki
-            // hafta olculduyse gosterilir — yoksa "sifirdan buyume" yalani.
-            kahramanOlcu({
-              deger: tik === null ? null : sayi(tik),
-              etiket: 'organik tıklama',
-              degisim:
-                fark === null
-                  ? null
-                  : {
-                      yon: fark > 0 ? 'artis' : fark < 0 ? 'dusus' : 'yok',
-                      metin: `geçen haftaya göre ${fark > 0 ? '+' : ''}${sayi(fark)}`,
-                    },
-              alt: fark === null && tik !== null ? 'Geçen hafta ölçüm yok — karşılaştırma yapılamadı' : undefined,
-            }) +
-              (Array.isArray(data.clicksSeries) ? sutunGrafik(data.clicksSeries, 'Günlük tıklama') : '') +
-              ekranBolucu() +
-              olcuSatiri([
-                { etiket: 'Gösterim', deger: gos === null ? null : sayi(gos) },
-                { etiket: 'Ort. sıra', deger: data.avgPosition ?? null },
-                { etiket: 'Makale', deger: sayi(data.articlesPublished ?? 0) },
-              ], { kart: false }),
-          ) +
+          konu,
+          onizleme,
+          // Ekran karti: haftanin arama verisi tek kartta (buyuk sayi + gunluk seyir + uc olcu)
+          (aramaVar
+            ? ekranKarti(
+              // Tek buyuk sayi: haftanin en onemli rakami. Fark ancak onceki
+              // hafta olculduyse gosterilir — yoksa "sifirdan buyume" yalani.
+              kahramanOlcu({
+                deger: sayi(tik),
+                etiket: 'organik tıklama',
+                degisim:
+                  fark === null
+                    ? null
+                    : {
+                        yon: fark > 0 ? 'artis' : fark < 0 ? 'dusus' : 'yok',
+                        metin: `geçen haftaya göre ${fark > 0 ? '+' : ''}${sayi(fark)}`,
+                      },
+                alt: fark === null ? 'Geçen hafta ölçüm yok — karşılaştırma yapılamadı' : undefined,
+              }) +
+                (Array.isArray(data.clicksSeries) ? sutunGrafik(data.clicksSeries, 'Günlük tıklama') : '') +
+                ekranBolucu() +
+                olcuSatiri([
+                  { etiket: 'Gösterim', deger: gos === null ? null : sayi(gos) },
+                  { etiket: 'Ort. sıra', deger: data.avgPosition ?? null },
+                  { etiket: 'Makale', deger: sayi(data.articlesPublished ?? 0) },
+                ], { kart: false }),
+            )
+            : '') +
             etiket('Haftalık rapor') +
             h('Bu hafta') +
             // GSC ~2-3 gun gecikmeli: hangi gunlerin sayildigi acikca yazilir
-            (typeof data.dataFrom === 'string' && typeof data.dataTo === 'string'
+            (aramaVar && typeof data.dataFrom === 'string' && typeof data.dataTo === 'string'
               ? p(`Search Console verisi: ${kacisla(gscGunAraligi(data.dataFrom, data.dataTo))}`)
               : '') +
             (data.topArticle
               ? p(`<strong>En çok tıklanan:</strong> ${kacisla(String(data.topArticle.title))} — ${sayi(data.topArticle.clicks)} tıklama`)
               : '') +
+            aiBolumu +
             dugme('Raporu aç', `${baseUrl}/dashboard`),
         );
       }

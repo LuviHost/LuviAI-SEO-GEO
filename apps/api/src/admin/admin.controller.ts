@@ -250,6 +250,18 @@ export class AdminController {
         totalClicks: 124,
         totalImpressions: 4530,
         avgPosition: '8.2',
+        // weekly_report AI gorunurluk bolumu (audit/weekly-ai-summary.ts WeeklyAiSummary) — ornek
+        aiSites: [{
+          siteId: 'ornek', siteName: 'Örnek Site', runAt: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+          daysSinceRun: 2, stale: false, score: 34, scoreDelta: 5, methodChanged: false,
+          appearance: { visible: 12, total: 40, pct: 30 },
+          sentiment: { positive: 5, neutral: 3, negative: 0 },
+          sovPct: 18.5,
+          questions: { won: 6, lost: 4, lostSample: ['Muhasebe programı önerir misin?', 'E-fatura için en iyi yazılım hangisi?'] },
+          changes: { improved: 2, declined: 1 },
+          articles: { published: 2, updated: 1 },
+          panelUrl: 'https://ranksup.ai/dashboard',
+        }],
       },
     });
     return {

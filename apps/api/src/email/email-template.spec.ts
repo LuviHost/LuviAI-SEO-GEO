@@ -411,6 +411,37 @@ describe('haftalik rapor — grafikli', () => {
     expect(html).toContain('Günlük tıklama');
   });
 
+  const aiOzet = {
+    siteId: 's1', siteName: 'Ornek & Co', runAt: '2026-11-27T08:00:00.000Z', daysSinceRun: 2, stale: false,
+    score: 34, scoreDelta: 5, methodChanged: false, appearance: { visible: 12, total: 40, pct: 30 },
+    sentiment: { positive: 5, neutral: 3, negative: 0 }, sovPct: 18.5,
+    questions: { won: 6, lost: 4, lostSample: ['<script>x</script> sorusu'] },
+    changes: { improved: 2, declined: 1 }, articles: { published: 2, updated: 1 },
+    panelUrl: 'https://ranksup.ai/sites/s1/visibility',
+  };
+
+  it('Search Console yoksa arama karti ve "0 tiklama" yok; konu AI skorundan', () => {
+    const { subject, html } = render('weekly_report', { totalClicks: null, totalImpressions: null, aiSites: [aiOzet] });
+    expect(subject).toBe('Haftalık rapor: AI görünürlüğü 34/100');
+    expect(html).not.toContain('organik tıklama');
+    expect(html).toContain('AI görünürlüğü: Ornek &amp; Co');
+    expect(html).toContain('34/100');
+    expect(html).toContain('önceki ölçüme göre +5');
+    expect(html).toContain('12/40');
+    expect(html).toContain('%18,5');
+    expect(html).toContain('6 soruda görünüyor');
+    expect(html, 'soru metni kacislanmali').toContain('&lt;script&gt;x&lt;/script&gt; sorusu');
+    expect(html).toContain('2 yazı yayınlandı, 1 yazı güncellendi');
+    expect(html).toContain('https://ranksup.ai/sites/s1/visibility');
+  });
+
+  it('eski olcum: yeni olcum yapilmadi notu; ses payi yoksa olculemedi', () => {
+    const { html } = render('weekly_report', { totalClicks: 100, aiSites: [{ ...aiOzet, stale: true, daysSinceRun: 9, sovPct: null }] });
+    expect(html).toContain('organik tıklama');
+    expect(html).toContain('Son 7 günde yeni ölçüm yapılmadı');
+    expect(html).toContain('ölçülemedi');
+  });
+
   it('GSC gecikmesi: hangi gunlerin sayildigi yaziliyor', () => {
     const { html } = render('weekly_report', { totalClicks: 100, dataFrom: '2026-10-24', dataTo: '2026-10-30' });
     expect(html).toContain('Search Console verisi: 24–30 Ekim');
