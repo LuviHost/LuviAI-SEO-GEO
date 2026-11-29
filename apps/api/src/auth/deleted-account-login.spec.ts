@@ -65,7 +65,7 @@ describe('mobil Google/Apple girisi', () => {
   });
 
   function controller(prisma: any) {
-    return new AuthController({} as any, {} as any, {} as any, {} as any, prisma, { captureRefreshToken: vi.fn() } as any);
+    return new AuthController({} as any, {} as any, {} as any, {} as any, prisma, { captureRefreshToken: vi.fn() } as any, {} as any);
   }
 
   it('bagli hesapla gelen giris reddedilir', async () => {

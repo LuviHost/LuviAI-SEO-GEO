@@ -61,7 +61,7 @@ describe('kayit yollari ensureTrialStarted cagirir', () => {
     const spy = vi.spyOn(auth, 'ensureTrialStarted');
     db.account = { findUnique: vi.fn(async () => null), upsert: vi.fn(async () => ({})) };
     db.emailLog = { findFirst: vi.fn(async () => ({ id: 'e1' })) };
-    const ctl = new AuthController(auth, {} as any, {} as any, { send: vi.fn() } as any, db, {} as any);
+    const ctl = new AuthController(auth, {} as any, {} as any, { send: vi.fn() } as any, db, {} as any, {} as any);
     return { ctl, spy };
   }
 

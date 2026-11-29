@@ -61,7 +61,7 @@ function makeController(prisma: any) {
   });
   const gsc = svc();
   const ga = svc();
-  const ctl = new AuthController({} as any, gsc as any, ga as any, {} as any, prisma, {} as any);
+  const ctl = new AuthController({} as any, gsc as any, ga as any, {} as any, prisma, {} as any, {} as any);
   return { ctl, gsc, ga };
 }
 

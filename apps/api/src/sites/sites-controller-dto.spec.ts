@@ -63,7 +63,7 @@ describe('site eylem govdeleri', () => {
     expect(update.mock.calls[0][0].data).toEqual({ autopilot: false });
     expect(update.mock.calls[0][0].omit).toMatchObject({ ingestSecret: true, gscRefreshToken: true, gaRefreshToken: true, googleAdsRefreshToken: true, metaAdsAccessToken: true });
     await ctl.setWebhook(req, 's1', { url: '' });
-    expect(update.mock.calls[1][0].data).toEqual({ notifyWebhookUrl: null, notifyWebhookKind: null });
+    expect(update.mock.calls[1][0].data).toEqual({ notifyWebhookUrl: null, notifyWebhookKind: null, notifyWebhookLabel: null });
     expect(update.mock.calls[1][0].omit.ingestSecret).toBe(true);
   });
 

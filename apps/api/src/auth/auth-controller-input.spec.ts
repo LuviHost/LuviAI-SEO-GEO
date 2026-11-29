@@ -10,7 +10,7 @@ import { AuthController, bodyText } from './auth.controller.js';
 function controller() {
   const prisma = { user: { findUnique: vi.fn() }, emailLog: { findFirst: vi.fn() } };
   const email = { send: vi.fn() };
-  const ctl = new AuthController({} as any, {} as any, {} as any, email as any, prisma as any, {} as any);
+  const ctl = new AuthController({} as any, {} as any, {} as any, email as any, prisma as any, {} as any, {} as any);
   return { ctl, prisma, email };
 }
 

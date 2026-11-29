@@ -30,6 +30,7 @@ import { CompetitorVisibilityService } from './competitor-visibility.service.js'
 import { PersonaChatService } from './persona-chat.service.js';
 import { SnippetOptimizerService } from './snippet-optimizer.service.js';
 import { WebhookNotifierService } from './webhook-notifier.service.js';
+import { WeeklyAiSummaryCron } from './weekly-ai-summary.cron.js';
 import { Public } from '../auth/public.decorator.js';
 import { SessionOnly } from '../auth/session-only.decorator.js';
 import { SnippetGeneratorService, type PageSnippet } from './snippet-generator.service.js';
@@ -158,6 +159,7 @@ export class AuditController {
     private readonly personaChat: PersonaChatService,
     private readonly snippetOpt: SnippetOptimizerService,
     private readonly webhook: WebhookNotifierService,
+    private readonly weeklySummary: WeeklyAiSummaryCron,
     private readonly snippets: SnippetGeneratorService,
     private readonly applier: SnippetApplierService,
     private readonly staticFixer: StaticHtmlFixerService,
@@ -1214,6 +1216,24 @@ export class AuditController {
   @Post('webhook/test')
   webhookTest(@Param('siteId') siteId: string) {
     return this.webhook.test(siteId);
+  }
+
+  /**
+   * POST /sites/:siteId/audit/webhook/weekly-summary — haftalik AI ozetini SIMDI kanala gonderir
+   * (Pazartesi 09:00'u beklemeden gormek icin). Yeni olcum kosmaz; olcum yoksa ok:false + neden.
+   */
+  @SessionOnly()
+  @Post('webhook/weekly-summary')
+  async webhookWeeklySummary(@Param('siteId') siteId: string) {
+    const site = await this.prisma.site.findUnique({
+      where: { id: siteId },
+      select: { id: true, name: true, brandDisplay: true, notifyWebhookKind: true },
+    });
+    if (!site) throw new BadRequestException('Site bulunamadı.');
+    const sent = await this.weeklySummary.sendForSite(site);
+    return sent
+      ? { ok: true }
+      : { ok: false, error: 'Özet gönderilemedi: sitede henüz AI ölçümü yok ya da kanal bağlantısı mesajı reddetti.' };
   }
 
   /**

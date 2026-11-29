@@ -259,6 +259,8 @@ export class SitesController {
       data: {
         notifyWebhookUrl: raw || null,
         notifyWebhookKind: raw ? kind : null,
+        // Kanal adi yalniz "Slack'e ekle" (OAuth) baglantisindan gelir; elle adres ya da kaldirma onu siler
+        notifyWebhookLabel: null,
       },
       omit: SITE_SECRET_FIELDS,
     });

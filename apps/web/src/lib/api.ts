@@ -2425,6 +2425,25 @@ export const api = {
   getSearchOpportunities: (siteId: string, limit = 50) =>
     request<any>(`/sites/${siteId}/analytics/search-opportunities?limit=${limit}`),
 
+  // Slack'e ekle + Slack / Discord bildirim kanali (api auth/slack-oauth.service.ts, sites PATCH :id/webhook)
+  slackAvailable: () => request<{ available: boolean }>(`/auth/slack/available`),
+
+  getSlackAuthUrl: (siteId: string) =>
+    request<{ url: string }>(`/auth/slack/start?siteId=${encodeURIComponent(siteId)}`),
+
+  /** Bos url baglantiyi kaldirir */
+  setNotifyWebhook: (siteId: string, url: string, kind: 'slack' | 'discord' | null) =>
+    request<unknown>(`/sites/${siteId}/webhook`, {
+      method: 'PATCH',
+      body: JSON.stringify({ url, kind }),
+    }),
+
+  testNotifyWebhook: (siteId: string) =>
+    request<{ ok: boolean; error?: string }>(`/sites/${siteId}/audit/webhook/test`, { method: 'POST' }),
+
+  sendWeeklySummaryNow: (siteId: string) =>
+    request<{ ok: boolean; error?: string }>(`/sites/${siteId}/audit/webhook/weekly-summary`, { method: 'POST' }),
+
   // GSC OAuth
   getGscAuthUrl: (siteId: string) =>
     request<{ url: string }>(`/auth/gsc/start?siteId=${encodeURIComponent(siteId)}`),
