@@ -286,22 +286,29 @@ describe('parseDegree', () => {
 
 describe('sablonlar', () => {
   const p = { ad: 'Ayşe', soyad: 'Kaya', firma: 'Trendyol', sektor: 'eticaret-perakende-teknoloji' };
-  it('renderNote: tek cinsiyetli adda "Bey/Hanım", iki cinsiyetli adda tam ad; soru cumlesi, firma eksiz, <=300', () => {
+  it('renderNote: tek cinsiyetli adda "Bey/Hanım" (Turkce karaktersiz yazim dahil), iki cinsiyetli adda yalniz ad; soru cumlesi, firma eksiz, <=300', () => {
     const n = renderNote(p);
     expect(n.startsWith('Merhaba Ayşe Hanım,')).toBe(true);
     expect(n).toContain('Bu cevaplarda Trendyol var mı, yoksa rakipler mi öne çıkıyor?');
     expect(n).not.toContain('kapsamda');
     expect(n.length).toBeLessThanOrEqual(300);
     expect(renderNote({ ...p, ad: 'Serhat' }).startsWith('Merhaba Serhat Bey,')).toBe(true);
-    // Iki cinsiyette kullanilan ad (kaynakta "Erkek/Kız") → tahmin yok, tam ad
+    // Iki cinsiyette kullanilan ad (kaynakta "Erkek/Kız") → tahmin yok; 30.11.2026'dan beri soyad YAZILMAZ
     for (const ad of ['Deniz', 'Umut', 'Zafer', 'Taylan', 'Canan', 'Onur']) {
-      expect(renderNote({ ...p, ad }).startsWith(`Merhaba ${ad} Kaya,`)).toBe(true);
+      const n = renderNote({ ...p, ad });
+      expect(n.startsWith(`Merhaba ${ad},`), n).toBe(true);
+      expect(n).not.toContain('Kaya');
     }
-    // Listede olmayan ad → tam ad
-    expect(renderNote({ ...p, ad: 'Eliza' }).startsWith('Merhaba Eliza Kaya,')).toBe(true);
+    // Listede olmayan ad → yalniz ad
+    expect(renderNote({ ...p, ad: 'Eliza' }).startsWith('Merhaba Eliza,')).toBe(true);
+    // Turkce karaktersiz yazim (LinkedIn'de yaygin) taninir
+    expect(renderNote({ ...p, ad: 'Busra' }).startsWith('Merhaba Busra Hanım,')).toBe(true);
+    expect(renderNote({ ...p, ad: 'Gozde' }).startsWith('Merhaba Gozde Hanım,')).toBe(true);
+    expect(renderNote({ ...p, ad: 'Yalcin' }).startsWith('Merhaba Yalcin Bey,')).toBe(true);
+    expect(renderNote({ ...p, ad: 'Mustafa Sukru' }).startsWith('Merhaba Mustafa Sukru Bey,')).toBe(true);
     // Ikinci ad: ilk ad belirler; karsi cinsiyetten ikinci ad varsa tahmin yok
     expect(renderNote({ ...p, ad: 'Ahmet Şükrü' }).startsWith('Merhaba Ahmet Şükrü Bey,')).toBe(true);
-    expect(renderNote({ ...p, ad: 'Mehmet Ayşe' }).startsWith('Merhaba Mehmet Ayşe Kaya,')).toBe(true);
+    expect(renderNote({ ...p, ad: 'Mehmet Ayşe' }).startsWith('Merhaba Mehmet Ayşe,')).toBe(true);
     // Buyuk harfle kayitli ad da taninir
     expect(renderNote({ ...p, ad: 'AYŞE' }).startsWith('Merhaba AYŞE Hanım,')).toBe(true);
   });

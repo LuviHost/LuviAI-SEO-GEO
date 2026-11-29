@@ -11,7 +11,7 @@
  * docs/OPENCLAW-KURULUM.md §11.3.
  */
 
-import { ERKEK_ADLARI, KADIN_ADLARI } from './isim-cinsiyet.data.js';
+import { ERKEK_ADLARI, IKI_CINSIYETLI_SADE, KADIN_ADLARI } from './isim-cinsiyet.data.js';
 import { BASE_ENGINES, ENGINE_LABELS } from '../billing/plans.js';
 
 // ─── Frenler ────────────────────────────────────────────────────────────────
@@ -560,32 +560,62 @@ export function genitiveOrSafe(word: string): string {
 
 /**
  * Addan "Bey" / "Hanım" (27.11.2026). Yalniz ILK ad tek cinsiyetli listedeyse ve diger adlardan biri
- * karsi cinsiyet listesinde degilse; aksi halde null (hitap tam ad kalir). Kaynak: isim-cinsiyet.data.ts.
+ * karsi cinsiyet listesinde degilse; aksi halde null (hitap yalniz ad kalir). Kaynak: isim-cinsiyet.data.ts.
+ * 30.11.2026: Turkce karaktersiz yazim da taninir (adCinsiyeti).
  */
 export function hitapCinsiyeti(ad: string): 'Bey' | 'Hanım' | null {
   const adlar = ad.trim().toLocaleLowerCase('tr').split(/\s+/).filter(Boolean);
   if (adlar.length === 0) return null;
-  const g = ERKEK_ADLARI.has(adlar[0]) ? 'Bey' : KADIN_ADLARI.has(adlar[0]) ? 'Hanım' : null;
+  const g = adCinsiyeti(adlar[0]);
   if (!g) return null;
-  const karsi = g === 'Bey' ? KADIN_ADLARI : ERKEK_ADLARI;
-  return adlar.slice(1).some((a) => karsi.has(a)) ? null : g;
+  return adlar.slice(1).some((a) => adCinsiyeti(a) === (g === 'Bey' ? 'Hanım' : 'Bey')) ? null : g;
 }
 
 /**
- * "Merhaba Serhat Bey" / "Merhaba Aslı Hanım"; cinsiyet addan kesin cikmiyorsa "Merhaba Ad Soyad".
+ * Turkce harfleri sadelestirir (ç→c, ğ→g, ı→i, ö→o, ş→s, ü→u). NEDEN (30.11.2026): LinkedIn'de adlarin
+ * cogu Turkce karaktersiz yaziliyor (Ozgur, Gozde, Busra, Yalcin); sozluk yalniz Turkce yazimi
+ * tanidigi icin bunlar "tam ad" hitabina dusuyordu (Avasya referans listesinde 58 kisiden 4'u).
+ */
+function sadelestir(s: string): string {
+  return s.replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ş/g, 's').replace(/ü/g, 'u')
+    .replace(/[âà]/g, 'a').replace(/[îì]/g, 'i').replace(/[ûù]/g, 'u');
+}
+
+let sadeSozluk: { erkek: Set<string>; kadin: Set<string> } | null = null;
+function sadeAdlar(): { erkek: Set<string>; kadin: Set<string> } {
+  if (!sadeSozluk) sadeSozluk = { erkek: new Set([...ERKEK_ADLARI].map(sadelestir)), kadin: new Set([...KADIN_ADLARI].map(sadelestir)) };
+  return sadeSozluk;
+}
+
+/** Tek bir ad: once birebir yazim, yoksa sadelesmis yazim — sadelesmis hali iki listede de varsa tahmin yok */
+function adCinsiyeti(adKucuk: string): 'Bey' | 'Hanım' | null {
+  if (ERKEK_ADLARI.has(adKucuk)) return 'Bey';
+  if (KADIN_ADLARI.has(adKucuk)) return 'Hanım';
+  const sade = sadelestir(adKucuk);
+  if (IKI_CINSIYETLI_SADE.has(sade)) return null;
+  const { erkek, kadin } = sadeAdlar();
+  const e = erkek.has(sade);
+  const k = kadin.has(sade);
+  return e && !k ? 'Bey' : k && !e ? 'Hanım' : null;
+}
+
+/**
+ * "Merhaba Serhat Bey" / "Merhaba Aslı Hanım"; cinsiyet addan kesin cikmiyorsa yalniz ad: "Merhaba Deniz".
  * NEDEN (27.11.2026): "Merhaba Ad Soyad" toplu e-posta gibi okunuyordu (sahip: "çok spam gibi").
+ * 30.11.2026 (sahip: "bey, hanım şeklinde yazalım. isim soyisim değil"): soyad hic yazilmaz. Cinsiyet
+ * fotograftan TAHMIN EDILMEZ — yanlis "Bey/Hanım" tam addan da kotu ve gorunusten cinsiyet cikarimi
+ * guvenilir degil; iki cinsiyetli adlar (Deniz, Can, Özgür, Gökçe…) yalniz adla acilir.
  */
 function hitap(p: ProspectLike): string {
   const ad = p.ad.trim().replace(/\s+/g, ' ');
   const g = hitapCinsiyeti(ad);
-  if (g) return `Merhaba ${ad} ${g}`;
-  return `Merhaba ${ad} ${p.soyad.trim()}`.replace(/\s+/g, ' ').trim();
+  return g ? `Merhaba ${ad} ${g}` : `Merhaba ${ad}`;
 }
 
 /**
  * Baglanti notu — <=300 karakter GARANTI. Once tam metin, sigmazsa firma
  * cumlesi atilir, hala sigmazsa kelime sinirindan kirpilir.
- * Hitap "Merhaba {{ad}} Bey/Hanım," — ad tek cinsiyetli listede degilse "Merhaba {{ad}} {{soyad}},".
+ * Hitap "Merhaba {{ad}} Bey/Hanım," — ad tek cinsiyetli listede degilse "Merhaba {{ad}}," (soyad yazilmaz).
  */
 export function renderNote(p: ProspectLike): string {
   const kampanya = normalizeKampanya(p.kampanya);

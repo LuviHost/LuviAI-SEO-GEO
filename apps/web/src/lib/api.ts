@@ -2152,6 +2152,8 @@ export const api = {
         id: string; domain: string; outcome: string; checkId: string | null;
         detail: string | null; notifiedAt: string | null; email?: string | null; pazarlamaIzni?: boolean; createdAt: string;
         member?: { name: string | null; email: string | null; plan: string | null; status: string | null; siteAddedAt: string } | null;
+        /** Ayni kaynaktan test edilen diger siteler (30.11.2026'dan sonraki denemeler) */
+        ayniKaynak?: string[];
       }>;
       attemptsToday?: number;
       /** Deneme tablosu okunamadı (göç uygulanmamış olabilir) */

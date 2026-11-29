@@ -5,7 +5,7 @@ import { RefreshCw } from 'lucide-react';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import {
-  bugunMu, denemeAciklamasi, denemeEtiketi, denemeTonu, denemeZamani, uyeMetni, type TestDenemesi, type TestUyesi,
+  ajansOlabilir, ayniKaynakMetni, bugunMu, denemeAciklamasi, denemeEtiketi, denemeTonu, denemeZamani, uyeMetni, type TestDenemesi, type TestUyesi,
 } from '@/lib/test-denemeleri';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -61,6 +61,22 @@ type Veri = {
 
 function BugunIsareti() {
   return <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-xs font-normal text-muted-foreground">bugün</span>;
+}
+
+/**
+ * Ayni kaynaktan (ayni IP ozeti) test edilen diger siteler — 30.11.2026, sahip: "aynı IP'den gelen
+ * kişilerin hangi siteleri taratmış görebilelim; ajans ise ona göre dönüş yaparız". Gizlilik metni
+ * ayni gun guncellendi; daha eski denemelerde liste bostur.
+ */
+function AyniKaynakSatiri({ diger }: { diger?: string[] }) {
+  const metin = ayniKaynakMetni(diger);
+  if (!metin) return null;
+  return (
+    <div className="mt-0.5 text-xs text-muted-foreground" title="Aynı IP özetinden yapılan testler (30 Kasım 2026'dan sonra)">
+      {metin}
+      {ajansOlabilir(diger) && <span className="ml-1.5 rounded bg-muted px-1.5 py-0.5 text-foreground">ajans olabilir</span>}
+    </div>
+  );
 }
 
 /** Test edilen alan adını sitesi olarak ekleyen üye — satırın altında tek satır */
@@ -291,6 +307,7 @@ export default function AdminLeadsPage() {
                           </div>
                         )}
                         <UyeSatiri member={d.member} />
+                        <AyniKaynakSatiri diger={d.ayniKaynak} />
                         {(d.checkId || sonOlcum.get(d.domain)) && (
                           <RaporDugmesi onClick={() => setRaporId(d.checkId || sonOlcum.get(d.domain)!)} />
                         )}

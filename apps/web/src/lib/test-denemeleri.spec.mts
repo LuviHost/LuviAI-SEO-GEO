@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { bugunMu, denemeAciklamasi, denemeEtiketi, denemeTonu, denemeZamani, uyeMetni } from './test-denemeleri';
+import { ajansOlabilir, ayniKaynakMetni, bugunMu, denemeAciklamasi, denemeEtiketi, denemeTonu, denemeZamani, uyeMetni } from './test-denemeleri';
 
 describe('sonuc adlari', () => {
   it('bes sonucun da etiketi, aciklamasi ve tonu var; bilinmeyen ad oldugu gibi gosterilir', () => {
@@ -51,19 +51,34 @@ describe('uye oldu — test edilen alan adini sitesi olarak ekleyen uye', () => 
 });
 
 describe('gizlilik metniyle uyum', () => {
-  it('deneme listesi ziyaretciyi IP ozetine gore gruplamaz (ozet yalniz kotuye kullanim ve sinir icin)', () => {
+  // 30.11.2026 (sahip: "aynı IP'den gelen kişilerin hangi siteleri taratmış görebilelim"): gizlilik
+  // metni 8. bolum ve KVKK aydinlatmasi guncellendi — yururlukten sonraki denemelerde "ayni kaynaktan"
+  // diger siteler gosterilir. IP ozetinin KENDISI yine listeye girmez.
+  it('ayni kaynak gruplamasi gizlilik metnine dayanir; IP ozetinin kendisi listeye girmez', () => {
     const oku = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8');
-    // Dayanak: gizlilik metnindeki cumle yerinde
-    expect(oku('../app/(marketing)/privacy/page.tsx')).toContain('IP özeti yalnız kötüye kullanımı önlemek ve test hakkını sınırlamak içindir');
-    // Sayfa deneme satirinda IP ozetini okumaz / gostermez
+    // Dayanak: gizlilik ve KVKK metnindeki yeni amac yerinde, eski "yalniz" cumlesi yok
+    const gizlilik = oku('../app/(marketing)/privacy/page.tsx');
+    expect(gizlilik).toContain('aynı kaynaktan (aynı IP özetiyle) yapılan testleri birlikte görüp size uygun dönüş yapabilmek');
+    expect(gizlilik).toContain('IP özetinin kendisi gösterilmez');
+    expect(gizlilik).not.toContain('IP özeti yalnız kötüye kullanımı önlemek ve test hakkını sınırlamak içindir');
+    expect(oku('../app/(marketing)/kvkk/page.tsx')).toContain('aynı kaynaktan (aynı IP özetiyle) yapılan testleri birlikte görüp');
+    // Sayfa deneme satirinda IP ozetini okumaz / gostermez; yalniz diger alan adlarini
     const sayfa = oku('../app/(admin)/admin/leads/page.tsx');
     expect(sayfa).not.toMatch(/d\.ip\b/);
-    expect(sayfa).not.toContain('aynı ziyaretçi');
-    // Sunucu deneme listesine IP ozetini vermez; uye eslesmesi alan adiyladir
+    expect(sayfa).toContain('<AyniKaynakSatiri diger={d.ayniKaynak} />');
+    // Sunucu deneme listesine IP ozetini vermez; gruplama yururluk tarihinden sonraki denemelerle
     const admin = oku('../../../api/src/admin/admin.service.ts');
-    // 27.11.2026: sonucu acmak icin yazilan e-posta listede gorunur (gizlilik 8. bolum); IP ozeti yine yok
     expect(admin).toContain("select: { id: true, domain: true, outcome: true, checkId: true, detail: true, notifiedAt: true, email: true, pazarlamaIzni: true, createdAt: true },");
+    expect(admin).toContain('where: { createdAt: { gte: AYNI_KAYNAK_BASLANGIC }, ip: { not: null } },');
     expect(admin).toContain('members.get(hostKey(domain))');
+  });
+
+  it('ayni kaynak metni ve ajans isareti', () => {
+    expect(ayniKaynakMetni([])).toBeNull();
+    expect(ayniKaynakMetni(undefined)).toBeNull();
+    expect(ayniKaynakMetni(['a.com', 'b.com'])).toBe('Aynı kaynaktan 2 site daha: a.com, b.com');
+    expect(ajansOlabilir(['a.com'])).toBe(false);
+    expect(ajansOlabilir(['a.com', 'b.com'])).toBe(true);
   });
 
   it('sinir metni "ziyaretci baska site test etmisti" demez (sinir IP basinadir)', () => {

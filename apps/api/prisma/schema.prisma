@@ -2174,8 +2174,9 @@ model PublicCheckAttempt {
   outcome    String
   /// Taze olcumde yazilan public_citation_checks.id (digerlerinde null)
   checkId    String?
-  /// IP ozeti (public_citation_checks.ip ile ayni tuzlama). YALNIZ kotuye kullanim incelemesi
-  /// icin; yonetim listesine verilmez, denemeler ziyaretciye gore gruplanmaz (gizlilik metni)
+  /// IP ozeti (public_citation_checks.ip ile ayni tuzlama). Kotuye kullanim incelemesi ve test siniri;
+  /// 30.11.2026'dan sonraki denemelerde ayni kaynak gruplamasi (admin/ayni-kaynak.ts, gizlilik metni
+  /// 8. bolum). Ozetin kendisi yonetim listesine verilmez.
   ip         String?
   /// Sinir / hata durumunda ziyaretciye gosterilen mesajin basi
   detail     String?

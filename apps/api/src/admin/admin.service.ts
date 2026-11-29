@@ -1,4 +1,5 @@
 import { Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
+import { AYNI_KAYNAK_BASLANGIC, ayniKaynakSiteleri } from './ayni-kaynak.js';
 import { Prisma } from '@prisma/client';
 import { planAssignmentData, type AssignablePlan } from './plan-assignment.js';
 import { accountLimitsView, normalizeAccountLimits } from './account-limits.js';
@@ -12,6 +13,8 @@ import { articleQuotaView, resetAwareArticleLimit } from '../billing/article-quo
 
 /** /admin/leads "Denemeler" listesinde donen en yeni kayit sayisi */
 const ADMIN_ATTEMPT_LIMIT = 100;
+/** Ayni kaynak eslemesi icin okunan en fazla deneme (yururlukten sonrakiler) */
+const AYNI_KAYNAK_LIMIT = 5000;
 /** "Uye oldu" eslesmesi icin okunan en fazla uye sitesi (bugun onlarca; tavan emniyet icin) */
 const MEMBER_SITE_LIMIT = 5000;
 
@@ -220,9 +223,10 @@ export class AdminService {
 
     // Denemeler (14.11.2026): olcum listesi yalniz TAZE olcumu gosterir; kayitli sonucu goren,
     // sinira takilan ve tamamlanamayan denemeler ayri tablodan gelir (public_check_attempts).
-    // Arama alan adina uygulanir; marka o tabloda yok. IP ozeti listeye VERILMEZ: gizlilik metni
-    // ozeti yalniz kotuye kullanim ve test siniri icin ayiriyor; denemeleri ziyaretciye gore
-    // gruplamak o amacin disinda kalir (web lib/test-denemeleri notu).
+    // Arama alan adina uygulanir; marka o tabloda yok. IP ozetinin KENDISI listeye verilmez.
+    // 30.11.2026: gizlilik metni (8. bolum) ve KVKK aydinlatmasi guncellendi — yururluk anindan
+    // sonraki denemelerde "ayni kaynaktan test edilen diger siteler" gosterilir (admin/ayni-kaynak.ts);
+    // onceki denemeler eski metinle toplandigi icin gruplanmaz.
     const attemptWhere: any = search ? { domain: { contains: search } } : {};
     const [rows, total, today, uniqueDomains, attempts, attemptsToday] = await Promise.all([
       this.prisma.publicCitationCheck.findMany({
@@ -249,6 +253,16 @@ export class AdminService {
       }).catch(() => null),
       this.prisma.publicCheckAttempt.count({ where: { createdAt: { gte: startOfToday } } }).catch(() => null),
     ]);
+
+    // Ayni kaynak: yururlukten sonraki BUTUN denemeler (sayfadakilerle sinirli degil — eslesen site
+    // listede gorunmese de sayilir). IP ozeti yalniz burada okunur, yanita girmez.
+    const kaynakDenemeleri = await this.prisma.publicCheckAttempt.findMany({
+      where: { createdAt: { gte: AYNI_KAYNAK_BASLANGIC }, ip: { not: null } },
+      orderBy: { createdAt: 'desc' },
+      take: AYNI_KAYNAK_LIMIT,
+      select: { id: true, domain: true, ip: true, createdAt: true },
+    }).catch(() => [] as Array<{ id: string; domain: string; ip: string | null; createdAt: Date }>);
+    const ayniKaynak = ayniKaynakSiteleri(kaynakDenemeleri);
 
     // "Uye oldu" (14.11.2026, sahip: "kimler taramis gorelim"): test edilen alan adini sonradan
     // sitesi olarak ekleyen uye varsa listede gorunur. Eslesme ALAN ADIYLA yapilir, IP ile degil
@@ -311,7 +325,12 @@ export class AdminService {
 
     return {
       items, total, today, uniqueDomains,
-      attempts: (attempts ?? []).map((a) => ({ ...a, member: memberOf(a.domain) })),
+      attempts: (attempts ?? []).map((a) => ({
+        ...a,
+        member: memberOf(a.domain),
+        /** Ayni kaynaktan (ayni IP ozeti) test edilen DIGER siteler; yururluk oncesi bos */
+        ayniKaynak: ayniKaynak.get(a.id) ?? [],
+      })),
       attemptsToday: attemptsToday ?? 0,
       /** Deneme tablosu okunamadi (goc uygulanmamis olabilir) — sayfa "kayit yok" demesin */
       attemptsError: attempts === null,
