@@ -184,6 +184,60 @@
         { "id": "end.url", "at": 24.5, "sfx": "tick" }
       ]
     },
+    "SlackLaunch": {
+      "audio": "slack-launch.wav",
+      "beats": 62,
+      "energy": 1.1,
+      "scenes": {
+        "hook": [0, 6],
+        "ask": [6, 12],
+        "channel": [12, 30],
+        "lost": [30, 38],
+        "steps": [38, 50],
+        "end": [50, 62]
+      },
+      "music": [
+        [0, 6, "pulse"],
+        [6, 12, "L2"],
+        [12, 30, "L3"],
+        [30, 49.5, "L4"],
+        [49.5, 50, "silence"],
+        [50, 62, "outro"]
+      ],
+      "events": [
+        { "id": "hook.day", "at": 0, "sfx": "thock" },
+        { "id": "hook.time", "at": 1, "sfx": "hit" },
+        { "id": "hook.sub", "at": 3, "sfx": "pop" },
+        { "id": "ask.in", "at": 6, "sfx": "whoosh" },
+        { "id": "ask.l1", "at": 6.5, "sfx": "thock" },
+        { "id": "ask.l2", "at": 7, "sfx": "thock" },
+        { "id": "ask.ans", "at": 8.5, "sfx": "pop" },
+        { "id": "ch.in", "at": 12, "sfx": "whoosh" },
+        { "id": "ch.msg", "at": 14, "sfx": "chime" },
+        { "id": "ch.r1", "at": 15, "sfx": "tick" },
+        { "id": "ch.r2", "at": 16, "sfx": "tick" },
+        { "id": "ch.r3", "at": 17, "sfx": "tick" },
+        { "id": "ch.r4", "at": 18, "sfx": "tick" },
+        { "id": "ch.q", "at": 20, "sfx": "tick" },
+        { "id": "ch.l1", "at": 21, "sfx": "tickLow" },
+        { "id": "ch.l2", "at": 21.5, "sfx": "tickLow" },
+        { "id": "ch.l3", "at": 22, "sfx": "tickLow" },
+        { "id": "ch.link", "at": 23.5, "sfx": "click" },
+        { "id": "lost.in", "at": 30, "sfx": "whoosh" },
+        { "id": "lost.mark", "at": 31.5, "sfx": "snap" },
+        { "id": "lost.line", "at": 33, "sfx": "thock" },
+        { "id": "steps.in", "at": 38, "sfx": "whoosh" },
+        { "id": "steps.s1", "at": 39, "sfx": "tick" },
+        { "id": "steps.s2", "at": 41, "sfx": "click" },
+        { "id": "steps.s3", "at": 43, "sfx": "tick" },
+        { "id": "steps.done", "at": 45.5, "sfx": "success" },
+        { "id": "end.riser", "at": 49, "sfx": "riser", "dur": 1 },
+        { "id": "end.hit", "at": 50, "sfx": "hit" },
+        { "id": "end.tag", "at": 51.5, "sfx": "thock" },
+        { "id": "end.cta", "at": 53, "sfx": "pop" },
+        { "id": "end.url", "at": 54, "sfx": "tick" }
+      ]
+    },
     "FeatureExplainer": {
       "audio": "feature-explainer.wav",
       "beats": 144,
