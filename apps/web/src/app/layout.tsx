@@ -190,11 +190,9 @@ const orgJsonLd = {
       name: 'RanksUp',
       publisher: { '@id': `${SITE_URL}/#organization` },
       inLanguage: ['tr-TR', 'en-US'],
-      potentialAction: {
-        '@type': 'SearchAction',
-        target: { '@type': 'EntryPoint', urlTemplate: `${SITE_URL}/?q={search_term_string}` },
-        'query-input': 'required name=search_term_string',
-      },
+      // SearchAction (site ici arama kutusu) 29.11.2026'da kaldirildi: sitede /?q= aramasi yok;
+      // GSC sablon adresini (/?q={search_term_string}) tarayip "dizinde degil" listesine yaziyordu.
+      // Google arama sonucu site ici arama kutusunu Kasim 2024'te emekliye ayirdi.
     },
     {
       '@type': 'SoftwareApplication',
