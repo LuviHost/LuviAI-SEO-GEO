@@ -20,7 +20,7 @@ export const article: RehberArticle = {
   title: 'Hangi yapay zekâ görünürlük aracı kime uygun? (2026 karşılaştırması)',
   metaTitle: 'Yapay zekâ görünürlük araçları ve fiyatları',
   description:
-    'RanksUp, GEON, SEOYEN, Otterly, Peec AI, Profound, Semrush ve Ahrefs Brand Radar: motorlar, başlangıç fiyatı, deneme ve sınırlamalar (24.10.2026).',
+    'RanksUp, GEON, SEOYEN, Otterly, Peec AI, Profound, Semrush ve Ahrefs Brand Radar: motorlar, başlangıç fiyatı, deneme ve sınırlamalar (Kasım 2026).',
   topic: 'Karşılaştırma',
   answer:
     'Tek bir en iyi araç yok; doğru seçim ölçmek istediğin asistanlara, Türkçe ihtiyacına, bütçene ve ölçümden sonra içerik de üretip üretmeyeceğine bağlı. Aşağıdaki tablo sekiz aracı satıcıların kendi sayfalarına göre karşılaştırıyor.',
@@ -46,13 +46,13 @@ export const article: RehberArticle = {
             ['RanksUp (bizim ürünümüz)', 'Türkçe, tek panelde SEO, GEO, ASO ve içerik isteyen KOBİ’ler, uygulama sahipleri, ajanslar', 'Başlangıç $99/ay, KDV dahil (TL tutarı ödeme günü kuruyla), makale üretimi yok; makale üretimi Profesyonel $349/ay’dan; 14 gün ücretsiz deneme, kart istemez', 'Başlangıç’ta ChatGPT, Gemini, Claude, Perplexity; Profesyonel ve üstünde ayrıca Grok, DeepSeek', 'Copilot ölçülmüyor; her site 7 günde 1, ayda en fazla 4 ölçüm'],
             ['GEON', 'Altı asistanda Türkçe ölçüm ve aksiyon önerisi isteyen markalar', 'Growth $99/ay (ilk ay sınırlı süre $39), 50 prompt/ay; Enterprise fiyat kartında $259/ay (sitedeki bir SSS’de “custom”), 200 prompt/ay; kayıtta 5 ücretsiz kredi', 'ChatGPT, Perplexity, Claude, Gemini, Grok, DeepSeek', 'Makale üretimi, yayın ve ASO sayfada yer almıyor; Google AI Bakışı takip listesinde yok'],
             ['SEOYEN', 'TL ile ödeyen, SEO paketi içinde AI görünürlük ve içerik isteyenler', 'Bireysel aylık 1.299 TL ya da yıllık 12.470,40 TL peşin (ayda 1.039 TL karşılığı); fiyatlar %20 KDV dahil; 7 günlük deneme 50 TL', 'ChatGPT, Gemini, Claude; ayrıca Google AI Overview takibi', 'Perplexity, Grok ve DeepSeek sayfada geçmiyor; deneme ücretli ve dönem seçilmezse yıllık dönemle devam ediyor'],
-            ['Otterly.AI', 'Düşük bütçeyle izlemeye başlamak isteyenler', 'Lite $29/ay aylık faturada (yıllık faturada aylık $25), 15 prompt; vergi hariç', 'Tüm planlarda ChatGPT, Google AI Overviews, Perplexity, Microsoft Copilot', 'Claude, Gemini ve Google AI Mode ek ücretli'],
+            ['Otterly.AI', 'Düşük bütçeyle izlemeye başlamak isteyenler', 'Lite €29/ay, 16 prompt; yıllık ödemede %15 indirim; vergi hariç (29.11.2026)', 'Her planda dört motor: ChatGPT, Perplexity, Google AI Overviews, Copilot, Gemini, Google AI Mode ve Claude arasından', 'Lite’ta 16 prompt; fiyat euro ya da dolar ve vergi hariç'],
             ['Peec AI', 'Prompt takibi ve kaynak analizine odaklanan SEO ekipleri', 'Starter $95/ay, 50 prompt, 3 model seçimi (erişimimizde dolar gösterildi)', 'Starter’da seçilebilenler: ChatGPT, AI Mode, AI Overviews, Microsoft Copilot, Gemini, Naver AI', 'Plan başına 3 model; Perplexity ve Claude Enterprise listesinde; deneme süresi yazmıyor'],
-            ['Profound', 'Çok motorlu takip ve pazarlama ajanları isteyen kurumsal ekipler ve ajanslar', 'Markalar için liste fiyatı yok (ücretsiz deneme ve özel fiyatlı Enterprise); ajans planında tam müşteri çalışma alanı ek olarak $399/ay', 'Deneme: ChatGPT, Gemini, Google AI Overviews; Enterprise: 9 motora kadar', 'Marka planlarında liste fiyatı yok; geniş motor kapsamı Enterprise’da'],
+            ['Profound', 'Çok motorlu takip ve pazarlama ajanları isteyen kurumsal ekipler', 'Markalar için yalnız teklifle fiyatlanan Enterprise; Starter ve Growth Eylül 2026’da kaldırıldı (29.11.2026)', 'Enterprise: 10 motora kadar', 'Liste fiyatı yok; küçük paket yok'],
             ['Semrush AI Visibility Toolkit', 'Zaten Semrush kullanan ekipler', '$99/ay (25 prompt takibi dahil)', 'Bilgi bankasında ChatGPT ve Google AI Mode adı geçiyor', 'Ücretsiz deneme yok'],
             ['Ahrefs Brand Radar', 'Zaten Ahrefs kullanan ekipler', 'Ücretli Lite ve üstü planlara Custom Prompts dahil (Lite’ta 5 prompt); ek Custom Prompts paketi $50/ay’dan, AI Visibility Index $199/ay’dan (ABD’den erişimde dolar; bölgeye göre farklı para birimi gösterilebilir)', 'Index: AI Overviews, AI Mode, ChatGPT, Perplexity, Gemini, Copilot; Claude yalnız Custom Prompts’ta', 'Custom Prompts için ücretli Ahrefs planı gerekiyor; Claude her güncellemede 8 kontrol harcıyor'],
           ],
-          kaynak: ['ranksup-pricing', 'ranksup-terms', 'geon', 'seoyen', 'seoyen-pricing', 'otterly', 'peec', 'profound', 'semrush', 'ahrefs'],
+          kaynak: ['ranksup-pricing', 'ranksup-terms', 'geon', 'seoyen', 'seoyen-pricing', 'otterly-2911', 'peec', 'profound-2911', 'semrush', 'ahrefs'],
         },
       ],
     },
@@ -133,10 +133,10 @@ export const article: RehberArticle = {
         {
           t: 'ul',
           items: [
-            '**Güçlü yanları:** Yalnız AI görünürlüğüne odaklanan araçlar içinde, satıcı sayfasında dolar cinsinden yayımlanmış en düşük aylık fiyat bu listede Otterly.AI’de: Lite $29/ay aylık faturada (15 prompt); Standard $189/ay (100 prompt), Premium $489/ay (400 prompt). Yıllık faturada %15 indirimli (Lite aylık $25). Fiyatlar vergi hariç dolar. Tüm planlarda ChatGPT, Google AI Overviews, Perplexity ve Microsoft Copilot var.',
-            '**Sınırlamaları:** Gemini, Google AI Mode ve Claude ek ücretli. Lite planda ek prompt alınamıyor. Türkçe adı açıkça geçmiyor. Ücretsiz deneme var, süresi yazmıyor.',
+            '**Güçlü yanları:** Yalnız AI görünürlüğüne odaklanan ürünler içinde bu listedeki en düşük aylık başlangıç fiyatı Otterly.AI’de: Lite €29/ay (16 prompt), Standard €189/ay (120 prompt), Premium €489/ay (403 prompt). Yıllık ödemede %15 indirim. Fiyatlar euro ya da dolar ve vergi hariç. Ülke tablosunda Türkiye bütün motorlarda destekleniyor.',
+            '**Sınırlamaları:** Her planda dört motor seçiliyor (ChatGPT, Perplexity, Google AI Overviews, Copilot, Gemini, Google AI Mode ve Claude arasından). Türkçe arayüz açıkça geçmiyor. Ücretsiz deneme var, süresi yazmıyor.',
           ],
-          kaynak: ['otterly'],
+          kaynak: ['otterly-2911', 'otterly-countries'],
         },
       ],
     },
@@ -161,10 +161,10 @@ export const article: RehberArticle = {
         {
           t: 'ul',
           items: [
-            '**Güçlü yanları:** Enterprise planında 9 motora kadar takip: ChatGPT, Perplexity, Google AI Mode, Gemini, Microsoft Copilot, DeepSeek, Claude, Google AI Overviews ve Exa Search. Kampanya araştırması ve içerik yazımını da kapsayan pazarlama ajanları, ChatGPT Shopping takibi (Enterprise), sınırsız kullanıcı. 7 günlük ücretsiz deneme.',
-            '**Sınırlamaları:** Markalar için liste fiyatı yok: ücretsiz deneme ve özel fiyatlı Enterprise var. Ajanslar için self-serve Agency Growth planında tam müşteri çalışma alanı ek olarak $399/ay. Deneme 7 gün, günde 50 prompt, 1 dil ve 1 bölge ile ChatGPT, Gemini ve Google AI Overviews’la sınırlı.',
+            '**Güçlü yanları:** Enterprise planında 10 motora kadar günlük takip: ChatGPT, Perplexity, Google AI Mode, Gemini, DeepSeek, Claude, Google AI Overviews, Exa Search, Muse Spark ve Qwen. Pazarlama ajanları (AI Marketer) ve ChatGPT Shopping takibi var.',
+            '**Sınırlamaları:** Profound, Starter ve Growth planlarını markalar için Eylül 2026’da kaldırdı; markalara yalnız teklifle fiyatlanan Enterprise satılıyor. Dil ve bölge pakete göre belirleniyor. Fiyat sayfasında ücretsiz deneme yazmıyor (29.11.2026).',
           ],
-          kaynak: ['profound'],
+          kaynak: ['profound-2911'],
         },
       ],
     },
@@ -218,7 +218,7 @@ export const article: RehberArticle = {
   faq: [
     {
       q: 'En ucuz yapay zekâ görünürlük aracı hangisi?',
-      a: 'Ölçüte bağlı. Yalnız AI görünürlüğüne odaklanan araçlar içinde, aylık faturalı ve satıcı sayfasında dolar cinsinden yayımlanmış en düşük başlangıç fiyatı Otterly.AI’nin Lite planında. SEOYEN ise genel bir SEO paketi; TL ile ve KDV dahil fiyatlanıyor, Bireysel pakete ayda 100 AI görünürlük sorgusu dahil. Tutarlar karşılaştırma tablosunda kaynağıyla birlikte; ucuz planlarda prompt sayısı ve motor kapsamı dar olabilir.',
+      a: 'Ölçüte bağlı. Yalnız AI görünürlüğüne odaklanan araçlar içinde, satıcı sayfasında yayımlanmış en düşük aylık başlangıç fiyatı Otterly.AI’nin Lite planında (euro ya da dolar, vergi hariç). SEOYEN ise genel bir SEO paketi; TL ile ve KDV dahil fiyatlanıyor, Bireysel pakete ayda 100 AI görünürlük sorgusu dahil. Tutarlar karşılaştırma tablosunda kaynağıyla birlikte; ucuz planlarda prompt sayısı ve motor kapsamı dar olabilir.',
     },
     {
       q: 'Türkçe destekleyen araçlar hangileri?',
@@ -234,7 +234,7 @@ export const article: RehberArticle = {
     },
     {
       q: 'Ücretsiz deneme sunan araçlar hangileri?',
-      a: 'RanksUp 14 gün ücretsiz deneme veriyor ve kart istemiyor. Profound 7 günlük ücretsiz deneme, GEON kayıtta 5 ücretsiz kredi sunuyor. Otterly.AI ve Peec AI deneme sunuyor ama süresini yazmıyor. SEOYEN’in 7 günlük denemesi ücretli. Semrush AI Visibility Toolkit’te deneme yok.',
+      a: 'RanksUp 14 gün ücretsiz deneme veriyor ve kart istemiyor. GEON kayıtta 5 ücretsiz kredi sunuyor; Profound’un fiyat sayfasında deneme yazmıyor. Otterly.AI ve Peec AI deneme sunuyor ama süresini yazmıyor. SEOYEN’in 7 günlük denemesi ücretli. Semrush AI Visibility Toolkit’te deneme yok.',
     },
     {
       q: 'Ölçüm aracı mı almalıyım, ajansla mı çalışmalıyım?',
@@ -245,7 +245,7 @@ export const article: RehberArticle = {
       a: 'Bilgiler 24 Ekim 2026’da kontrol edildi. Fiyatlar ve özellikler sık değişiyor; karar vermeden önce satıcının güncel sayfasına bak. Sayfanın üstündeki son güncelleme satırı son kontrol tarihini gösterir.',
     },
   ],
-  sources: [SRC.ranksupPricing, SRC.ranksupTerms, SRC.ranksupAiVisibility, SRC.geon, SRC.seoyen, SRC.seoyenPricing, SRC.otterly, SRC.peec, SRC.peecHome, SRC.profound, SRC.semrush, SRC.ahrefs],
+  sources: [SRC.ranksupPricing, SRC.ranksupTerms, SRC.ranksupAiVisibility, SRC.geon, SRC.seoyen, SRC.seoyenPricing, SRC.otterly, SRC.otterly2911, SRC.otterlyCountries, SRC.peec, SRC.peecHome, SRC.profound, SRC.profound2911, SRC.semrush, SRC.ahrefs],
   related: ['turkiyede-yapay-zeka-gorunurluk-urunleri', 'chatgpt-markam-gorunuyor-mu', 'geo-nedir', 'mobil-uygulama-geo'],
   published: '2026-10-24',
   schemaType: 'Article',

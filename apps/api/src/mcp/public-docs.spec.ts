@@ -2278,11 +2278,12 @@ describe('Rehber (/rehber) = ürün', () => {
   // planındaki" derse okuyani alamayacagi bir plana yollar (Canli Tarayici artik Kurumsal'da satilir).
   const planAdi = (f: keyof typeof FEATURE_MIN_PLAN) => featureOfferPlan(f).name_tr;
 
-  it('rehber veri modulleri bulunuyor (14 makale + kayit + kaynaklar + tipler)', () => {
+  it('rehber veri modulleri bulunuyor (17 makale + kayit + kaynaklar + tipler)', () => {
     // 11.11.2026: yapay-zeka-gorunurlugu eklendi (PR #68); sayi orada guncellenmemisti.
     // 14.11.2026: chatgpt-isletme-profili eklendi; ayni gun Turkiye listesi, KOBI, e-ticaret ve ajans rehberleri.
     // 25.11.2026: google-ai-modu eklendi (PR #134; bu sayi o PR'da guncellenmemisti).
-    expect(tum.length).toBe(17);
+    // 29.11.2026: profound-otterly-alternatifi, semrush-ahrefs-yapay-zeka-gorunurlugu, yapay-zeka-makale-wordpress.
+    expect(tum.length).toBe(20);
   });
 
   it('14.11.2026 rehberleri (KOBİ, e-ticaret, ajans, Türkiye) plan iddialarini plans.ts ile ayni yaziyor', () => {

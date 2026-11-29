@@ -13,6 +13,11 @@ const ERISIM_KASIM = '2026-11-11';
 /** 14.11.2026'da eklenen kaynaklar (chatgpt-isletme-profili) */
 const ERISIM_ISLETME = '2026-11-14';
 /**
+ * 29.11.2026'da okunan kaynaklar (profound-otterly-alternatifi, semrush-ahrefs-yapay-zeka-gorunurlugu,
+ * yapay-zeka-makale-wordpress). Satici sayfalari curl ile indirilip metni okundu; alintilar asagida.
+ */
+const ERISIM_SON = '2026-11-29';
+/**
  * 14.11.2026'da eklenen kaynaklar (turkiyede-yapay-zeka-gorunurluk-urunleri, e-ticaret-yapay-zeka-gorunurlugu,
  * ajanslar-icin-yapay-zeka-gorunurluk-raporu). Hepsi headless Chrome ile, JS calismis haliyle okundu.
  * Ayni gun SEOYEN'in iki sayfasi bastan sona yeniden okundu (alintilarin hepsi yerinde) → `seoyen` ve
@@ -461,5 +466,67 @@ export const SRC = {
   kpCloudflare: {
     id: 'kp-cloudflare', title: 'KobiPratik Cloudflare AI Crawl Control paneli', publisher: 'Cloudflare (birinci taraf)',
     note: 'Ekim 2026, 7 günlük pencere.',
+  },
+  // ── 29.11.2026 yeniden okunanlar ──
+  //  Otterly (otterly.ai/pricing, 29.11): "Lite €29 /month" "16 prompts = 2,000 credits/month" "4 of 7 AI engines"
+  //   "Daily" · Standard "€189 /month" "120 prompts" · Premium "€489 /month" "403 prompts" "Daily or weekly" ·
+  //   "Monthly Annually -15%" · "Prices are in USD or EUR, excluding tax." · "Yes, we provide a free trial for new users."
+  //   (24.10 okumasinda "$29" ve "15 search prompts" idi; para birimi ve prompt sayisi degisti.)
+  otterly2911: {
+    id: 'otterly-2911', title: 'Otterly.AI pricing', publisher: 'Otterly.AI',
+    url: 'https://otterly.ai/pricing', accessed: ERISIM_SON,
+  },
+  //  Otterly yardim (help.otterly.ai/countries-otterlyai, 29.11): ulke tablosunda "Turkey" satiri yedi motorun
+  //   yedisinde ✅.
+  otterlyCountries: {
+    id: 'otterly-countries', title: 'Supported countries', publisher: 'Otterly.AI',
+    url: 'https://help.otterly.ai/countries-otterlyai', accessed: ERISIM_SON,
+  },
+  //  Profound (tryprofound.com/pricing, 29.11; SSS "Last updated: November 16, 2026"): "Profound retired its Starter
+  //   and Growth plans for brands in September 2026." · "Enterprise" "Custom" "Up to 10 Answer Engines tracked" ·
+  //   motorlar: "ChatGPT Perplexity Google AI Mode Gemini DeepSeek Anthropic Claude Google AI Overviews Exa Search
+  //   Muse Spark Qwen" · "Languages Custom" "Regions Custom" · "Prompt Frequency Daily"
+  profound2911: {
+    id: 'profound-2911', title: 'Profound pricing', publisher: 'Profound',
+    url: 'https://www.tryprofound.com/pricing', accessed: ERISIM_SON,
+  },
+  //  Semrush KB (29.11): "Price: $99 per month." · "Trial: No, the AI Visibility Toolkit does not offer a free
+  //   trial." · "25 prompts for Prompt Tracking" · konum: "more than 68,000 options worldwide" · ek alan adi ya da
+  //   konum "for $99 ea[ch]"
+  semrush2911: {
+    id: 'semrush-2911', title: 'AI Visibility Toolkit (bilgi bankası)', publisher: 'Semrush',
+    url: 'https://www.semrush.com/kb/1493-ai-visibility-toolkit', accessed: ERISIM_SON,
+  },
+  //  Ahrefs Brand Radar (ahrefs.com/brand-radar, 29.11): Custom Prompts "Free for every paid Ahrefs Lite plan and
+  //   above." "Starts at $50/mo" "Claude consumes 8 checks per update." · AI Visibility Index "Starts at $199/mo"
+  //   "595 million" prompt · "$699/MO FOR ALL MODELS". Ulke listesi sayfada yok.
+  ahrefs2911: {
+    id: 'ahrefs-2911', title: 'Brand Radar', publisher: 'Ahrefs',
+    url: 'https://ahrefs.com/brand-radar', accessed: ERISIM_SON,
+  },
+  //  Google (Last updated 2026-10-01): "focus on accuracy, quality, and relevance, especially when automatically
+  //   generating the content" · "Using generative AI tools or other similar tools to generate many pages without
+  //   adding value for users may violate Google's spam policy on scaled content abuse."
+  googleGenAi: {
+    id: 'google-genai', title: 'Using generative AI content on your website', publisher: 'Google Search Central',
+    url: 'https://developers.google.com/search/docs/fundamentals/using-gen-ai-content', accessed: ERISIM_SON,
+  },
+  //  Google spam politikalari: "Scaled content abuse is when many pages are generated for the primary purpose of
+  //   manipulating search rankings and not helping users." · "no matter how it's created"
+  googleSpam: {
+    id: 'google-spam', title: 'Spam policies for Google web search', publisher: 'Google Search Central',
+    url: 'https://developers.google.com/search/docs/essentials/spam-policies', accessed: ERISIM_SON,
+  },
+  //  WordPress (make.wordpress.org/core, 05.11.2020): "WordPress 5.6 will finally see the introduction of a new
+  //   system for making authenticated requests to various WordPress APIs — Application Passwords."
+  wpAppPasswords: {
+    id: 'wp-app-passwords', title: 'Application Passwords: Integration Guide', publisher: 'Make WordPress Core',
+    url: 'https://make.wordpress.org/core/2020/11/05/application-passwords-integration-guide/', accessed: ERISIM_SON,
+  },
+  // RanksUp yayin hedefi (birinci taraf, panel): WordPress (REST API) "App Password ile", "Yayın durumu" varsayilan
+  //  "Taslak", istege bagli kategori; 5.6 oncesi icin XML-RPC (api publish-targets/publish-target-catalog.ts).
+  ranksupWordpress: {
+    id: 'ranksup-wordpress', title: 'RanksUp yayın hedefleri (WordPress)', publisher: 'RanksUp (birinci taraf)',
+    note: 'Panel → Yayın hedefleri ekranı, 29.11.2026.',
   },
 } as const satisfies Record<string, RehberSource>;

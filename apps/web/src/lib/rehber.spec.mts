@@ -50,10 +50,11 @@ describe('yardimcilar', () => {
 describe('rehber kaydi = rotalar = sitemap', () => {
   const sluglar = REHBER_ARTICLES.map((a) => a.slug);
 
-  it('14 makale, slug tekrari yok', () => {
+  it('17 makale, slug tekrari yok', () => {
     // 14.11.2026: chatgpt-isletme-profili eklendi; ayni gun "hangi urun" sorulari icin dort rehber
     // (Turkiye listesi, KOBI, e-ticaret, ajans). 25.11.2026: google-ai-modu.
-    expect(sluglar.length).toBe(14);
+    // 29.11.2026: profound-otterly-alternatifi, semrush-ahrefs-yapay-zeka-gorunurlugu, yapay-zeka-makale-wordpress.
+    expect(sluglar.length).toBe(17);
     expect(new Set(sluglar).size).toBe(sluglar.length);
   });
 
