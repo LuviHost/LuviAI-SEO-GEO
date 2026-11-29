@@ -17,6 +17,17 @@ describe('yonetici hesap ayarlari (asistan kapatma, soru tavani)', () => {
     expect(ownerEngines({ plan: 'STARTER', role: 'USER', disabledEngines: ['xai'] })).not.toContain('xai');
   });
 
+  it('ADMIN: kapsam butun asistanlar (plan disi Grok da kapatilabilir), kapatilan olculmez', () => {
+    const v = accountLimitsView({ plan: 'TRIAL', role: 'ADMIN' });
+    expect(v.exempt).toBe(true);
+    expect(v.engines.map((e) => e.id)).toContain('xai');
+    const d = normalizeAccountLimits('TRIAL', { disabledEngines: ['xai'], promptsPerSite: null }, 'ADMIN');
+    expect(d.disabledEngines).toEqual(['xai']);
+    expect(ownerEngines({ plan: 'TRIAL', role: 'ADMIN', disabledEngines: d.disabledEngines })).not.toContain('xai');
+    // ADMIN olmayan ayni plan: Grok plan disi, kapatma bos sayilir
+    expect(normalizeAccountLimits('TRIAL', { disabledEngines: ['xai'], promptsPerSite: null }).disabledEngines).toBeNull();
+  });
+
   it('planin butun asistanlari kapatilamaz', () => {
     const hepsi = accountLimitsView({ plan: 'STARTER' }).engines.map((e) => e.id);
     expect(() => normalizeAccountLimits('STARTER', { disabledEngines: hepsi, promptsPerSite: null })).toThrow(BadRequestException);

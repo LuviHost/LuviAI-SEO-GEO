@@ -119,9 +119,9 @@ export class AdminService {
   }
 
   async setUserLimits(userId: string, input: { disabledEngines: string[]; promptsPerSite: number | null }, adminId: string) {
-    const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { plan: true } });
+    const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { plan: true, role: true } });
     if (!u) throw new NotFoundException('Kullanıcı bulunamadı');
-    const data = normalizeAccountLimits(u.plan, input);
+    const data = normalizeAccountLimits(u.plan, input, u.role);
     const saved = await this.prisma.user.update({
       where: { id: userId },
       data: { disabledEngines: data.disabledEngines ?? Prisma.DbNull, promptsPerSiteOverride: data.promptsPerSiteOverride },

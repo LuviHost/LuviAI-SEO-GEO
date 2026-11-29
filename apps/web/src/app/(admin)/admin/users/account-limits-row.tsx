@@ -57,7 +57,7 @@ export function AccountLimitsRow({ userId, colSpan }: { userId: string; colSpan:
         ) : (
           <div className="flex flex-wrap items-end gap-6">
             <fieldset className="space-y-2">
-              <legend className="text-xs font-medium">Ölçülen asistanlar ({data.plan} planının kapsamı)</legend>
+              <legend className="text-xs font-medium">Ölçülen asistanlar ({data.exempt ? 'yönetici: hepsi' : `${data.plan} planının kapsamı`})</legend>
               <div className="flex flex-wrap gap-3">
                 {data.engines.map((e) => (
                   <label key={e.id} className="flex items-center gap-1.5 text-xs">
@@ -92,7 +92,7 @@ export function AccountLimitsRow({ userId, colSpan }: { userId: string; colSpan:
             >
               {kaydediliyor ? 'Kaydediliyor' : 'Kaydet'}
             </button>
-            {data.exempt && <p className="text-xs text-muted-foreground">Yönetici hesabı: sınırlar uygulanmaz.</p>}
+            {data.exempt && <p className="text-xs text-muted-foreground">Yönetici hesabı: plan sınırı yok, bütün asistanlar listede; kapattığın asistan ölçülmez.</p>}
           </div>
         )}
       </td>
