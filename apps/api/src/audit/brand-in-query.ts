@@ -351,21 +351,56 @@ export interface BrandMatcher {
  * markasiz havuz kendi icinde tutarsiz olur (dosya basindaki not).
  * `brand` yalin ad ya da marka ailesi (BrandFamily) olabilir.
  */
+/** 2-3 harfli, tamami buyuk harf (ya da rakam) marka: "UPT", "THY", "BİM", "A101" degil (4) */
+export function kisaltmaMi(brand: string): boolean {
+  const b = (brand || '').trim();
+  return /^[A-ZÇĞİÖŞÜ0-9]{2,3}$/.test(b) && /[A-ZÇĞİÖŞÜ]/.test(b);
+}
+
+/**
+ * Kisaltma markanin katlanmis metindeki ilk kelime sinirli gecisi (brandMatchIndexFolded ile ayni
+ * anlam: sol sinir karakteri dahil indeks). `original` (ayni uzunlukta katlanmamis metin) verilirse
+ * eslesen parca orijinalde BUYUK harfle yazilmis olmali.
+ */
+function kisaltmaIndex(foldedIn: string, foldedName: string, original?: string | null): number | null {
+  const folded = trAscii(foldedIn || '');
+  const name = trAscii(foldedName || '');
+  if (name.length < 2) return null;
+  const caseOk = !!original && original.length === folded.length;
+  const re = new RegExp(`(?:^|[^${WORD_CHARS}])(${escapeRegex(name)})(?=$|[^${WORD_CHARS}])`, 'g');
+  for (const m of folded.matchAll(re)) {
+    const idx = m.index ?? 0;
+    const start = idx + m[0].length - m[1].length;
+    if (caseOk) {
+      const parca = original!.slice(start, start + name.length);
+      if (parca !== parca.toLocaleUpperCase('tr')) continue;
+    }
+    return idx;
+  }
+  return null;
+}
+
 export function brandMatcher(brandRef: BrandRef, host?: string | null): BrandMatcher {
   const brand = brandNameOf(brandRef);
   const aliases = brandAliasesOf(brandRef);
   const h = (host || '').toLowerCase().replace(/^www\./, '').replace(/\.$/, '');
   const mode = brandMatchMode(brand, h);
   const brandFolded = foldForMatch(brand || '').trim();
+  // Kisa buyuk harfli marka (UPT, THY, BİM — 2-3 harf): MIN_BRAND_LEN yuzunden HIC sayilmiyordu
+  // (30.11.2026, UPT karnesi: cevaplar siteyi kaynak gosterdigi halde "anilmadi"). Cevapta da
+  // BUYUK harfle yazildiysa sayilir; kucuk "upt" gibi tesaduf eslesmesi sayilmaz.
+  const kisaltma = mode === 'word' && brandFolded.length < MIN_BRAND_LEN && kisaltmaMi(brand);
   const primaryIndex = mode === 'domain'
-    ? (folded: string) => hostMentionIndex(folded || '', h)
-    : (folded: string) => brandMatchIndexFolded(folded, brandFolded);
+    ? (folded: string, _original?: string | null) => hostMentionIndex(folded || '', h)
+    : kisaltma
+      ? (folded: string, original?: string | null) => kisaltmaIndex(folded, brandFolded, original)
+      : (folded: string, _original?: string | null) => brandMatchIndexFolded(folded, brandFolded);
   const primaryLength = mode === 'domain' ? h.length : brandFolded.length;
   const aliasRules = aliases.map((ad) => ({ ad, folded: foldForMatch(ad).trim(), upper: startsUpper(ad) }));
 
   const matchInFolded = (folded: string, original?: string | null): BrandHit | null => {
     let best: BrandHit | null = null;
-    const pIdx = primaryIndex(folded);
+    const pIdx = primaryIndex(folded, original);
     if (pIdx !== null) {
       const needle = mode === 'domain' ? h : trAscii(brandFolded);
       const s = trAscii(folded || '').indexOf(needle, pIdx);
