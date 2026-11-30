@@ -3,6 +3,7 @@ import { createHash } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AiCitationService, type CitationProbe } from './ai-citation.service.js';
 import { brandHintFor, containsBrand } from './brand-in-query.js';
+import { sektorBelirsiz } from './sektor-belirsiz.js';
 import { CITATION_MATCH_VERSION } from './host-match.js';
 import { sanitizeProbeExcerpt } from './probe-retry.js';
 import { compareCells, type TrendRow } from './comparable-trend.js';
@@ -196,6 +197,16 @@ export const TRIAL_ASSISTANT_COUNT = planAssistants('trial').length;
 export const PUBLIC_BUDGET_MESSAGE =
   `Bugünkü ücretsiz test kotası doldu. Yarın tekrar deneyebilir ya da 14 gün ücretsiz deneme hesabı açıp siteni hemen ${TRIAL_ASSISTANT_COUNT} asistanda ölçebilirsin.`;
 
+/**
+ * Site okunamadi (engel, bos SPA kabugu, ag hatasi) ve sektor cikmadi: ucretsiz testte olcum YAPILMAZ.
+ * NEDEN (30.11.2026, sahip: "Arçelik taranmış, sorular çok saçma, skor yanlış — kabul edilmez"):
+ * eskiden jenerik sablona dusup "Türkiye'de diğer alanında öne çıkan firmalar" gibi anlamsiz sorular
+ * soruluyordu; skor 0 cikiyor, sonuc suresiz onbellege ve karneye giriyordu. Yanlis sonuc gostermektense
+ * olcmuyoruz (maliyet de yok).
+ */
+export const PUBLIC_UNREADABLE_MESSAGE =
+  'Sitenizin içeriğini okuyamadık (site otomatik erişimi engelliyor ya da içerik tarayıcıda yükleniyor). Doğru sorular üretemeyeceğimiz için ölçüm yapmadık — yanlış bir sonuç göstermek istemiyoruz. 14 gün ücretsiz deneme hesabıyla sitenizi tam tarayıcıyla okuyup ölçebiliriz.';
+
 /** "1 Kasım" — hak yenilenme tarihi, Istanbul saatiyle */
 function trDay(d: Date): string {
   return new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long' }).format(d);
@@ -362,6 +373,12 @@ export function pickReusableSnapshot<T extends { createdAt: Date; result: unknow
   const wanted = audience === 'member' ? (scope ? scopeKeyOf(scope) : FULL_SCOPE_KEY) : null;
   return recent.find((c) => {
     if (resultTier(c.result) !== audience) return false;
+    // Sektoru cikmamis (jenerik sorulu) anonim olcum tekrar gosterilmez (30.11.2026, PUBLIC_UNREADABLE_MESSAGE)
+    if (audience === 'anon') {
+      const row = c as unknown as { niche?: unknown; customNiche?: unknown };
+      const res = (c.result ?? {}) as { niche?: unknown; customNiche?: unknown };
+      if (sektorBelirsiz(row.niche ?? res.niche, row.customNiche ?? res.customNiche)) return false;
+    }
     if (wanted !== null && resultScopeKey(c.result) !== wanted) return false;
     if (now - c.createdAt.getTime() <= DAY_MS) return true;
     return audience === 'anon' && Number((c.result as { totalLlmCalls?: unknown } | null)?.totalLlmCalls) > 0;
@@ -912,6 +929,11 @@ export class PublicCitationService {
       const aiQueries = (detection.queries ?? [])
         .map((q) => ({ query: q.query.trim(), category: q.category as string | undefined }))
         .filter((q) => q.query.length >= QUERY_MIN_LEN && q.query.length <= QUERY_MAX_LEN);
+      // Anonim testte site okunamadi ve sektor cikmadiysa jenerik sablonla OLCULMEZ (PUBLIC_UNREADABLE_MESSAGE)
+      if (audience === 'anon' && aiQueries.length < 3 && sektorBelirsiz(detection.niche, detection.customNiche)) {
+        this.log.warn(`Ucretsiz test olculmedi (${host}): site okunamadi — ${detection.reasoning ?? ''}`);
+        throw new HttpException(PUBLIC_UNREADABLE_MESSAGE, HttpStatus.UNPROCESSABLE_ENTITY);
+      }
       const allQueries: Array<{ query: string; category?: string }> =
         aiQueries.length >= 3
           ? aiQueries.slice(0, TEASER_TOTAL_QUERIES)

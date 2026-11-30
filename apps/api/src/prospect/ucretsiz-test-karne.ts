@@ -10,6 +10,7 @@
  * "atif" karnede ayri sutun degil ayri isarettir — ucretsiz test skoru ikisini birlikte sayar.
  */
 import { randomBytes } from 'node:crypto';
+import { sektorBelirsiz } from '../audit/sektor-belirsiz.js';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { karneHtml, karneOzeti, type KarneGirdi, type KarneOzet, type KarneSaglayiciSonucu } from './karne-html.js';
@@ -150,6 +151,10 @@ export async function ucretsizTestKarnesi(
     select: { id: true, domain: true, brand: true, niche: true, customNiche: true, result: true, createdAt: true },
   });
   if (!k) throw new NotFoundException('Ölçüm bulunamadı');
+  // Site okunamadigi icin jenerik sorularla yapilmis eski test: karne cikmaz (yanlis skor, 30.11.2026)
+  if (sektorBelirsiz(k.niche, k.customNiche)) {
+    throw new BadRequestException('Bu testte site okunamadığı için genel sorular kullanılmış; karne çıkarılmaz');
+  }
   const girdi = ucretsizTestKarneGirdisi(k);
   if (!girdi) throw new BadRequestException('Bu testte ölçülmüş soru yok; karne çıkarılamaz');
 

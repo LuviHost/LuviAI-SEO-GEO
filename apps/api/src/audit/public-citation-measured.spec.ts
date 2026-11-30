@@ -343,7 +343,7 @@ describe('anonim test gunluk harcama tavani (varsayilan 10 USD, havuzdan ayri)',
   });
 
   it('onbellekten donus tavana takilmaz ve deftere yazmaz', async () => {
-    const t = servis({ probeFor: (_p, q) => andi(q), cached: [{ domain: 'kobipratik.com', createdAt: new Date(), result: { brand: 'Kobipratik', queries: [], access: { tier: 'anon' } } }] });
+    const t = servis({ probeFor: (_p, q) => andi(q), cached: [{ domain: 'kobipratik.com', niche: 'finans', createdAt: new Date(), result: { brand: 'Kobipratik', queries: [], access: { tier: 'anon' } } }] });
     t.ai.readPublicAnonSpent.mockResolvedValue(999);
     await t.svc.check('kobipratik.com', '5.6.7.8');
     expect(t.ai.runPublicProbes).not.toHaveBeenCalled();
