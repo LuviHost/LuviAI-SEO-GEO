@@ -80,6 +80,11 @@ export interface KarneSatiri {
 }
 
 /** Kayitli ozet karneHtml'in bekledigi bicimde mi (eski kayitlarda alan eksik olabilir) */
+/** Sektoru belirsiz ucretsiz test karnesi ("Ücretsiz test · diğer") — jenerik sorularla olculmus, yayinlanmaz */
+export function geriCekilmisKarne(k: { sektor?: string | null; ucretsizTestId?: string | null }): boolean {
+  return !!k.ucretsizTestId && /^Ücretsiz test · diğer$/.test((k.sektor ?? '').trim());
+}
+
 export function ozetCizilebilir(o: unknown): o is KarneOzet {
   const z = o as Partial<KarneOzet> | null;
   const dizi = (v: unknown) => Array.isArray(v);
@@ -266,9 +271,12 @@ export class KarneService {
   async getirVeSay(token: string): Promise<{ brand: string; html: string }> {
     const k = await this.prisma.prospectKarne.findUnique({
       where: { token },
-      select: { id: true, brand: true, html: true, ozet: true },
+      select: { id: true, brand: true, html: true, ozet: true, sektor: true, ucretsizTestId: true },
     });
     if (!k) throw new NotFoundException('Karne bulunamadı');
+    // 30.11.2026 (Arçelik): site okunamadigi icin jenerik sorularla olculmus ucretsiz test karnesi
+    // yanlis skor gosterir — herkese acik linkte verilmez (kayit silinmez, yonetici onizlemesi acik)
+    if (geriCekilmisKarne(k)) throw new NotFoundException('Karne bulunamadı');
     await this.prisma.prospectKarne
       .update({ where: { id: k.id }, data: { gorulmeSayisi: { increment: 1 }, sonGorulmeAt: new Date() } })
       .catch(() => undefined);
