@@ -47,6 +47,17 @@ export class KarneAdminController {
     };
   }
 
+  /**
+   * Ucretsiz testten karne (admin /admin/leads "Karne oluştur") — yeni olcum yok, aninda doner.
+   * Ayni test icin ikinci istek ayni linki verir (yeni: false).
+   */
+  @Post('ucretsiz-test/:checkId')
+  async ucretsizTestten(@Req() req: Request, @Param('checkId') checkId: string) {
+    assertAdmin(req);
+    const k = await this.karne.ucretsizTesttenUret(checkId);
+    return { id: k.id, url: k.url, yeni: k.yeni };
+  }
+
   /** Karneyi panelde ac — gorulme sayaci ARTMAZ (sayac karsi tarafin acmasini olcer) */
   @Get(':id/onizleme')
   async onizleme(@Req() req: Request, @Param('id') id: string) {

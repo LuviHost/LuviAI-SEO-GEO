@@ -3405,6 +3405,10 @@ model ProspectKarne {
   /// Hazir rapor (karneHtml) — sayfa bunu servis eder
   html String @db.LongText
 
+  /// Ucretsiz testten cizildiyse o testin PublicCitationCheck kaydi (30.11.2026). Ayni test
+  /// ikinci kez karneye cevrilmez; ayni link doner (gorulme sayaci bolunmesin).
+  ucretsizTestId String? @unique @db.VarChar(191)
+
   /// Hangi LinkedIn adayina uretildi (elle uretimde bos olabilir)
   prospectId String?           @db.VarChar(191)
   prospect   LinkedinProspect? @relation(fields: [prospectId], references: [id], onDelete: SetNull)

@@ -2331,6 +2331,9 @@ export const api = {
     ),
   /** Tum karneler (terminal + panel) ve calisan olcumler */
   getKarneler: () => request<KarnelerYaniti>('/karneler'),
+  /** Ucretsiz testin kayitli cevaplarindan karne — yeni olcum yok; ayni test ayni linki verir */
+  karneUcretsizTestten: (checkId: string) =>
+    request<{ id: string; url: string; yeni: boolean }>(`/karneler/ucretsiz-test/${encodeURIComponent(checkId)}`, { method: 'POST' }),
   /** Yeni karne olcumu — arka planda 4-6 dk; sonuc listeye duser */
   karneBaslat: (body: KarneBaslatGirdi) =>
     request<KarneBaslatYaniti>('/karneler', { method: 'POST', body: JSON.stringify(body) }),

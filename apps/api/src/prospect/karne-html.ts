@@ -75,6 +75,16 @@ export interface KarneGirdi {
    */
   rakipler?: string[];
   tarih?: Date;
+  /**
+   * 'ucretsiz-test' = karne yeni olcum yapilmadan ucretsiz testin kayitli cevaplarindan cizildi
+   * (ucretsiz-test-karne.ts, 30.11.2026). Metodoloji ve ust satir bunu soyler.
+   */
+  kaynak?: 'ucretsiz-test';
+  /**
+   * Hazir rakip payi. Ucretsiz test kaydi probe basina rakip tutmaz ama is modeline gore suzulmus
+   * siralamayi (competitorRanking) saklar; verilirse probe'lardan yeniden hesaplanmaz.
+   */
+  rakipPayi?: SovEntry[];
 }
 
 export interface KarneHucre {
@@ -153,6 +163,8 @@ export interface KarneOzet {
   /** Denenen cagri sayisi (hatali olanlar dahil). */
   cagriSayisi: number;
   maliyetUsd: number;
+  /** Bkz. KarneGirdi.kaynak — yoksa karne kendi olcumuyle uretildi */
+  kaynak?: 'ucretsiz-test';
 }
 
 /**
@@ -237,7 +249,7 @@ export function karneOzeti(girdi: KarneGirdi): KarneOzet {
       brandPresent: !(p.brandInQuery ?? containsBrand(p.query, brand, host)) && !!p.brandMentioned,
       rivals: [...rivalsFromCompetitors(p.competitors), ...(p.mentionedDomains ?? [])],
     }));
-  const rakipPayi = shareOfVoiceList(observations, brand);
+  const rakipPayi = girdi.rakipPayi ?? shareOfVoiceList(observations, brand);
 
   // Bosluk: en az bir asistanin GERCEKTEN olctugu markasiz soruda hic anilmama.
   const bosluklar = sorular.filter((soru, i) => {
@@ -266,6 +278,7 @@ export function karneOzeti(girdi: KarneGirdi): KarneOzet {
     olculenSoruSayisi,
     cagriSayisi: girdi.saglayicilar.filter((s) => s.available).reduce((n, s) => n + s.probes.length, 0),
     maliyetUsd: Math.round(girdi.saglayicilar.reduce((n, s) => n + (s.cost ?? 0), 0) * 10000) / 10000,
+    ...(girdi.kaynak ? { kaynak: girdi.kaynak } : {}),
   };
 }
 
@@ -366,6 +379,7 @@ export function karneHtml(o: KarneOzet, secenek: KarneHtmlSecenek = {}): string 
   // saglayici hic cagrilmadi; "olculemedi" diye listelemek denenip basarisiz
   // olmus izlenimi verirdi (uretimde Meta AI (Muse): META_MODEL_API_KEY tanimsiz).
   const kapsam = o.saglayicilar.filter((s) => s.kapsamda);
+  const ucretsizTest = o.kaynak === 'ucretsiz-test';
 
   // Ozet kartlari
   // NEDEN eksiz etiket: "3'ünde / 2'sinde" gibi Turkce ekler sayiya gore
@@ -425,7 +439,7 @@ export function karneHtml(o: KarneOzet, secenek: KarneHtmlSecenek = {}): string 
   const rakipBlok = o.rakipPayi.length === 0
     ? '<p class="meta">Ölçülen cevaplarda ne kurum ne de bir rakip alan adı geçti — pay hesaplanamadı.</p>'
     : `<div class="sarmal"><table><thead><tr><th>Kurum / rakip alan adı</th><th class="asistan">Kaç cevapta</th><th class="asistan">Pay</th></tr></thead><tbody>${rakipSatirlar}</tbody></table></div>
-       <p class="lejant">Birim "kaç cevapta göründü" — bir cevapta 5 kez geçen rakip 1 sayılır. Rakipler tüm cevaplardan, kurum kredisi yalnız markasız cevaplardan toplanır.${o.verilenRakipler.length ? ' ★ = kurumun bildirdiği rakip; cevaplarda ayrıca arandı.' : ''}${gorunmeyenVerilen.length ? ` Verilen ama hiç görünmeyen rakipler: ${e(gorunmeyenVerilen.join(', '))}.` : ''}</p>`;
+       <p class="lejant">Birim "kaç cevapta göründü" — bir cevapta 5 kez geçen rakip 1 sayılır. ${ucretsizTest ? 'Cevaplardan çıkan alan adlarından yalnız aynı işi yapan firmalar listelendi.' : 'Rakipler tüm cevaplardan, kurum kredisi yalnız markasız cevaplardan toplanır.'}${o.verilenRakipler.length ? ' ★ = kurumun bildirdiği rakip; cevaplarda ayrıca arandı.' : ''}${gorunmeyenVerilen.length ? ` Verilen ama hiç görünmeyen rakipler: ${e(gorunmeyenVerilen.join(', '))}.` : ''}</p>`;
 
   // Bosluk listesi
   const boslukBlok = olcumYok
@@ -438,6 +452,9 @@ export function karneHtml(o: KarneOzet, secenek: KarneHtmlSecenek = {}): string 
   const olculemeyen = kapsam.filter(saglayiciOlculemedi);
   const sorulanMetin = kapsam.length
     ? `<li>${kapsam.length} asistana soruldu: ${kapsam.map((s) => e(s.label)).join(', ')}. Her asistana aynı ${o.sorular.length} soru, aynı gün, aynı sistem yönergesiyle soruldu.</li>`
+      + (ucretsizTest
+        ? '<li>Bu karne, alan adı için yapılan <strong>ücretsiz AI görünürlük testinin</strong> kayıtlı cevaplarından çizildi; ayrıca ölçüm yapılmadı. Ücretsiz testte asistanların hesaplı modelleri kullanılır ve yalnız açık sorular ölçülür.</li>'
+        : '')
     : '<li>Bu koşumda hiçbir asistana soru gönderilemedi.</li>';
   const olculemeyenMetin = olculemeyen.length
     ? `<li>Ölçülemeyen asistanlar: ${olculemeyen.map((s) => e(s.label)).join(', ')} — ${OLCULEMEDI_METNI}; sayımlara girmedi.</li>`
@@ -460,7 +477,7 @@ export function karneHtml(o: KarneOzet, secenek: KarneHtmlSecenek = {}): string 
 </head>
 <body>
 <header class="ust">
-  <div class="marka">RanksUp · bağımsız sektör araştırması</div>
+  <div class="marka">RanksUp · ${ucretsizTest ? 'ücretsiz test karnesi' : 'bağımsız sektör araştırması'}</div>
   <h1>${e(baslik)}</h1>
   <div class="meta">${e(o.host)} · ${e(sektorAdi)}${o.altsektor ? ' · ' + e(o.altsektor) : ''} · ${e(o.tarihMetni)} · ${t.olculenSaglayici} asistan ölçüldü · ${o.sorular.length} soru</div>
   <div class="gizli">GİZLİ — yalnız ${e(o.brand)} için hazırlandı; üçüncü kişiyle paylaşılmaz</div>
@@ -487,7 +504,9 @@ ${boslukBlok}
 
 <h2>Metodoloji</h2>
 <div class="not"><ul>
-  <li>Sorular gerçek müşteri dilinde ve <strong>markasız</strong>dır: hiçbirinde kurum adı geçmez. Kurum adı geçen soruda anılmak görünürlük değil tanınırlıktır.</li>
+  <li>${o.markaliSorular.length
+    ? 'Skora yalnız <strong>markasız</strong> sorular girer: kurum adı geçen soruda anılmak görünürlük değil tanınırlıktır.'
+    : 'Sorular gerçek müşteri dilinde ve <strong>markasız</strong>dır: hiçbirinde kurum adı geçmez. Kurum adı geçen soruda anılmak görünürlük değil tanınırlıktır.'}</li>
   ${markaliMetin}
   <li>Bu karne <strong>tek koşumdur = anlık görüntü</strong>. Asistan cevapları günden güne değişir; kesin hüküm için aynı soruların <strong>en az 2 farklı günde</strong> sorulması gerekir. Buradaki sayılar "şu an böyle görünüyor" der, "hep böyle" demez.</li>
   ${sorulanMetin}
@@ -506,7 +525,7 @@ ${boslukBlok}
   }
 </div>
 
-<div class="alt">RanksUp (Luvi Host) · ${e(o.tarihMetni)} · Bu belge ${e(o.brand)} için hazırlanmış gizli bir çalışmadır; kurum dışına çıkarılmaz, kamuya yalnız isimsiz toplu istatistik açıklanır.</div>
+<div class="alt">RanksUp · ${e(o.tarihMetni)} · Bu belge ${e(o.brand)} için hazırlanmış gizli bir çalışmadır; kurum dışına çıkarılmaz, kamuya yalnız isimsiz toplu istatistik açıklanır.</div>
 </body>
 </html>
 `;
