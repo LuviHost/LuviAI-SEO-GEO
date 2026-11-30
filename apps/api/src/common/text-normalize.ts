@@ -59,6 +59,19 @@ export function normalizeText(s: string): string {
  * AYNI UZUNLUKTA kalir. Bu, katlanmis metinde bulunan indeksin normalize
  * metinde de gecerli olmasini saglar (bkz. sameLength).
  */
+/**
+ * Marka eslesmesi icin Turkce harfleri ASCII karsiligina indirir (ç→c, ş→s, ğ→g, ö→o, ü→u; şapkalilar).
+ * UZUNLUK KORUNUR (harf basina bir harf) — katlanmis metin uzerindeki indeksler gecerli kalir.
+ * NEDEN (30.11.2026, Arçelik): marka alan adindan "Arcelik" / "Fotocarsi" diye turetiliyor; cevap
+ * "Arçelik" / "Fotoçarşı" yazinca eslesmiyordu ve marka "anilmadi" sayiliyordu. Tersi de ayni:
+ * marka "Arçelik", cevap "Arcelik". foldForMatch'ten SONRA (kucuk harf) uygulanir.
+ */
+export function trAscii(s: string): string {
+  return (s || '')
+    .replace(/ı/g, 'i').replace(/ç/g, 'c').replace(/ş/g, 's').replace(/ğ/g, 'g').replace(/ö/g, 'o').replace(/ü/g, 'u')
+    .replace(/[âà]/g, 'a').replace(/[îì]/g, 'i').replace(/[ûù]/g, 'u');
+}
+
 export function foldForMatch(s: string): string {
   return normalizeText(s)
     .replace(/[İıI]/g, 'i')
