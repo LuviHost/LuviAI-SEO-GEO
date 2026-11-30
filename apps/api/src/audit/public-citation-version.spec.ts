@@ -67,7 +67,7 @@ function servis(history: any[] = []) {
     publicAggregate: vi.fn(() => ({ shareOfVoice: [] })),
     classifyRealCompetitors: vi.fn(async () => new Set<string>()),
   };
-  const niche = { detectFromUrl: vi.fn(async () => ({ niche: 'diğer', queries: [] })) };
+  const niche = { detectFromUrl: vi.fn(async () => ({ niche: 'diğer', customNiche: 'ilan sitesi', queries: [] })) };
   const svc = new PublicCitationService(prisma as never, ai as never, niche as never);
   svc.urlResolver = async () => undefined;
   return { svc, prisma };

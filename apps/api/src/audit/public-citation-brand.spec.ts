@@ -63,7 +63,7 @@ beforeEach(() => { getirici.html = ''; });
 describe('{BRAND_HINT} sablonu', () => {
   it('jenerik turetilmis markada alan adi konur; soru olcumde de markali sayilir', async () => {
     getirici.html = siteHtml('Emlak');
-    const t = servis({ niche: { niche: 'diğer', queries: [] } });
+    const t = servis({ niche: { niche: 'diğer', customNiche: 'ilan sitesi', queries: [] } });
     const r = await t.svc.check('emlak.com', '1.2.3.4');
 
     expect(r.brand).toBe('Emlak');
@@ -77,7 +77,7 @@ describe('{BRAND_HINT} sablonu', () => {
 
   it('jenerik olmayan markada marka adi kalir', async () => {
     getirici.html = siteHtml('Kobipratik');
-    const t = servis({ niche: { niche: 'diğer', queries: [] } });
+    const t = servis({ niche: { niche: 'diğer', customNiche: 'ilan sitesi', queries: [] } });
     await t.svc.check('kobipratik.com', '1.2.3.4');
     expect(t.ai.runPublicProbes.mock.calls[0][0].queries[0]).toBe('Kobipratik ne yapiyor? Kisaca aciklar misin?');
   });
@@ -108,7 +108,7 @@ describe('brandInQuery yedek hesabi host ile (damga yoksa ve kilitli sorular)', 
 describe('saglayici alintilari — anonim cevapta yalniz guvenli bicim', () => {
   it('onbellekteki eski ham hata metni koda cevrilir; normal alinti ve guvenli satir aynen kalir', async () => {
     const cachedResult = {
-      domain: 'ornek.com', brand: 'Ornek', niche: 'diğer',
+      domain: 'ornek.com', brand: 'Ornek', niche: 'diğer', customNiche: 'ilan sitesi',
       access: { tier: 'anon', unlockedQueries: 1, totalQueries: 1, lockedQueries: 0 },
       queries: [{
         query: 'soru', locked: false, citedCount: 0, totalProviders: 4, brandInQuery: false,
@@ -122,7 +122,7 @@ describe('saglayici alintilari — anonim cevapta yalniz guvenli bicim', () => {
       competitorRanking: [], totalLlmCalls: 4, fromCache: false,
     };
     const t = servis({
-      niche: { niche: 'diğer', queries: [] },
+      niche: { niche: 'diğer', customNiche: 'ilan sitesi', queries: [] },
       prisma: prismaSahte([{ id: 'eski', createdAt: new Date(), result: cachedResult }]),
     });
     const r = await t.svc.check('ornek.com', '1.2.3.4');
@@ -145,7 +145,7 @@ describe('saglayici alintilari — anonim cevapta yalniz guvenli bicim', () => {
       provider: 'openai', label: 'OpenAI ChatGPT', available: true, cost: 0,
       probes: queries.map((query) => ({ query, cited: false, brandMentioned: false, brandInQuery: false, excerpt: 'HATA: HTTP 500: upstream body org-XYZ' })),
     }]);
-    const t = servis({ niche: { niche: 'diğer', queries: [] }, ai });
+    const t = servis({ niche: { niche: 'diğer', customNiche: 'ilan sitesi', queries: [] }, ai });
     const r = await t.svc.check('ornek.com', '1.2.3.4');
     expect(r.queries[0].providers[0].excerpt).toBe('HATA: upstream_unavailable');
     expect(JSON.stringify(r)).not.toContain('org-XYZ');
@@ -165,7 +165,7 @@ describe('getHistory — her kayit olculdugu kuralla', () => {
       // Damga oncesi kayit: soru da cevap da (citedCount) yalin kelimeyle olculdu
       { id: 'eski', createdAt: new Date('2026-08-01T00:00:00Z'), source: 'manual', brand: 'Emlak', result: { queries: sorular() } },
     ];
-    const t = servis({ niche: { niche: 'diğer', queries: [] }, prisma: prismaSahte([], history) });
+    const t = servis({ niche: { niche: 'diğer', customNiche: 'ilan sitesi', queries: [] }, prisma: prismaSahte([], history) });
     const [yeni, eski] = await t.svc.getHistory('emlak.com');
     expect(yeni).toMatchObject({ id: 'yeni', queriesCount: 1, totalCitedScore: 2, totalProviders: 7 });
     expect(eski).toMatchObject({ id: 'eski', queriesCount: 0, totalCitedScore: 0 });
@@ -176,7 +176,7 @@ describe('getHistory — her kayit olculdugu kuralla', () => {
       id: 'h', createdAt: new Date('2026-08-01T00:00:00Z'), source: 'manual', brand: 'Ornek',
       result: { queries: [{ query: 'soru', citedCount: 0, totalProviders: 1, providers: [{ provider: 'openai', excerpt: 'HATA: HTTP 429: org-SECRET42' }] }] },
     }];
-    const t = servis({ niche: { niche: 'diğer', queries: [] }, prisma: prismaSahte([], history) });
+    const t = servis({ niche: { niche: 'diğer', customNiche: 'ilan sitesi', queries: [] }, prisma: prismaSahte([], history) });
     const rows = await t.svc.getHistory('ornek.com');
     // matchVersion yalniz yontem surumu (sayi) — alinti/metin degil
     expect(Object.keys(rows[0]).sort()).toEqual(['createdAt', 'id', 'matchVersion', 'queriesCount', 'source', 'totalCitedScore', 'totalProviders']);

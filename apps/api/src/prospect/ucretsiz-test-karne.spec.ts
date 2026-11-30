@@ -116,6 +116,12 @@ describe('KarneService.ucretsizTesttenUret', () => {
     expect(t.testBul).not.toHaveBeenCalled();
   });
 
+  it('site okunamadigi icin jenerik sorulu test (sektor "diğer", ozel etiket yok): karne cikmaz (30.11.2026)', async () => {
+    const t = kur({ test: { id: 'c3', ...kayit(ornekSonuc), niche: 'diğer', customNiche: null } });
+    await expect(t.svc.ucretsizTesttenUret('c3')).rejects.toThrow('site okunamadığı için');
+    expect(t.create).not.toHaveBeenCalled();
+  });
+
   it('kayit yoksa / olculmus soru yoksa hata', async () => {
     await expect(kur().svc.ucretsizTesttenUret('yok')).rejects.toThrow('Ölçüm bulunamadı');
     await expect(kur({ test: { id: 'c2', ...kayit({ queries: [] }) } }).svc.ucretsizTesttenUret('c2')).rejects.toThrow('ölçülmüş soru yok');

@@ -23,7 +23,7 @@ vi.mock('../common/safe-fetch.js', async (importOriginal) => {
   };
 });
 
-import { PublicCitationService } from './public-citation.service.js';
+import { PublicCitationService, PUBLIC_UNREADABLE_MESSAGE } from './public-citation.service.js';
 import { NicheDetectorService } from '../sites/niche-detector.service.js';
 import { SafeFetchError } from '../common/safe-fetch.js';
 import { PUBLIC_DOMAIN_MESSAGES } from '../sites/site-url-policy.js';
@@ -119,20 +119,25 @@ describe('ucretsiz kontrol — anonim akis', () => {
     getirici.cevap = (url) => yanit({ url, text: '<html><head><title>Uygulama</title></head><body><div id="root"></div></body></html>' });
 
     const prisma = prismaSahte();
-    const svc = new PublicCitationService(prisma as never, aiSahte() as never, realNiche);
+    const ai = aiSahte();
+    const svc = new PublicCitationService(prisma as never, ai as never, realNiche);
     svc.urlResolver = async () => undefined;
-    const r = await svc.check('https://www.Ornek.com/blog?x=1', '1.2.3.4');
+    // 30.11.2026: icerik okunamadi ve sektor cikmadi → jenerik sorularla OLCULMEZ, 422 + durust mesaj
+    await expect(svc.check('https://www.Ornek.com/blog?x=1', '1.2.3.4')).rejects.toMatchObject({
+      status: 422,
+      message: PUBLIC_UNREADABLE_MESSAGE,
+    });
 
     expect(detect).toHaveBeenCalledWith('https://www.ornek.com/', 'anon');
     expect(renderer.renderHtml, 'anonim akista headless Chrome acildi').not.toHaveBeenCalled();
     // Yol/sorgu atildi: yalnizca anasayfa cekildi (marka + nis)
     expect(getirici.cagri.every((u) => u === 'https://www.ornek.com/')).toBe(true);
-    expect(r.domain).toBe('ornek.com');
-    expect(r.access.tier).toBe('anon');
+    // Para harcanmadi, kayit yazilmadi
+    expect((ai as any).runPublicProbes).not.toHaveBeenCalled();
   });
 
   it('engel sayfasinin basligi marka olarak donmez', async () => {
-    const niche = { detectFromUrl: vi.fn(async () => ({ niche: 'diğer', confidence: 0, reasoning: '', alternatives: [] })) };
+    const niche = { detectFromUrl: vi.fn(async () => ({ niche: 'diğer', customNiche: 'ilan sitesi', confidence: 0, reasoning: '', alternatives: [] })) };
     getirici.cevap = (url) => yanit({
       url, status: 200,
       headers: { 'content-type': 'text/html', 'cf-mitigated': 'challenge' },
