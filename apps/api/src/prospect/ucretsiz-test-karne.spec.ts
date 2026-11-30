@@ -76,7 +76,7 @@ describe('ucretsizTestKarneGirdisi — kayitli testten karne girdisi', () => {
 
   it('HTML ucretsiz testten geldigini soyler; markali soru varken "hicbirinde kurum adi gecmez" demez; LuviHost yok', () => {
     const html = karneHtml(karneOzeti(ucretsizTestKarneGirdisi(kayit(ornekSonuc))!));
-    expect(html).toContain('RanksUp · ücretsiz test karnesi');
+    expect(html).toContain('<b>RanksUp</b><span>ücretsiz test karnesi</span>');
     expect(html).toContain('ücretsiz AI görünürlük testinin</strong> kayıtlı cevaplarından çizildi; ayrıca ölçüm yapılmadı');
     expect(html).toContain('Skora yalnız <strong>markasız</strong> sorular girer');
     expect(html).not.toContain('hiçbirinde kurum adı geçmez');

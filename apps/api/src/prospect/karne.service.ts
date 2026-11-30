@@ -79,6 +79,17 @@ export interface KarneSatiri {
   linkedinFirma: string | null;
 }
 
+/** Kayitli ozet karneHtml'in bekledigi bicimde mi (eski kayitlarda alan eksik olabilir) */
+export function ozetCizilebilir(o: unknown): o is KarneOzet {
+  const z = o as Partial<KarneOzet> | null;
+  const dizi = (v: unknown) => Array.isArray(v);
+  return !!z && typeof z.brand === 'string' && typeof z.host === 'string' && typeof z.tarihMetni === 'string'
+    && dizi(z.sorular) && dizi(z.markaliSorular) && dizi(z.rakipPayi) && dizi(z.verilenRakipler) && dizi(z.bosluklar)
+    && typeof z.olculenSoruSayisi === 'number' && typeof z.cagriSayisi === 'number'
+    && !!z.toplam && typeof z.toplam.olculenSaglayici === 'number' && typeof z.toplam.olculenCevap === 'number'
+    && dizi(z.saglayicilar) && z.saglayicilar!.every((s) => !!s && dizi(s.hucreler) && s.hucreler.length === z.sorular!.length);
+}
+
 /** TR (UTC+3, yaz saati yok) gununun baslangici — "ayni gun ikinci olcum" kontrolu icin */
 export function trGunBasi(d: Date): Date {
   const TR = 3 * 3600_000;
@@ -286,13 +297,28 @@ export class KarneService {
   async getirVeSay(token: string): Promise<{ brand: string; html: string }> {
     const k = await this.prisma.prospectKarne.findUnique({
       where: { token },
-      select: { id: true, brand: true, html: true },
+      select: { id: true, brand: true, html: true, ozet: true },
     });
     if (!k) throw new NotFoundException('Karne bulunamadı');
     await this.prisma.prospectKarne
       .update({ where: { id: k.id }, data: { gorulmeSayisi: { increment: 1 }, sonGorulmeAt: new Date() } })
       .catch(() => undefined);
-    return { brand: k.brand, html: k.html };
+    return { brand: k.brand, html: await this.sunumHtml(k) };
+  }
+
+  /**
+   * Karne her acilista KAYITLI OZETTEN guncel tasarimla cizilir (30.11.2026 koyu tasarim: daha once
+   * gonderilmis linkler de yeni gorunumle acilsin). Sayilar degismez — ozet olcum aninda donduruldu.
+   * Ozet eksik / eski bicimdeyse ya da cizim hata verirse kayitli HTML aynen doner.
+   */
+  private async sunumHtml(k: { html: string; ozet: unknown }): Promise<string> {
+    if (!ozetCizilebilir(k.ozet)) return k.html;
+    try {
+      return karneHtml(k.ozet, { randevuUrl: await this.randevuUrl() });
+    } catch (e: any) {
+      this.log.warn(`Karne özetten çizilemedi, kayıtlı HTML: ${e?.message ?? e}`);
+      return k.html;
+    }
   }
 
   // ── Panel: /admin/karneler ──────────────────────────────────────────────
@@ -438,9 +464,9 @@ export class KarneService {
    * kendimiz acinca sinyal bozuluyordu (kontrol icin link acilamiyordu).
    */
   async onizleme(id: string): Promise<{ brand: string; html: string }> {
-    const k = await this.prisma.prospectKarne.findUnique({ where: { id }, select: { brand: true, html: true } });
+    const k = await this.prisma.prospectKarne.findUnique({ where: { id }, select: { brand: true, html: true, ozet: true } });
     if (!k) throw new NotFoundException('Karne bulunamadı');
-    return k;
+    return { brand: k.brand, html: await this.sunumHtml(k) };
   }
 
   private isKaydiniBuda() {

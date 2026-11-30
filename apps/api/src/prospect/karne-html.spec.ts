@@ -307,7 +307,9 @@ describe('karneHtml', () => {
   it('baslik ve gizlilik ibaresi', () => {
     expect(karneBasligi(BRAND)).toBe('Acme Bank — AI görünürlük karnesi (gizli, yalnız kurum için)');
     expect(html).toContain('<title>Acme Bank — AI görünürlük karnesi (gizli, yalnız kurum için)</title>');
-    expect(html).toContain('<h1>Acme Bank — AI görünürlük karnesi (gizli, yalnız kurum için)</h1>');
+    // Koyu tasarim (30.11.2026): baslik marka, alt satir "AI görünürlük karnesi"; <title> ayni kaldi
+    expect(html).toContain('<h1>Acme Bank</h1>');
+    expect(html).toContain('<p class="alt-baslik">AI görünürlük karnesi</p>');
     expect(html).toContain('GİZLİ — yalnız Acme Bank için hazırlandı');
     expect(html).toContain('name="robots" content="noindex, nofollow"');
   });
@@ -362,7 +364,10 @@ describe('karneHtml', () => {
     expect(html).toContain('tek koşumdur = anlık görüntü');
     expect(html).toContain('1 soruda kurum adı geçtiği için o satırlar skora girmedi');
     expect(html).toContain('Toplam 50 asistan çağrısı. Ölçüm tarihi: 29.08.2026.');
-    expect(html).toContain('#f97316');
+    // Koyu tasarim (30.11.2026): vitrin / e-posta renkleri
+    expect(html).toContain('--zemin:#090909');
+    expect(html).toContain('--turuncu:#FF5800');
+    expect(html).not.toContain('#f97316');
     // hata yoksa hata cumlesi yazilmaz
     expect(html).not.toContain('sağlayıcı hatası veya reddi nedeniyle ölçülemedi');
   });
