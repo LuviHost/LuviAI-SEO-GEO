@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   containsBrand, brandMatchIndex, MIN_BRAND_LEN, resolveSiteBrand,
-  isGenericBrandWord, isDomainDerivedBrand, brandMatcher, brandHintFor,
+  isGenericBrandWord, isDomainDerivedBrand, brandMatcher, brandHintFor, kisaltmaMi,
 } from './brand-in-query.js';
 import { splitQueriesByBrand } from '../analytics/organic-brand-split.js';
 import { foldForMatch } from '../common/text-normalize.js';
@@ -248,5 +248,28 @@ describe('Turkce harf farki marka eslesmesini bozmaz (30.11.2026, Arçelik)', ()
     const m = brandMatcher('Fotocarsi', 'fotocarsi.com.tr');
     const hit = m.matchInFolded(foldForMatch('Malatya\'da Fotoçarşı en iyisi'));
     expect(hit?.start).toBe(11);
+  });
+});
+
+describe('kisa buyuk harfli marka (UPT, THY) — 30.11.2026, UPT karnesi', () => {
+  it('kisaltmaMi: 2-3 harf, tamami buyuk', () => {
+    expect(kisaltmaMi('UPT')).toBe(true);
+    expect(kisaltmaMi('BİM')).toBe(true);
+    expect(kisaltmaMi('Upt')).toBe(false);
+    expect(kisaltmaMi('ABCD')).toBe(false);
+    expect(kisaltmaMi('12')).toBe(false);
+  });
+  it('cevapta BUYUK harfle gecen kisaltma sayilir; kucuk harfli tesaduf ve kelime ici sayilmaz', () => {
+    const m = brandMatcher('UPT', 'upt.com.tr');
+    const say = (t: string) => m.matchInFolded(foldForMatch(t), t) !== null;
+    expect(say('Yurt dışına para göndermek için UPT, Wise ve Western Union seçenekleri var.')).toBe(true);
+    expect(say("UPT'nin komisyonu düşük.")).toBe(true);
+    expect(say('Wise ve Remitly öne çıkıyor.')).toBe(false);
+    expect(say('upt kelimesi küçük harfle')).toBe(false);
+    expect(say('UPTIME servisi')).toBe(false);
+  });
+  it('4+ harfli markalarda davranis degismez', () => {
+    expect(containsBrand('Arçelik ve Bosch', 'Arçelik', 'arcelik.com.tr')).toBe(true);
+    expect(brandMatcher('Ab', 'ab.com').matchInFolded(foldForMatch('Ab ve cd'), 'Ab ve cd')).toBeNull();
   });
 });
