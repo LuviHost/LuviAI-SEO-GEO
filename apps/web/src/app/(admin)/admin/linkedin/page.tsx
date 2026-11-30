@@ -471,6 +471,7 @@ export default function AdminLinkedinPage() {
                     <tr key={p.id} className="border-b last:border-0 hover:bg-muted/30 align-top">
                       <td className="px-4 py-3">
                         <div className="font-medium whitespace-nowrap">{p.ad} {p.soyad}</div>
+                        <HitapSecimi p={p} onDegisti={(h) => setOverview((o) => o && { ...o, recent: o.recent.map((x) => (x.id === p.id ? { ...x, hitap: h } : x)) })} />
                         <KisiLinki profileUrl={p.profileUrl} kanal={p.kanal} eposta={p.eposta} />
                         {p.elle && <span className="ml-1.5 px-1.5 py-0.5 rounded bg-muted text-label" title="Elle gönderildi; bot bu kişiye yazmaz">elle</span>}
                       </td>
@@ -808,6 +809,46 @@ function ImportCard({ onDone, disabled }: { onDone: () => Promise<void>; disable
         )}
       </CardContent>
     </Card>
+  );
+}
+
+/**
+ * Bey / Hanim secimi (30.11.2026, sahip: "nerede hanım bey seçeneği?"). Etkin hitap koyu gorunur;
+ * addan cikmiyorsa ve secilmemisse uyari. Ayni dugmeye tekrar basmak secimi kaldirir (otomatige doner).
+ */
+function HitapSecimi({ p, onDegisti }: { p: LinkedinProspect; onDegisti: (h: string | null) => void }) {
+  const [bekliyor, setBekliyor] = useState(false);
+  const elle = p.hitap === 'BEY' || p.hitap === 'HANIM' ? p.hitap : null;
+  const etkin = elle ?? (p.hitapOtomatik === 'Bey' ? 'BEY' : p.hitapOtomatik === 'Hanım' ? 'HANIM' : null);
+  const sec = async (h: 'BEY' | 'HANIM') => {
+    const yeni = elle === h ? null : h;
+    setBekliyor(true);
+    try {
+      const r = await api.linkedinHitap(p.id, yeni);
+      onDegisti(r.hitap);
+    } catch (err: any) {
+      toast.error(err?.message ?? 'Hitap kaydedilemedi');
+    } finally {
+      setBekliyor(false);
+    }
+  };
+  return (
+    <span className="mt-0.5 flex items-center gap-1 text-xs" role="group" aria-label={`${p.ad} için hitap`}>
+      {(['BEY', 'HANIM'] as const).map((h) => (
+        <button
+          key={h}
+          type="button"
+          disabled={bekliyor}
+          onClick={() => sec(h)}
+          aria-pressed={etkin === h}
+          title={elle === h ? 'Elle seçildi — kaldırmak için tekrar bas' : etkin === h ? 'Addan otomatik' : undefined}
+          className={cn('rounded border px-1.5 py-0.5', etkin === h ? (elle ? 'border-foreground font-medium' : 'border-muted-foreground/60') : 'text-muted-foreground hover:text-foreground')}
+        >
+          {h === 'BEY' ? 'Bey' : 'Hanım'}
+        </button>
+      ))}
+      {!etkin && <span className="text-amber-600 dark:text-amber-400">seçin</span>}
+    </span>
   );
 }
 

@@ -70,6 +70,7 @@ import {
   resolveLimits,
   shouldPause,
   urlMatchesTarget,
+  hitapCinsiyeti,
 } from './linkedin-outreach-rules.js';
 
 /**
@@ -1423,7 +1424,8 @@ export class LinkedinOutreachService {
       ).sort((a, b) => b.kuyrukta - a.kuyrukta || a.firma.localeCompare(b.firma, 'tr')),
       recentTotal: Object.values(Object.fromEntries(byStatus.map((s) => [s.status, s._count as number]))).reduce((a: number, b: number) => a + b, 0),
       limits,
-      recent,
+      // hitapOtomatik (30.11.2026): tabloda Bey / Hanim secimi — addan cikan tahmin, null = karar yok
+      recent: recent.map((p) => ({ ...p, hitapOtomatik: hitapCinsiyeti(p.ad) })),
       gonderenler,
     };
   }
