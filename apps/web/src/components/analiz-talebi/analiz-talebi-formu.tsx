@@ -143,7 +143,7 @@ export function AnalizTalebiFormu() {
             autoCapitalize="none"
             spellCheck={false}
             required
-            className="h-12 min-w-0 flex-1 rounded-md border border-input bg-background px-4 text-base outline-none transition-colors placeholder:text-muted-foreground/60 focus-visible:border-foreground"
+            className="h-12 w-full min-w-0 shrink-0 rounded-md sm:w-auto sm:flex-1 border border-input bg-background px-4 text-base outline-none transition-colors placeholder:text-muted-foreground/60 focus-visible:border-foreground"
           />
           <button type="submit" disabled={!alan.trim()} className="v-btn h-12 px-6 text-base">
             Analizi başlat
@@ -193,7 +193,7 @@ export function AnalizTalebiFormu() {
                   autoFocus
                   required
                   disabled={gonderiliyor}
-                  className="h-12 min-w-0 flex-1 rounded-md border border-input bg-background px-4 text-base outline-none transition-colors placeholder:text-muted-foreground/60 focus-visible:border-foreground"
+                  className="h-12 w-full min-w-0 shrink-0 rounded-md sm:w-auto sm:flex-1 border border-input bg-background px-4 text-base outline-none transition-colors placeholder:text-muted-foreground/60 focus-visible:border-foreground"
                 />
                 <button type="submit" disabled={gonderiliyor || !email.trim()} className="v-btn h-12 px-6 text-base">
                   {gonderiliyor && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
