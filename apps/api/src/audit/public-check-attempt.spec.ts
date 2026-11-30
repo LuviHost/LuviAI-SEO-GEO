@@ -414,3 +414,51 @@ describe('POST citation-check — deneme kaydi', () => {
     }
   });
 });
+
+// Sahip 30.11.2026: "yeni tarama yapan hepsi için otomatik bu rapor oluşsun. bunun adı karne"
+describe('PublicCheckAttemptService — her olcumde otomatik karne (yeni olcum yok)', () => {
+  const sonuc = { brand: 'Örnek', queries: [{ query: 'Hangi klinik?', brandInQuery: false, providers: [{ provider: 'openai', label: 'ChatGPT', measured: true, cited: false, brandMentioned: true, excerpt: 'x' }] }] };
+  function kur(karneVar = false) {
+    const prisma = {
+      publicCheckAttempt: { create: vi.fn(async () => ({ id: 'a1' })), update: vi.fn(async () => ({})) },
+      user: { findFirst: vi.fn(async () => ({ id: 'admin1' })) },
+      prospectKarne: {
+        findUnique: vi.fn(async () => (karneVar ? { id: 'k0', token: 'eskiAnahtar', ozet: {} } : null)),
+        create: vi.fn(async () => ({ id: 'k1', token: 'yeniAnahtar' })),
+      },
+      publicCitationCheck: { findUnique: vi.fn(async () => ({ id: 'c1', domain: 'ornek.com', brand: 'Örnek', niche: 'klinik', customNiche: null, result: sonuc, createdAt: new Date() })) },
+    };
+    const notifications = { create: vi.fn(async () => ({ id: 'n1' })) };
+    return { svc: new PublicCheckAttemptService(prisma as never, notifications as never), prisma, notifications };
+  }
+
+  it('olculen testte karne olusur; link panel bildirimine ve e-postaya ("Karneyi aç") girer', async () => {
+    const t = kur();
+    await t.svc.record({ domain: 'ornek.com', outcome: 'measured', ipHash: 'h1', checkId: 'c1', summary: { brand: 'Örnek', cited: 1, total: 3 } });
+    expect(t.prisma.prospectKarne.create).toHaveBeenCalledOnce();
+    expect((t.prisma.prospectKarne.create.mock.calls[0] as any)[0].data).toMatchObject({ ucretsizTestId: 'c1', maliyetUsd: 0, cagriSayisi: 0 });
+    const c = (t.notifications.create.mock.calls[0] as any)[0];
+    expect(c.body).toMatch(/\nKarne: https:\/\/ranksup\.ai\/karne\/yeniAnahtar$/);
+    expect(c.emailHtml).toContain('Karneyi aç');
+    expect(c.emailHtml).toContain('/karne/yeniAnahtar');
+    expect(c.emailHtml).toContain('Panelde aç');
+  });
+
+  it('kayitli sonucu goren denemede var olan karne linki kullanilir (ikinci karne yok)', async () => {
+    const t = kur(true);
+    await t.svc.record({ domain: 'ornek.com', outcome: 'cached', ipHash: 'h1', checkId: 'c1' });
+    expect(t.prisma.prospectKarne.create).not.toHaveBeenCalled();
+    expect((t.notifications.create.mock.calls[0] as any)[0].body).toContain('/karne/eskiAnahtar');
+  });
+
+  it('olculmeyen deneme ve karne hatasi bildirimi bozmaz', async () => {
+    const t = kur();
+    await t.svc.record({ domain: 'ornek.com', outcome: 'rate_limited', ipHash: 'h1' });
+    expect(t.prisma.prospectKarne.findUnique).not.toHaveBeenCalled();
+    t.prisma.prospectKarne.findUnique.mockRejectedValueOnce(new Error('tablo yok'));
+    await t.svc.record({ domain: 'baska.com', outcome: 'measured', ipHash: 'h2', checkId: 'c1' });
+    const c = (t.notifications.create.mock.calls.at(-1) as any)[0];
+    expect(c.body).not.toContain('Karne:');
+    expect(c.emailHtml).not.toContain('Karneyi aç');
+  });
+});

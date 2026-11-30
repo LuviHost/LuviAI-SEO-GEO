@@ -9,7 +9,10 @@
  * Fark (karnede yazar): ucretsiz test hesapli modellerle ve az soruyla olcer; "anildi" ile
  * "atif" karnede ayri sutun degil ayri isarettir — ucretsiz test skoru ikisini birlikte sayar.
  */
-import type { KarneGirdi, KarneSaglayiciSonucu } from './karne-html.js';
+import { randomBytes } from 'node:crypto';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
+import type { PrismaService } from '../prisma/prisma.service.js';
+import { karneHtml, karneOzeti, type KarneGirdi, type KarneOzet, type KarneSaglayiciSonucu } from './karne-html.js';
 import type { SovEntry } from '../audit/share-of-voice.js';
 import { normalizeDomain } from './prospect-utils.js';
 
@@ -106,4 +109,76 @@ export function ucretsizTestKarneGirdisi(k: UcretsizTestKaydi): KarneGirdi | nul
     kaynak: UCRETSIZ_TEST_KAYNAK,
     rakipPayi: rakipPayi(result),
   };
+}
+
+/** Karnenin paylasim adresi (KarneService.paylasimUrl ile ayni) */
+export function karnePaylasimUrl(token: string): string {
+  const base = (process.env.WEB_BASE_URL ?? 'https://ranksup.ai').replace(/\/+$/, '');
+  return `${base}/karne/${token}`;
+}
+
+export interface UcretsizTestKarnesi {
+  id: string;
+  token: string;
+  url: string;
+  ozet: KarneOzet;
+  /** false = bu test icin karne zaten vardi, ayni link dondu */
+  yeni: boolean;
+}
+
+/**
+ * Ucretsiz testin karnesini bul ya da olustur — YENI OLCUM YOK, maliyet yok.
+ *
+ * NEDEN Nest servisi degil, prisma alan fonksiyon: panel (KarneService, prospect modulu) ve her yeni
+ * olcumde otomatik karne (PublicCheckAttemptService, audit modulu) ayni yolu kullanir; prospect
+ * modulu audit'i import ettigi icin ters yonde servis enjeksiyonu modul dongusu olurdu.
+ * Ayni test ikinci kez istenirse ayni link doner (prospect_karneler.ucretsizTestId tekil).
+ */
+export async function ucretsizTestKarnesi(
+  prisma: PrismaService,
+  checkId: string,
+  randevuUrl: string | null = null,
+): Promise<UcretsizTestKarnesi> {
+  const varolan = await prisma.prospectKarne.findUnique({
+    where: { ucretsizTestId: checkId },
+    select: { id: true, token: true, ozet: true },
+  });
+  if (varolan) return { id: varolan.id, token: varolan.token, url: karnePaylasimUrl(varolan.token), ozet: varolan.ozet as unknown as KarneOzet, yeni: false };
+
+  const k = await prisma.publicCitationCheck.findUnique({
+    where: { id: checkId },
+    select: { id: true, domain: true, brand: true, niche: true, customNiche: true, result: true, createdAt: true },
+  });
+  if (!k) throw new NotFoundException('Ölçüm bulunamadı');
+  const girdi = ucretsizTestKarneGirdisi(k);
+  if (!girdi) throw new BadRequestException('Bu testte ölçülmüş soru yok; karne çıkarılamaz');
+
+  const ozet = karneOzeti(girdi);
+  const html = karneHtml(ozet, { randevuUrl });
+  const token = randomBytes(24).toString('base64url');
+  try {
+    const kayit = await prisma.prospectKarne.create({
+      data: {
+        token,
+        brand: girdi.brand.slice(0, 160),
+        host: girdi.host,
+        sektor: girdi.sektor,
+        ozet: ozet as unknown as object,
+        html,
+        ucretsizTestId: k.id,
+        // Cagrilar testte yapildi; bu karne yeni cagri ve maliyet getirmez
+        cagriSayisi: 0,
+        maliyetUsd: 0,
+      },
+      select: { id: true, token: true },
+    });
+    return { id: kayit.id, token: kayit.token, url: karnePaylasimUrl(kayit.token), ozet, yeni: true };
+  } catch (err: any) {
+    // Ayni anda iki istek (otomatik + panel): tekil anahtar ikinciyi reddeder → olani dondur
+    if (err?.code === 'P2002') {
+      const o = await prisma.prospectKarne.findUnique({ where: { ucretsizTestId: checkId }, select: { id: true, token: true, ozet: true } });
+      if (o) return { id: o.id, token: o.token, url: karnePaylasimUrl(o.token), ozet: o.ozet as unknown as KarneOzet, yeni: false };
+    }
+    throw err;
+  }
 }
