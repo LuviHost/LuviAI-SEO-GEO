@@ -129,6 +129,65 @@ function RaporPenceresi({ id, onClose }: { id: string | null; onClose: () => voi
   );
 }
 
+/**
+ * Ucretsiz testten karne (sahip 30.11.2026: "soruları hangi AI'da anılmış anılmamış gösterelim, karne
+ * gibi; ek maliyete gerek yok, ilk görüşme için"). Kayitli cevaplardan cizilir, yeni olcum yapmaz.
+ * Link /karne/<anahtar>; karsi taraf actikca /admin/karneler'de sayac artar.
+ */
+function KarneDugmesi({ checkId }: { checkId: string }) {
+  const [bekliyor, setBekliyor] = useState(false);
+  const [url, setUrl] = useState<string | null>(null);
+  const [hata, setHata] = useState<string | null>(null);
+  const [kopyalandi, setKopyalandi] = useState(false);
+  const olustur = async () => {
+    setBekliyor(true);
+    setHata(null);
+    try {
+      const k = await api.karneUcretsizTestten(checkId);
+      setUrl(k.url);
+    } catch (e: any) {
+      setHata(e?.message || 'Karne oluşturulamadı');
+    } finally {
+      setBekliyor(false);
+    }
+  };
+  const kopyala = async () => {
+    if (!url) return;
+    try {
+      await navigator.clipboard.writeText(url);
+      setKopyalandi(true);
+      setTimeout(() => setKopyalandi(false), 2000);
+    } catch {
+      setHata('Kopyalanamadı; linki elle seçin');
+    }
+  };
+  if (url) {
+    return (
+      <div className="mt-1 flex flex-wrap items-center gap-x-2 text-xs">
+        <a href={url} target="_blank" rel="noopener" className="font-medium text-foreground underline underline-offset-2 hover:text-brand">Karneyi aç</a>
+        <button type="button" onClick={kopyala} className="text-muted-foreground underline underline-offset-2 hover:text-foreground">
+          {kopyalandi ? 'Kopyalandı' : 'Linki kopyala'}
+        </button>
+        {hata && <span className="text-danger">{hata}</span>}
+      </div>
+    );
+  }
+  return (
+    <>
+      <button
+        type="button"
+        onClick={olustur}
+        disabled={bekliyor}
+        title="Testin kayıtlı cevaplarından soru × asistan karnesi; yeni ölçüm yapılmaz"
+        className="ml-3 mt-1 text-xs font-medium text-foreground underline underline-offset-2 hover:text-brand disabled:opacity-50"
+      >
+        {bekliyor ? 'Hazırlanıyor…' : 'Karne oluştur'}
+      </button>
+      {hata && <div className="mt-0.5 text-xs text-danger">{hata}</div>}
+    </>
+  );
+}
+
 function RaporDugmesi({ onClick }: { onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} className="mt-1 text-xs font-medium text-foreground underline underline-offset-2 hover:text-brand">
@@ -309,7 +368,10 @@ export default function AdminLeadsPage() {
                         <UyeSatiri member={d.member} />
                         <AyniKaynakSatiri diger={d.ayniKaynak} />
                         {(d.checkId || sonOlcum.get(d.domain)) && (
-                          <RaporDugmesi onClick={() => setRaporId(d.checkId || sonOlcum.get(d.domain)!)} />
+                          <>
+                            <RaporDugmesi onClick={() => setRaporId(d.checkId || sonOlcum.get(d.domain)!)} />
+                            <KarneDugmesi checkId={d.checkId || sonOlcum.get(d.domain)!} />
+                          </>
                         )}
                       </td>
                       <td className="px-4 py-3">
@@ -367,6 +429,7 @@ export default function AdminLeadsPage() {
                         {l.brand && <div className="text-xs text-muted-foreground">{l.brand}</div>}
                         <UyeSatiri member={l.member} />
                         <RaporDugmesi onClick={() => setRaporId(l.id)} />
+                        <KarneDugmesi checkId={l.id} />
                       </td>
                       <td className="px-4 py-3 text-muted-foreground">{l.niche ?? '—'}</td>
                       <td className="px-4 py-3">

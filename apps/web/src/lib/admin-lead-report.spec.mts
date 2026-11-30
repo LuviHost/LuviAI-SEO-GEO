@@ -24,6 +24,16 @@ describe('AI Test Leadleri — Raporu gör', () => {
     expect(sayfa).toContain('setRaporId(d.checkId || sonOlcum.get(d.domain)!)');
   });
 
+  // Sahip 30.11.2026: "ücretsiz testte soruları hangi AI'da anılmış anılmamış gösterelim, karne gibi;
+  // ek maliyete gerek yok, ilk görüşme için" — kayitli cevaplardan karne, yeni olcum yok
+  it('her iki satirda "Karne oluştur": ayni olcum kaydindan, yonetici ucundan', () => {
+    expect(api).toContain('/karneler/ucretsiz-test/${encodeURIComponent(checkId)}');
+    expect(sayfa).toContain('<KarneDugmesi checkId={l.id} />');
+    expect(sayfa).toContain('<KarneDugmesi checkId={d.checkId || sonOlcum.get(d.domain)!} />');
+    expect(sayfa).toContain('api.karneUcretsizTestten(checkId)');
+    expect(sayfa).toContain('yeni ölçüm yapılmaz');
+  });
+
   it('pencere testi yapanin alan adinin sahibi olmayabilecegini soyler (yazarken dikkat)', () => {
     expect(sayfa).toContain('Testi kimin yaptığı bilinmez — alan adının sahibi olmayabilir.');
   });
