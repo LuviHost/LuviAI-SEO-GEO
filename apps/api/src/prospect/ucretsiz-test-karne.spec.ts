@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { ucretsizTestKarneGirdisi } from './ucretsiz-test-karne.js';
 import { karneOzeti, karneHtml } from './karne-html.js';
-import { KarneService } from './karne.service.js';
+import { KarneService, geriCekilmisKarne } from './karne.service.js';
 
 /**
  * Ucretsiz testten karne (sahip 30.11.2026: "soruları hangi AI'da anılmış anılmamış gösterelim,
@@ -125,5 +125,21 @@ describe('KarneService.ucretsizTesttenUret', () => {
   it('kayit yoksa / olculmus soru yoksa hata', async () => {
     await expect(kur().svc.ucretsizTesttenUret('yok')).rejects.toThrow('Ölçüm bulunamadı');
     await expect(kur({ test: { id: 'c2', ...kayit({ queries: [] }) } }).svc.ucretsizTesttenUret('c2')).rejects.toThrow('ölçülmüş soru yok');
+  });
+});
+
+describe('geriCekilmisKarne — sektoru belirsiz ucretsiz test karnesi yayinlanmaz (30.11.2026)', () => {
+  it('yalniz ucretsiz testten ve "Ücretsiz test · diğer" sektorunde', () => {
+    expect(geriCekilmisKarne({ sektor: 'Ücretsiz test · diğer', ucretsizTestId: 'c1' })).toBe(true);
+    expect(geriCekilmisKarne({ sektor: 'Ücretsiz test · beyaz eşya', ucretsizTestId: 'c1' })).toBe(false);
+    expect(geriCekilmisKarne({ sektor: 'diğer', ucretsizTestId: null })).toBe(false);
+  });
+
+  it('herkese acik linkte bulunamadi; sayac artmaz', async () => {
+    const update = vi.fn(async () => ({}));
+    const prisma = { prospectKarne: { findUnique: vi.fn(async () => ({ id: 'k', brand: 'Arcelik', html: 'x', ozet: {}, sektor: 'Ücretsiz test · diğer', ucretsizTestId: 'c' })), update } };
+    const svc = new KarneService(prisma as any, {} as any, { getString: vi.fn(async () => '') } as any);
+    await expect(svc.getirVeSay('tok')).rejects.toThrow('Karne bulunamadı');
+    expect(update).not.toHaveBeenCalled();
   });
 });
