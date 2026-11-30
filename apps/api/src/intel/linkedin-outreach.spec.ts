@@ -307,19 +307,21 @@ describe('sablonlar', () => {
     expect(renderNote({ ...p, ad: 'Busra' }).startsWith('Merhaba Busra Hanım,')).toBe(true);
     expect(renderNote({ ...p, ad: 'Gozde' }).startsWith('Merhaba Gozde Hanım,')).toBe(true);
     expect(renderNote({ ...p, ad: 'Yalcin' }).startsWith('Merhaba Yalcin Bey,')).toBe(true);
-    expect(renderNote({ ...p, ad: 'Mustafa Sukru' }).startsWith('Merhaba Mustafa Sukru Bey,')).toBe(true);
+    expect(renderNote({ ...p, ad: 'Mustafa Sukru' }).startsWith('Merhaba Mustafa Bey,')).toBe(true);
     // Ikinci ad: ilk ad belirler; karsi cinsiyetten ikinci ad varsa tahmin yok
-    expect(renderNote({ ...p, ad: 'Ahmet Şükrü' }).startsWith('Merhaba Ahmet Şükrü Bey,')).toBe(true);
-    expect(renderNote({ ...p, ad: 'Mehmet Ayşe' }).startsWith('Merhaba Mehmet Ayşe,')).toBe(true);
+    expect(renderNote({ ...p, ad: 'Ahmet Şükrü' }).startsWith('Merhaba Ahmet Bey,')).toBe(true);
+    expect(renderNote({ ...p, ad: 'Mehmet Ayşe' }).startsWith('Merhaba Mehmet,')).toBe(true);
     // Buyuk harfle kayitli ad da taninir
     expect(renderNote({ ...p, ad: 'AYŞE' }).startsWith('Merhaba AYŞE Hanım,')).toBe(true);
   });
-  it('hitapAdi: ad alanindaki soyad / kizlik soyadi hitaba girmez; ikinci AD kalir (30.11.2026)', () => {
+  it('hitapAdi: yalniz ilk ad; ad alanindaki soyad / kizlik soyadi hitaba girmez (30.11.2026)', () => {
     expect(renderNote({ ...p, ad: 'Sinem Görgöz' }).startsWith('Merhaba Sinem Hanım,')).toBe(true);
     expect(hitapAdi('Sinem Görgöz')).toBe('Sinem');
-    expect(hitapAdi('Mehmet Ali')).toBe('Mehmet Ali');
+    expect(hitapAdi('Mehmet Ali')).toBe('Mehmet');
+    expect(hitapAdi('Betül Alkan')).toBe('Betül');
+    expect(renderNote({ ...p, ad: 'Beyza Yüce' }).startsWith('Merhaba Beyza Hanım,')).toBe(true);
     expect(hitapAdi('  Ayşe  ')).toBe('Ayşe');
-    expect(hitapAdi('Deniz Can')).toBe('Deniz Can');
+    expect(hitapAdi('Deniz Can')).toBe('Deniz');
   });
 
   it('hitapGerekli: karar yoksa true; elle secim ya da kesin addan tahmin varsa false (30.11.2026)', () => {

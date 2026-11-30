@@ -640,20 +640,13 @@ export function hitapGerekli(p: { ad: string; hitap?: string | null }): boolean 
 }
 
 /**
- * Hitapta kullanilan ad: ilk ad + ardindan gelen ve sozlukte AD olarak gecen kelimeler ("Mustafa Şükrü").
- * NEDEN (30.11.2026): LinkedIn ad alaninda kizlik soyadi / ikinci soyad da duruyor ("Sinem Görgöz") —
- * "Merhaba Sinem Görgöz Hanım" ad-soyad gibi okunuyordu (sahip: "isim soyisim olarak ... gönderme").
+ * Hitapta kullanilan ad: YALNIZ ilk ad ("Betül Alkan" -> "Betül").
+ * NEDEN (30.11.2026): LinkedIn ad alaninda kizlik soyadi / ikinci soyad duruyor; sozluk ayirt edemiyor
+ * ("Alkan", "Yüce" hem ad hem soyad) — "Merhaba Betül Alkan Hanım" ad-soyad gibi okundu
+ * (sahip: "isim soyisim olarak ... gönderme"). "Mehmet Bey" her durumda dogru; "Mehmet Ali Bey" gerekmez.
  */
 export function hitapAdi(adHam: string): string {
-  const parcalar = adHam.trim().split(/\s+/).filter(Boolean);
-  if (parcalar.length <= 1) return parcalar[0] ?? '';
-  const sonuc = [parcalar[0]];
-  for (const w of parcalar.slice(1)) {
-    const k = w.toLocaleLowerCase('tr');
-    if (adCinsiyeti(k) === null && !IKI_CINSIYETLI_SADE.has(sadelestir(k))) break;
-    sonuc.push(w);
-  }
-  return sonuc.join(' ');
+  return adHam.trim().split(/\s+/).filter(Boolean)[0] ?? '';
 }
 
 /**
