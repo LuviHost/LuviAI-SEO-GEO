@@ -683,6 +683,8 @@ export interface LinkedinClaudeAday {
   hitap?: string | null;
   /** Addan cikan tahmin; null = iki cinsiyetli ya da sozlukte yok — panel secim gosterir */
   hitapOtomatik?: 'Bey' | 'Hanım' | null;
+  /** true = Bey / Hanim karari yok; secilmeden gercek istek gitmez (30.11.2026) — eski sunucuda yok */
+  hitapGerekli?: boolean;
 }
 export interface LinkedinClaudeAdaylar { kalanBugun: number; isTavani: number; adaylar: LinkedinClaudeAday[] }
 export type LinkedinClaudeKisiSonucu = 'GONDERILDI' | 'KURU_TAMAM' | 'ZATEN_BAGLI' | 'BEKLIYOR' | 'BULUNAMADI' | 'EPOSTA_ISTIYOR' | 'KABUL_TAMAM' | 'KABUL_ETTI' | 'MESAJ_TAMAM' | 'MESAJ_GUNCELLENDI' | 'ENGEL' | 'HATA';
@@ -2355,7 +2357,7 @@ export const api = {
   linkedinClaudeAdaylar: () => request<LinkedinClaudeAdaylar>('/intel/linkedin/claude/adaylar'),
   /** Elle hitap; null otomatik tahmine doner. Yeni not metnini dondurur */
   linkedinHitap: (id: string, hitap: 'BEY' | 'HANIM' | 'AD' | null) =>
-    request<{ id: string; hitap: string | null; not: string }>(`/intel/linkedin/prospects/${id}/hitap`, { method: 'POST', body: JSON.stringify({ hitap }) }),
+    request<{ id: string; hitap: string | null; not: string; hitapGerekli?: boolean }>(`/intel/linkedin/prospects/${id}/hitap`, { method: 'POST', body: JSON.stringify({ hitap }) }),
   linkedinClaudeDurum: () => request<LinkedinClaudeDurum>('/intel/linkedin/claude/durum'),
   linkedinClaudeIs: (kisiIds: string[], kuru: boolean) =>
     request<{ id: string; kisi: number; kuru: boolean }>('/intel/linkedin/claude/is', { method: 'POST', body: JSON.stringify({ kisiIds, kuru }) }),

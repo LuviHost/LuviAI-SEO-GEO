@@ -616,11 +616,44 @@ function adCinsiyeti(adKucuk: string): 'Bey' | 'Hanım' | null {
  * guvenilir degil; iki cinsiyetli adlar (Deniz, Can, Özgür, Gökçe…) yalniz adla acilir.
  */
 function hitap(p: ProspectLike): string {
-  const ad = p.ad.trim().replace(/\s+/g, ' ');
-  // 30.11.2026: yoneticinin panelde sectigi hitap otomatik tahminden once gelir
-  const elle = elleHitapMi(p.hitap) ? p.hitap : null;
-  const g = elle === 'BEY' ? 'Bey' : elle === 'HANIM' ? 'Hanım' : elle === 'AD' ? null : hitapCinsiyeti(ad);
+  const ad = hitapAdi(p.ad);
+  const k = hitapKarari(p);
+  const g = k === 'BEY' ? 'Bey' : k === 'HANIM' ? 'Hanım' : null;
   return g ? `Merhaba ${ad} ${g}` : `Merhaba ${ad}`;
+}
+
+/**
+ * Hitap karari: once yoneticinin panelde sectigi, yoksa addan otomatik. null = KARAR YOK.
+ * 30.11.2026 (sahip: "bey hanım kararı veremediysen kişiyi bey/hanım seçeneği çıkart panelde",
+ * "isim soyisim olarak karar verdiğin mesajları gönderme"): null olan kisiye gercek gonderim yapilmaz
+ * (linkedin-claude.service isOlustur), panel Bey / Hanim secimi ister.
+ */
+export function hitapKarari(p: { ad: string; hitap?: string | null }): 'BEY' | 'HANIM' | 'AD' | null {
+  if (elleHitapMi(p.hitap)) return p.hitap;
+  const g = hitapCinsiyeti(p.ad);
+  return g === 'Bey' ? 'BEY' : g === 'Hanım' ? 'HANIM' : null;
+}
+
+/** Gercek gonderimden once Bey / Hanim secilmesi gerekiyor mu */
+export function hitapGerekli(p: { ad: string; hitap?: string | null }): boolean {
+  return hitapKarari(p) === null;
+}
+
+/**
+ * Hitapta kullanilan ad: ilk ad + ardindan gelen ve sozlukte AD olarak gecen kelimeler ("Mustafa Şükrü").
+ * NEDEN (30.11.2026): LinkedIn ad alaninda kizlik soyadi / ikinci soyad da duruyor ("Sinem Görgöz") —
+ * "Merhaba Sinem Görgöz Hanım" ad-soyad gibi okunuyordu (sahip: "isim soyisim olarak ... gönderme").
+ */
+export function hitapAdi(adHam: string): string {
+  const parcalar = adHam.trim().split(/\s+/).filter(Boolean);
+  if (parcalar.length <= 1) return parcalar[0] ?? '';
+  const sonuc = [parcalar[0]];
+  for (const w of parcalar.slice(1)) {
+    const k = w.toLocaleLowerCase('tr');
+    if (adCinsiyeti(k) === null && !IKI_CINSIYETLI_SADE.has(sadelestir(k))) break;
+    sonuc.push(w);
+  }
+  return sonuc.join(' ');
 }
 
 /**

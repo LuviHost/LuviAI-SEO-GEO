@@ -16,6 +16,8 @@ import {
   genitive,
   genitiveCertain,
   genitiveOrSafe,
+  hitapAdi,
+  hitapGerekli,
   isMaturedRequest,
   isWorkWindow,
   istanbulDayStart,
@@ -312,6 +314,22 @@ describe('sablonlar', () => {
     // Buyuk harfle kayitli ad da taninir
     expect(renderNote({ ...p, ad: 'AYŞE' }).startsWith('Merhaba AYŞE Hanım,')).toBe(true);
   });
+  it('hitapAdi: ad alanindaki soyad / kizlik soyadi hitaba girmez; ikinci AD kalir (30.11.2026)', () => {
+    expect(renderNote({ ...p, ad: 'Sinem Görgöz' }).startsWith('Merhaba Sinem Hanım,')).toBe(true);
+    expect(hitapAdi('Sinem Görgöz')).toBe('Sinem');
+    expect(hitapAdi('Mehmet Ali')).toBe('Mehmet Ali');
+    expect(hitapAdi('  Ayşe  ')).toBe('Ayşe');
+    expect(hitapAdi('Deniz Can')).toBe('Deniz Can');
+  });
+
+  it('hitapGerekli: karar yoksa true; elle secim ya da kesin addan tahmin varsa false (30.11.2026)', () => {
+    expect(hitapGerekli({ ad: 'Deniz' })).toBe(true);
+    expect(hitapGerekli({ ad: 'Deniz', hitap: 'HANIM' })).toBe(false);
+    expect(hitapGerekli({ ad: 'Deniz', hitap: 'AD' })).toBe(false);
+    expect(hitapGerekli({ ad: 'Ayşe' })).toBe(false);
+    expect(hitapGerekli({ ad: 'Eliza' })).toBe(true);
+  });
+
   it('renderNote: elle hitap (panel) otomatik tahminden once gelir; gecersiz deger yok sayilir (30.11.2026)', () => {
     expect(renderNote({ ...p, ad: 'Deniz', hitap: 'HANIM' }).startsWith('Merhaba Deniz Hanım,')).toBe(true);
     expect(renderNote({ ...p, ad: 'Deniz', hitap: 'BEY' }).startsWith('Merhaba Deniz Bey,')).toBe(true);
