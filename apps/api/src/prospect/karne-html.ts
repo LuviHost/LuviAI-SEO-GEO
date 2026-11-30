@@ -323,44 +323,71 @@ function saglayiciOlculemedi(s: KarneSaglayiciOzeti): boolean {
   return !s.available || (s.hucreler.length > 0 && s.hucreler.every((h) => !h.olculdu));
 }
 
+/**
+ * Koyu tasarim (30.11.2026, sahip: "bizim siyah tasarımı yap"). Renkler vitrin ve e-posta
+ * duzeniyle ayni (email/email-layout.ts MARKA): zemin #090909, kart #111111, cizgi #2B2B2B,
+ * turuncu #FF5800, 8px yaricap, golgesiz. Yazdirmada da koyu kalir (print-color-adjust).
+ * Etiketler buyuk harfe cevrilmez (vitrin kurali).
+ */
 const CSS = `
-  :root { --turuncu:#f97316; --turuncu-koyu:#c2410c; --turuncu-acik:#fff7ed; --turuncu-orta:#fed7aa;
-          --metin:#1c1917; --soluk:#78716c; --cizgi:#e7e5e4; --zemin:#fafaf9; }
+  :root { --zemin:#090909; --kart:#111111; --kart-ust:#161616; --cizgi:#2B2B2B; --cizgi-guclu:#4A4A4A;
+          --ink:#FFFFFF; --metin:#E5E5E5; --soluk:#A7A39F; --silik:#7A7672;
+          --turuncu:#FF5800; --turuncu-acik:#FF8A4C; --turuncu-zemin:rgba(255,88,0,.14); --turuncu-cizgi:rgba(255,88,0,.45);
+          color-scheme:dark; }
   * { box-sizing:border-box; }
-  body { margin:0; padding:32px 40px; background:#fff; color:var(--metin);
-         font:15px/1.5 -apple-system, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif; }
-  .ust { border-left:6px solid var(--turuncu); padding-left:18px; margin-bottom:24px; }
-  .marka { font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--turuncu-koyu); font-weight:700; }
-  h1 { font-size:26px; margin:6px 0 8px; line-height:1.2; }
-  h2 { font-size:18px; margin:32px 0 12px; padding-bottom:6px; border-bottom:2px solid var(--turuncu-orta); }
+  html { background:var(--zemin); -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  body { margin:0; padding:48px 24px 40px; background:var(--zemin); color:var(--metin);
+         font:15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif; }
+  .sayfa { max-width:1040px; margin:0 auto; }
+  a { color:var(--turuncu-acik); text-decoration:underline; text-underline-offset:2px; }
+  .ust { padding-bottom:28px; margin-bottom:8px; border-bottom:1px solid var(--cizgi); }
+  .marka { display:flex; align-items:center; gap:10px; font-size:13px; color:var(--soluk); }
+  .marka b { color:var(--ink); font-size:16px; font-weight:800; letter-spacing:-.02em; }
+  .marka i { width:8px; height:8px; border-radius:50%; background:var(--turuncu); display:inline-block; }
+  h1 { font-size:44px; font-weight:800; letter-spacing:-.035em; line-height:1.05; color:var(--ink); margin:22px 0 6px; }
+  .alt-baslik { font-size:20px; font-weight:600; letter-spacing:-.015em; color:var(--soluk); margin:0 0 16px; }
+  h2 { font-size:22px; font-weight:700; letter-spacing:-.02em; color:var(--ink); margin:40px 0 14px; }
   .meta { color:var(--soluk); font-size:13px; }
-  .gizli { display:inline-block; margin-top:10px; padding:4px 10px; border-radius:999px;
-           background:var(--turuncu-acik); color:var(--turuncu-koyu); border:1px solid var(--turuncu-orta);
-           font-size:12px; font-weight:600; }
-  .kartlar { display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:12px; }
-  .kart { background:var(--zemin); border:1px solid var(--cizgi); border-radius:10px; padding:14px 16px; break-inside:avoid; }
-  .kart .sayi { font-size:28px; font-weight:800; color:var(--turuncu-koyu); line-height:1.1; }
-  .kart .etiket { font-size:13px; color:var(--soluk); margin-top:4px; }
-  table { border-collapse:collapse; width:100%; font-size:13px; }
-  th, td { border:1px solid var(--cizgi); padding:6px 8px; vertical-align:top; }
-  th { background:var(--zemin); text-align:left; font-weight:600; }
-  th.asistan { text-align:center; white-space:nowrap; }
-  td.h { text-align:center; white-space:nowrap; color:var(--soluk); }
-  td.h.anildi { background:var(--turuncu-acik); color:var(--turuncu-koyu); font-weight:700; }
-  td.h.atif { background:var(--turuncu-orta); color:var(--turuncu-koyu); font-weight:700; }
-  td.h.yok { color:#a8a29e; }
-  td.h.hata { color:#a8a29e; font-style:italic; }
-  tr.toplam td { font-weight:700; background:var(--zemin); }
-  tr.marka-satir td { background:var(--turuncu-acik); font-weight:700; }
-  .lejant { font-size:12px; color:var(--soluk); margin-top:8px; }
-  .lejant span { display:inline-block; margin-right:14px; }
-  ul.bosluk li { margin:4px 0; }
-  .not { background:var(--zemin); border:1px solid var(--cizgi); border-radius:10px; padding:14px 16px; font-size:13px; }
-  .not li { margin:4px 0; }
-  .alt { margin-top:36px; padding-top:12px; border-top:1px solid var(--cizgi); color:var(--soluk); font-size:12px; }
+  .gizli { display:inline-block; margin-top:14px; padding:5px 12px; border-radius:999px;
+           border:1px solid var(--cizgi-guclu); color:var(--metin); font-size:12px; font-weight:600; }
+  .kartlar { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; }
+  .kart { background:var(--kart); border:1px solid var(--cizgi); border-radius:8px; padding:16px 18px; break-inside:avoid; }
+  .kart .sayi { font-size:34px; font-weight:800; letter-spacing:-.03em; color:var(--ink); line-height:1.05; font-variant-numeric:tabular-nums; }
+  .kart:last-child .sayi { color:var(--turuncu); }
+  .kart .etiket { font-size:13px; color:var(--soluk); margin-top:6px; line-height:1.4; }
+  table { border-collapse:separate; border-spacing:0; width:100%; font-size:13.5px; background:var(--kart);
+          border:1px solid var(--cizgi); border-radius:8px; overflow:hidden; }
+  th, td { border-bottom:1px solid var(--cizgi); padding:10px 12px; vertical-align:top; text-align:left; }
+  tr:last-child td { border-bottom:0; }
+  th { background:var(--kart-ust); color:var(--soluk); font-weight:600; font-size:12.5px; }
+  th.asistan { text-align:center; white-space:nowrap; color:var(--metin); }
+  td.h { text-align:center; white-space:nowrap; color:var(--silik); font-variant-numeric:tabular-nums; }
+  td.h.anildi { background:var(--turuncu-zemin); color:var(--turuncu-acik); font-weight:700; }
+  td.h.atif { background:var(--turuncu); color:#0A0A0A; font-weight:800; }
+  td.h.yok { color:var(--silik); }
+  td.h.hata { color:var(--silik); font-style:italic; }
+  tr.toplam td { font-weight:700; background:var(--kart-ust); color:var(--ink); }
+  tr.marka-satir td { background:var(--turuncu-zemin); color:var(--ink); font-weight:700; }
+  .lejant { font-size:12.5px; color:var(--soluk); margin-top:10px; }
+  .lejant span { display:inline-block; margin-right:16px; }
+  .lejant .i-anildi { color:var(--turuncu-acik); font-weight:700; }
+  .lejant .i-atif { color:var(--turuncu); font-weight:800; }
+  table.matris { min-width:600px; }
+  ul.bosluk { margin:0; padding:0; list-style:none; }
+  ul.bosluk li { margin:0 0 8px; padding:12px 16px; background:var(--kart); border:1px solid var(--cizgi);
+                 border-left:3px solid var(--turuncu); border-radius:8px; color:var(--ink); }
+  .not { background:var(--kart); border:1px solid var(--cizgi); border-radius:8px; padding:16px 20px; font-size:13.5px; color:var(--metin); }
+  .not ul { margin:0; padding-left:18px; }
+  .not li { margin:6px 0; }
+  .not strong { color:var(--ink); }
+  .sonraki { margin-top:18px; border-color:var(--turuncu-cizgi); }
+  .alt { margin-top:40px; padding-top:14px; border-top:1px solid var(--cizgi); color:var(--silik); font-size:12px; }
   .sarmal { overflow-x:auto; }
-  @page { size:A4; margin:14mm; }
-  @media print { body { padding:0; } h2 { break-after:avoid; } .kart, table, .not { break-inside:avoid; } }
+  em { color:var(--silik); }
+  @page { size:A4; margin:12mm; background:#090909; }
+  @media (max-width:640px) { body { padding:28px 16px; } h1 { font-size:32px; } .alt-baslik { font-size:17px; }
+    .kart { padding:14px; } .kart .sayi { font-size:28px; } }
+  @media print { body { padding:0; } h2 { break-after:avoid; } .kart, table, .not, ul.bosluk li { break-inside:avoid; } }
 `;
 
 export interface KarneHtmlSecenek {
@@ -399,7 +426,7 @@ export function karneHtml(o: KarneOzet, secenek: KarneHtmlSecenek = {}): string 
   const basliklar = kapsam
     .map((s) => {
       const ad = KISA_AD[s.provider] ?? s.label;
-      const durum = saglayiciOlculemedi(s) ? ' <span style="font-weight:400;color:#a8a29e">(ölçülemedi)</span>' : '';
+      const durum = saglayiciOlculemedi(s) ? ' <span style="font-weight:400;color:var(--silik)">(ölçülemedi)</span>' : '';
       return `<th class="asistan" title="${e(s.label)}">${e(ad)}${durum}</th>`;
     })
     .join('');
@@ -417,7 +444,7 @@ export function karneHtml(o: KarneOzet, secenek: KarneHtmlSecenek = {}): string 
           return '<td class="h" title="anılmadı">·</td>';
         })
         .join('');
-      const etiket = markali ? ' <em style="color:#a8a29e">(markalı — skora girmez)</em>' : '';
+      const etiket = markali ? ' <em>(markalı — skora girmez)</em>' : '';
       return `<tr><td>${i + 1}</td><td>${e(soru)}${etiket}</td>${hucreler}</tr>`;
     })
     .join('');
@@ -476,9 +503,11 @@ export function karneHtml(o: KarneOzet, secenek: KarneHtmlSecenek = {}): string 
 <style>${CSS}</style>
 </head>
 <body>
+<main class="sayfa">
 <header class="ust">
-  <div class="marka">RanksUp · ${ucretsizTest ? 'ücretsiz test karnesi' : 'bağımsız sektör araştırması'}</div>
-  <h1>${e(baslik)}</h1>
+  <div class="marka"><i></i><b>RanksUp</b><span>${ucretsizTest ? 'ücretsiz test karnesi' : 'bağımsız sektör araştırması'}</span></div>
+  <h1>${e(o.brand)}</h1>
+  <p class="alt-baslik">AI görünürlük karnesi</p>
   <div class="meta">${e(o.host)} · ${e(sektorAdi)}${o.altsektor ? ' · ' + e(o.altsektor) : ''} · ${e(o.tarihMetni)} · ${t.olculenSaglayici} asistan ölçüldü · ${o.sorular.length} soru</div>
   <div class="gizli">GİZLİ — yalnız ${e(o.brand)} için hazırlandı; üçüncü kişiyle paylaşılmaz</div>
 </header>
@@ -488,13 +517,13 @@ export function karneHtml(o: KarneOzet, secenek: KarneHtmlSecenek = {}): string 
 
 <h2>Asistan × soru</h2>
 <div class="sarmal">
-<table>
+<table class="matris">
   <thead><tr><th>#</th><th>Müşteri sorusu (markasız)</th>${basliklar}</tr></thead>
   <tbody>${satirlar}
   <tr class="toplam"><td></td><td>Toplam (anıldı / atıf)</td>${toplamSatir}</tr></tbody>
 </table>
 </div>
-<p class="lejant"><span>● anıldı</span><span>◎ atıf (kaynak/link verildi)</span><span>#n = cevapta ilk geçtiği satır/madde sırası</span><span>· anılmadı</span><span>! sağlayıcı hatası/reddi (sayıma girmez)</span><span>— ölçülemedi</span></p>
+<p class="lejant"><span><b class="i-anildi">●</b> anıldı</span><span><b class="i-atif">◎</b> atıf (kaynak/link verildi)</span><span>#n = cevapta ilk geçtiği satır/madde sırası</span><span>· anılmadı</span><span>! sağlayıcı hatası/reddi (sayıma girmez)</span><span>— ölçülemedi</span></p>
 
 <h2>Rakip payı (share of voice)</h2>
 ${rakipBlok}
@@ -517,7 +546,7 @@ ${boslukBlok}
   <li>Toplam ${o.cagriSayisi} asistan çağrısı. Ölçüm tarihi: ${e(o.tarihMetni)}.</li>
 </ul></div>
 
-<div class="not" style="margin-top:18px">
+<div class="not sonraki">
   <!-- NEDEN tek satir: rapor bagimsiz olcum belgesi; satis brosurune cevrilmez. Sonraki adim
        bir yerde yazmali ama one cikmamali. Randevu linki yoksa o parca hic basilmaz. -->
   Bu ölçümü sürekli takip etmek isterseniz: <a href="https://ranksup.ai/pricing">ranksup.ai/pricing</a>${
@@ -526,6 +555,7 @@ ${boslukBlok}
 </div>
 
 <div class="alt">RanksUp · ${e(o.tarihMetni)} · Bu belge ${e(o.brand)} için hazırlanmış gizli bir çalışmadır; kurum dışına çıkarılmaz, kamuya yalnız isimsiz toplu istatistik açıklanır.</div>
+</main>
 </body>
 </html>
 `;

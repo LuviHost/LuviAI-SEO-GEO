@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { KarneService } from './karne.service.js';
+import { KarneService, ozetCizilebilir } from './karne.service.js';
+import { karneOzeti } from './karne-html.js';
 import { sorulariGetir } from './karne-sorular.js';
 
 /**
@@ -162,5 +163,36 @@ describe('KarneService — liste ve tekrar olcum', () => {
     await bekle();
     expect(t.runPublicProbes.mock.calls[0][0].queries).toEqual(['Dijital pazarlama ajansı önerir misin?', 'Otomotiv için ajans?']);
     expect((t.create.mock.calls[0] as any)[0].data.sektor).toBe('Dijital pazarlama ajansı');
+  });
+});
+
+describe('KarneService — kayitli ozetten guncel tasarimla cizim (30.11.2026 koyu tasarim)', () => {
+  const ozet = karneOzeti({
+    brand: 'Acme Bank', host: 'acmebank.com.tr', sektor: 'finans', sorular: ['Hangi banka?'],
+    saglayicilar: [{ provider: 'openai', label: 'ChatGPT', available: true, cost: 0, probes: [{ query: 'Hangi banka?', cited: false, brandMentioned: true, excerpt: 'x' }] }] as any,
+    tarih: new Date('2026-09-01T10:00:00Z'),
+  });
+  function kurSay(kayit: unknown) {
+    const update = vi.fn(async () => ({}));
+    const prisma = { prospectKarne: { findUnique: vi.fn(async () => kayit), update } };
+    const svc = new KarneService(prisma as any, {} as any, { getString: vi.fn(async () => '') } as any);
+    return { svc, update };
+  }
+
+  it('eski acik renkli karne linki koyu tasarimla acilir, sayac artar', async () => {
+    const t = kurSay({ id: 'k1', brand: 'Acme Bank', html: '<html>eski #f97316</html>', ozet });
+    const r = await t.svc.getirVeSay('tok');
+    expect(r.html).toContain('--zemin:#090909');
+    expect(r.html).toContain('<h1>Acme Bank</h1>');
+    expect(t.update).toHaveBeenCalledOnce();
+    expect((await t.svc.onizleme('k1')).html).toContain('--zemin:#090909');
+  });
+
+  it('ozet eksik / eski bicimdeyse kayitli HTML aynen doner', async () => {
+    expect(ozetCizilebilir(ozet)).toBe(true);
+    expect(ozetCizilebilir({ brand: 'x' })).toBe(false);
+    expect(ozetCizilebilir(null)).toBe(false);
+    const t = kurSay({ id: 'k1', brand: 'Acme Bank', html: '<html>eski</html>', ozet: { brand: 'Acme Bank' } });
+    expect((await t.svc.getirVeSay('tok')).html).toBe('<html>eski</html>');
   });
 });
