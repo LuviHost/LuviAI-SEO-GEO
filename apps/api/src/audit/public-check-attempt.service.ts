@@ -8,6 +8,7 @@ import {
   type AttemptOutcome, type AttemptSummary,
 } from './public-check-attempt.js';
 import { attemptEmailHtml, type AttemptReport } from './public-check-report-email.js';
+import { ucretsizTestKarnesi } from '../prospect/ucretsiz-test-karne.js';
 
 const GUN_MS = 24 * 60 * 60 * 1000;
 /** Bildirimin panelde actigi sayfa (e-postadaki "Panelde aç" da buraya gider) */
@@ -143,7 +144,22 @@ export class PublicCheckAttemptService {
   }
 
   /** Bildirim e-postasinin govdesi; hata yutulur (undefined → NotificationsService genel kalibi) */
-  private emailHtml(n: { title: string; note: string }, input: AttemptInput): string | undefined {
+  /**
+   * Olculmus testin karnesi (sahip 30.11.2026: "yeni tarama yapan hepsi için otomatik karne oluşsun").
+   * Yeni olcum ve maliyet yok — kayitli cevaplardan cizilir; ayni test ayni linki verir. Hata yutulur:
+   * karne cikmazsa bildirim yine gider.
+   */
+  private async karneUrl(input: AttemptInput): Promise<string | null> {
+    if (!input.checkId || (input.outcome !== 'measured' && input.outcome !== 'cached')) return null;
+    try {
+      return (await ucretsizTestKarnesi(this.prisma, input.checkId)).url;
+    } catch (err: any) {
+      this.log.warn(`Ücretsiz test karnesi oluşturulamadı (${input.domain}): ${err?.message ?? err}`);
+      return null;
+    }
+  }
+
+  private emailHtml(n: { title: string; note: string }, input: AttemptInput, karneUrl: string | null = null): string | undefined {
     try {
       const base = process.env.WEB_BASE_URL ?? 'https://ranksup.ai';
       return attemptEmailHtml({
@@ -155,6 +171,7 @@ export class PublicCheckAttemptService {
         report: input.report ?? null,
         panelUrl: `${base}${PANEL_LINK}`,
         baseUrl: base,
+        karneUrl,
       });
     } catch (err: any) {
       this.log.warn(`Deneme e-postasi govdesi kurulamadi (${input.domain}): ${err?.message ?? err}`);
@@ -169,18 +186,19 @@ export class PublicCheckAttemptService {
       if (!admin) { this.log.warn('Deneme bildirimi icin ADMIN kullanici yok'); return; }
       const n = attemptNotification(input);
       const eposta = this.emailAllowed(input.outcome, input.domain);
+      const karne = await this.karneUrl(input);
       await this.notifications.create({
         userId: admin.id,
         type: 'SYSTEM',
         title: n.title,
-        body: n.body,
+        body: karne ? `${n.body}\nKarne: ${karne}` : n.body,
         link: PANEL_LINK,
         refKind: 'public_check_attempt',
         refId: attemptId,
         channels: eposta ? ['inapp', 'email'] : ['inapp'],
         // E-posta site diliyle ve RAPORLA gider (sahip istegi 15.11.2026); panel bildirimi
         // ayni kisa metin. Govde kurulamazsa bildirim dusmez: genel kaliba doner.
-        emailHtml: eposta ? this.emailHtml(n, input) : undefined,
+        emailHtml: eposta ? this.emailHtml(n, input, karne) : undefined,
       });
       await this.prisma.publicCheckAttempt.update({ where: { id: attemptId }, data: { notifiedAt: new Date() } });
     } catch (err: any) {

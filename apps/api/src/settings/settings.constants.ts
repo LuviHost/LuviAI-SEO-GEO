@@ -96,6 +96,16 @@ export const SETTINGS_CATALOG: SettingMeta[] = [
     envFallback: true,
   },
   {
+    key: 'YONETICI_EPOSTA_KOPYA',
+    type: 'string',
+    category: 'toggle',
+    default: '',
+    // Okuyan: email/email.service.ts (send + sendRaw). Sahip 30.11.2026: "bana giden tüm mailler
+    // ... adresine de gitsin admin olarak". Adres koda yazilmaz; panelden girilir.
+    description: 'Kurucu yöneticiye (ilk yönetici hesabı) giden her e-postanın gizli kopyası (BCC) bu adreslere de gider. Birden çok adresi virgülle ayırın; boşsa kopya gitmez.',
+    envFallback: false,
+  },
+  {
     key: 'INTEL_DIGEST_TO',
     type: 'string',
     category: 'toggle',

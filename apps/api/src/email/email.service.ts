@@ -1,6 +1,7 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { Resend } from 'resend';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { SettingsService } from '../settings/settings.service.js';
 import {
   duzen, dugme, olcuSatiri, bilgiKutusu, kacisla, h, etiket, p, liste, baglanti,
   kahramanOlcu, sutunGrafik, ekranKarti, ekranBolucu, MARKA, FONT, type EpostaMotifi,
@@ -173,6 +174,24 @@ export const EMAIL_STATUS_NO_PROVIDER = 'not_sent_no_provider';
 /** EmailLog.subject sutununun uzunlugu (prisma `String` = VARCHAR(191)) */
 export const EMAIL_LOG_SUBJECT_MAX = 191;
 
+/** Kurucuya giden e-postanin kopyasi icin ayar anahtari (settings.constants.ts) */
+export const YONETICI_EPOSTA_KOPYA = 'YONETICI_EPOSTA_KOPYA';
+/** Kopya alici tavani — yanlislikla uzun liste girilirse toplu gonderime donmesin */
+const KOPYA_TAVANI = 5;
+
+/**
+ * Ayar metninden gizli kopya alicilari: virgul / noktali virgul / bosluk ile ayrilmis, gecerli
+ * gorunen adresler; kurucunun kendi adresi ve tekrarlar cikar.
+ */
+export function kopyaAlicilari(ham: string, kurucu: string): string[] {
+  const k = kurucu.trim().toLowerCase();
+  const adresler = ham
+    .split(/[,;\s]+/)
+    .map((a) => a.trim().toLowerCase())
+    .filter((a) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a) && a !== k);
+  return [...new Set(adresler)].slice(0, KOPYA_TAVANI);
+}
+
 /** Gonderilmemis sayilan kayit durumlari (karsilama kancasi tekrar deneyebilsin) */
 export const EMAIL_NOT_SENT_STATUSES = [EMAIL_STATUS_NO_PROVIDER, 'failed'] as const;
 
@@ -182,7 +201,14 @@ export class EmailService {
   private readonly client: Resend | null;
   private readonly from: string;
 
-  constructor(private readonly prisma: PrismaService) {
+  /** Kurucu (ilk ADMIN) adresi — her e-postada sorgu atmamak icin 10 dk bellekte */
+  private kurucu: { email: string | null; bitis: number } | null = null;
+
+  constructor(
+    private readonly prisma: PrismaService,
+    // Optional: testler servisi yalniz prisma ile kurar; uretimde SettingsModule global
+    @Optional() private readonly settings?: SettingsService,
+  ) {
     const key = process.env.RESEND_API_KEY;
     this.client = key ? new Resend(key) : null;
     this.from = process.env.EMAIL_FROM ?? 'RanksUp <noreply@ranksup.ai>';
@@ -209,6 +235,29 @@ export class EmailService {
       );
     } else if (alan) {
       this.log.log(`E-posta gonderen: ${this.from}`);
+    }
+  }
+
+  /**
+   * Gizli kopya alicilari (sahip 30.11.2026: "bana giden tüm mailler ... adresine de gitsin admin
+   * olarak"). Yalniz alici KURUCU (ilk ADMIN hesap) ise ve YONETICI_EPOSTA_KOPYA doluysa. Musteriye
+   * giden e-postaya asla kopya eklenmez. Hata yutulur: kopya hesaplanamazsa e-posta yine gider.
+   */
+  async gizliKopya(to: string): Promise<string[]> {
+    if (!this.settings) return [];
+    try {
+      const ham = (await this.settings.getString(YONETICI_EPOSTA_KOPYA)).trim();
+      if (!ham) return [];
+      if (!this.kurucu || this.kurucu.bitis < Date.now()) {
+        const u = await this.prisma.user.findFirst({ where: { role: 'ADMIN' }, orderBy: { createdAt: 'asc' }, select: { email: true } });
+        this.kurucu = { email: u?.email?.trim().toLowerCase() ?? null, bitis: Date.now() + 10 * 60_000 };
+      }
+      const kurucu = this.kurucu.email;
+      if (!kurucu || kurucu !== to.trim().toLowerCase()) return [];
+      return kopyaAlicilari(ham, kurucu);
+    } catch (err: any) {
+      this.log.warn(`Gizli kopya alicilari okunamadi: ${err?.message ?? err}`);
+      return [];
     }
   }
 
@@ -242,11 +291,13 @@ export class EmailService {
     }
 
     try {
+      const bcc = await this.gizliKopya(opts.to);
       const result = await this.client.emails.send({
         from: this.from,
         to: opts.to,
         subject,
         html,
+        ...(bcc.length ? { bcc } : {}),
       });
       // Resend SDK API hatasinda FIRLATMAZ, { data: null, error } doner — eskiden
       // bu da 'sent' kaydediliyordu
@@ -300,11 +351,13 @@ export class EmailService {
       return { ok: false, skipped: 'no_provider' };
     }
     try {
+      const bcc = await this.gizliKopya(opts.to);
       const result = await this.client.emails.send({
         from: this.from,
         to: opts.to,
         subject: opts.subject,
         html: opts.html,
+        ...(bcc.length ? { bcc } : {}),
       });
       if ((result as any)?.error) {
         this.log.error(`Raw email fail: ${(result as any).error?.message ?? 'bilinmeyen hata'}`);

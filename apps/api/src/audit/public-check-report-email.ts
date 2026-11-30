@@ -1,4 +1,4 @@
-import { FONT, MARKA, MONO, dugme, duzen, ekranBolucu, ekranKarti, h, kacisla, p, ray } from '../email/email-layout.js';
+import { FONT, MARKA, MONO, dugme, duzen, ekranBolucu, ekranKarti, h, ikincilDugme, kacisla, p, ray } from '../email/email-layout.js';
 import { ENGINE_LABELS } from '../billing/plans.js';
 import { ATTEMPT_LABEL_TR, type AttemptOutcome, type AttemptSummary } from './public-check-attempt.js';
 
@@ -303,6 +303,8 @@ export interface AttemptEmailInput {
   /** "Panelde aç" hedefi (tam adres) */
   panelUrl: string;
   baseUrl?: string;
+  /** Testin karnesi (/karne/<anahtar>) — varsa birincil dugme "Karneyi aç" olur (30.11.2026) */
+  karneUrl?: string | null;
 }
 
 /**
@@ -321,7 +323,13 @@ export function attemptEmailHtml(a: AttemptEmailInput): string {
   // Raporsuz e-postada (olcum yapilmayan / okunamayan kayit) kim oldugu basligin altinda yazar
   if (!report && kim) govde.push(p(kacisla(kim)));
   govde.push(p(`${kacisla(a.note)}${tarih ? ` Ölçüm tarihi: ${tarih}.` : ''}`));
-  govde.push(dugme('Panelde aç', kacisla(a.panelUrl)));
+  // Karne varsa birincil eylem odur (toplantida uzerinden konusulan belge); panel ikincil
+  if (a.karneUrl) {
+    govde.push(dugme('Karneyi aç', kacisla(a.karneUrl)));
+    govde.push(`<p style="margin:12px auto 0;text-align:center;">${ikincilDugme('Panelde aç', kacisla(a.panelUrl))}</p>`);
+  } else {
+    govde.push(dugme('Panelde aç', kacisla(a.panelUrl)));
+  }
   const siteUrl = `https://${encodeURI(a.domain)}`;
   govde.push(`<p style="margin:14px auto 0;${sans}font-size:14px;line-height:1.6;color:${M.soluk};text-align:center;">Siteyi aç: <a href="${kacisla(siteUrl)}" target="_blank" style="color:${M.ink};text-decoration:underline;">${kacisla(a.domain)}</a></p>`);
 

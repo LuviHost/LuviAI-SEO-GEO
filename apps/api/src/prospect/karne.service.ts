@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AiCitationService } from '../audit/ai-citation.service.js';
@@ -8,7 +8,7 @@ import { sorulariGetir, altsektorAnahtari, sektorDogrula, ozelSorulariOku } from
 import { normalizeDomain } from './prospect-utils.js';
 import { COST_PER_PROBE_USD, isUnconfiguredProvider } from '../audit/citation-providers.js';
 import type { Provider } from '../audit/ai-citation.service.js';
-import { ucretsizTestKarneGirdisi } from './ucretsiz-test-karne.js';
+import { ucretsizTestKarnesi } from './ucretsiz-test-karne.js';
 
 /** Randevu linki ayar anahtari — karne kapanisinda ve mesaj sablonlarinda kullanilir */
 export const RANDEVU_AYAR_ANAHTARI = 'SATIS_RANDEVU_URL';
@@ -249,40 +249,9 @@ export class KarneService {
    * kez istenirse ayni link doner. Karne /admin/karneler listesine ve gorulme sayacina girer.
    */
   async ucretsizTesttenUret(checkId: string): Promise<KarneKayit & { yeni: boolean }> {
-    const varolan = await this.prisma.prospectKarne.findUnique({
-      where: { ucretsizTestId: checkId },
-      select: { id: true, token: true, ozet: true },
-    });
-    if (varolan) return { id: varolan.id, token: varolan.token, url: this.paylasimUrl(varolan.token), ozet: varolan.ozet as unknown as KarneOzet, yeni: false };
-
-    const k = await this.prisma.publicCitationCheck.findUnique({
-      where: { id: checkId },
-      select: { id: true, domain: true, brand: true, niche: true, customNiche: true, result: true, createdAt: true },
-    });
-    if (!k) throw new NotFoundException('Ölçüm bulunamadı');
-    const girdi = ucretsizTestKarneGirdisi(k);
-    if (!girdi) throw new BadRequestException('Bu testte ölçülmüş soru yok; karne çıkarılamaz');
-
-    const ozet = karneOzeti(girdi);
-    const html = karneHtml(ozet, { randevuUrl: await this.randevuUrl() });
-    const token = randomBytes(24).toString('base64url');
-    const kayit = await this.prisma.prospectKarne.create({
-      data: {
-        token,
-        brand: girdi.brand.slice(0, 160),
-        host: girdi.host,
-        sektor: girdi.sektor,
-        ozet: ozet as unknown as object,
-        html,
-        ucretsizTestId: k.id,
-        // Cagrilar testte yapildi; bu karne yeni cagri ve maliyet getirmez
-        cagriSayisi: 0,
-        maliyetUsd: 0,
-      },
-      select: { id: true, token: true },
-    });
-    this.log.log(`Ücretsiz testten karne: ${girdi.brand} (${girdi.host}) · ${ozet.sorular.length} soru · yeni ölçüm yok`);
-    return { id: kayit.id, token: kayit.token, url: this.paylasimUrl(kayit.token), ozet, yeni: true };
+    const k = await ucretsizTestKarnesi(this.prisma, checkId, await this.randevuUrl());
+    if (k.yeni) this.log.log(`Ücretsiz testten karne: ${k.ozet.brand} (${k.ozet.host}) · ${k.ozet.sorular.length} soru · yeni ölçüm yok`);
+    return k;
   }
 
   paylasimUrl(token: string): string {
