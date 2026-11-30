@@ -647,6 +647,10 @@ export interface LinkedinProspect {
   screenshotPath?: string | null;
   /** Iletisimi kuran yonetici (users.id); ad overview.gonderenler'de */
   gonderenId?: string | null;
+  /** Elle hitap 'BEY' | 'HANIM' | 'AD'; null = addan otomatik (30.11.2026) */
+  hitap?: string | null;
+  /** Addan cikan tahmin; null = karar yok, tabloda secim istenir */
+  hitapOtomatik?: 'Bey' | 'Hanım' | null;
   createdAt?: string;
   updatedAt?: string;
 }

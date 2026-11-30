@@ -120,7 +120,8 @@ export class LinkedinClaudeService {
     if (hitap !== null && !elleHitapMi(hitap)) throw new BadRequestException("hitap 'BEY', 'HANIM', 'AD' ya da null olmalı");
     const p = await this.prisma.linkedinProspect.findUnique({ where: { id } });
     if (!p) throw new NotFoundException('Kişi bulunamadı');
-    if (p.status !== 'QUEUED') throw new BadRequestException('Yalnız gönderilmeyi bekleyen kişinin hitabı değiştirilebilir');
+    // 30.11.2026 (sahip "nerede hanım bey seçeneği"): tablodaki her kisi icin — baglanti kurulmus kisiye
+    // yazilacak mesajda da hitap gerekir; yalniz kuyruktakiyle sinirli degil
     const guncel = await this.prisma.linkedinProspect.update({ where: { id }, data: { hitap: hitap as string | null } });
     return { id, hitap: guncel.hitap ?? null, not: renderNote(guncel), hitapGerekli: hitapGerekli(guncel) };
   }
