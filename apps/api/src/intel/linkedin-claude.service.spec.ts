@@ -166,4 +166,17 @@ describe('LinkedinClaudeService — iki yonetici', () => {
     prisma.linkedinClaudeIs.findMany.mockResolvedValueOnce([{ sahipId: 'u-talat', tur: 'ISTEK', kisiler: [] }]);
     await expect(svc.isOlustur(['p2'], true, { id: 'u-talat', email: 'talat@x.com' })).rejects.toThrow('işin var');
   });
+
+  it('Bey / Hanim karari olmayan kisiye gercek istek acilmaz; kuru deneme ve secilmis hitap gecer (30.11.2026)', async () => {
+    const { svc, prisma } = kur();
+    const kisi = (id: string, ad: string, hitap: string | null = null) => ({ id, status: 'QUEUED', kanal: 'LINKEDIN', elle: false, ad, soyad: 'Kaya', firma: `F-${id}`, unvan: null, kampanya: 'MUSTERI', hitap });
+    const kayitlar = [kisi('p1', 'Ayşe'), kisi('p2', 'Deniz'), kisi('p3', 'Tuna', 'BEY')];
+    prisma.linkedinProspect.findMany.mockImplementation(async (q: any) => (q?.where?.id?.in ? kayitlar.filter((k) => q.where.id.in.includes(k.id)) : []));
+    const u = { id: 'u-emir', email: 'emir@x.com' };
+    await expect(svc.isOlustur(['p1', 'p2'], false, u)).rejects.toThrow('Önce Bey / Hanım seçin: Deniz Kaya');
+    expect(prisma.linkedinClaudeIs.create).not.toHaveBeenCalled();
+    await expect(svc.isOlustur(['p1', 'p3'], false, u)).resolves.toMatchObject({ kisi: 2, kuru: false });
+    expect(prisma.linkedinClaudeIs.create.mock.calls[0][0].data.kisiler[1].not).toMatch(/^Merhaba Tuna Bey,/);
+    await expect(svc.isOlustur(['p2'], true, u)).resolves.toMatchObject({ kuru: true });
+  });
 });

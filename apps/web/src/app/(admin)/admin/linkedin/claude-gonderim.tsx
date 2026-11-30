@@ -59,7 +59,9 @@ export function ClaudeGonderimCard({ onDone }: { onDone: () => Promise<void> }) 
     setHitapBekliyor(id);
     try {
       const r = await api.linkedinHitap(id, hitap);
-      setAday((onceki) => onceki && { ...onceki, adaylar: onceki.adaylar.map((x) => (x.id === id ? { ...x, hitap: r.hitap, not: r.not } : x)) });
+      setAday((onceki) => onceki && { ...onceki, adaylar: onceki.adaylar.map((x) => (x.id === id ? { ...x, hitap: r.hitap, not: r.not, hitapGerekli: r.hitapGerekli ?? (r.hitap === null && x.hitapOtomatik === null) } : x)) });
+      // Secim kalkip karar yoksa listeden de dussun (gercek gonderime girmesin)
+      if (r.hitapGerekli) setSecili((s) => { const n = new Set(s); n.delete(id); return n; });
     } catch (err: any) {
       toast.error(err?.message ?? 'Hitap kaydedilemedi');
     } finally {
@@ -83,8 +85,8 @@ export function ClaudeGonderimCard({ onDone }: { onDone: () => Promise<void> }) 
     try {
       const a = await api.linkedinClaudeAdaylar();
       setAday(a);
-      // Varsayilan secim: ilk 5 (kota ve is tavani icinde)
-      setSecili(new Set(a.adaylar.slice(0, Math.min(5, a.isTavani, Math.max(a.kalanBugun, 1))).map((x) => x.id)));
+      // Varsayilan secim: ilk 5 (kota ve is tavani icinde); Bey / Hanim karari olmayan secilmez (30.11.2026)
+      setSecili(new Set(a.adaylar.filter((x) => !x.hitapGerekli).slice(0, Math.min(5, a.isTavani, Math.max(a.kalanBugun, 1))).map((x) => x.id)));
     } catch (err: any) {
       toast.error(`Aday listesi alınamadı: ${err.message}`);
     }
@@ -138,8 +140,15 @@ export function ClaudeGonderimCard({ onDone }: { onDone: () => Promise<void> }) 
     });
   };
 
+  // Gercek gonderimde Bey / Hanim karari olmayan secili kisi (sunucu da reddeder)
+  const hitapsizSecili = kuru ? [] : seciliListe.filter((a) => a.hitapGerekli);
+
   const gonder = async () => {
     if (seciliListe.length === 0) return;
+    if (hitapsizSecili.length) {
+      toast.error(`Önce Bey / Hanım seçin: ${hitapsizSecili.map((a) => a.ad).join(', ')}`);
+      return;
+    }
     const metin = kuru
       ? `${seciliListe.length} kişi için KURU deneme: Claude profilleri açıp notu yazacak, "Gönder"e BASMAYACAK. Başlatılsın mı?`
       : `${seciliListe.length} kişiye, listede gördüğün notlarla GERÇEK bağlantı isteği gidecek (kişiler arası 2–6 dk). Eski bot kapatılacak. Onaylıyor musun?`;
@@ -350,7 +359,7 @@ export function ClaudeGonderimCard({ onDone }: { onDone: () => Promise<void> }) 
                                 {h === 'BEY' ? 'Bey' : 'Hanım'}
                               </button>
                             ))}
-                            {!a.hitap && <span className="text-muted-foreground">seçilmezse yalnız ad</span>}
+                            {a.hitapGerekli && <span className="text-amber-600 dark:text-amber-400">seçilmeden gönderilmez</span>}
                           </span>
                         )}
                       </div>
@@ -369,10 +378,13 @@ export function ClaudeGonderimCard({ onDone }: { onDone: () => Promise<void> }) 
             )}
 
             <div className="flex flex-wrap items-center gap-3">
-              <Button onClick={gonder} disabled={!!mesgul || seciliListe.length === 0 || (!kuru && (aday?.kalanBugun ?? 0) === 0)}>
+              <Button onClick={gonder} disabled={!!mesgul || seciliListe.length === 0 || hitapsizSecili.length > 0 || (!kuru && (aday?.kalanBugun ?? 0) === 0)}>
                 {mesgul === 'gonder' ? <RefreshCw className="h-4 w-4 mr-1.5 animate-spin" /> : <Send className="h-4 w-4 mr-1.5" />}
                 Claude ile gönder ({seciliListe.length} kişi{kuru ? ', kuru' : ''})
               </Button>
+              {hitapsizSecili.length > 0 && (
+                <span className="text-xs text-amber-600 dark:text-amber-400">Bey / Hanım seçilmeyen: {hitapsizSecili.map((a) => a.ad).join(', ')}</span>
+              )}
               {!ajan?.canli && (
                 <span className="text-xs text-muted-foreground">Mac servisi kapalıyken açılan iş, Mac bağlanınca başlar.</span>
               )}
