@@ -4,6 +4,7 @@ import {
   isGenericBrandWord, isDomainDerivedBrand, brandMatcher, brandHintFor,
 } from './brand-in-query.js';
 import { splitQueriesByBrand } from '../analytics/organic-brand-split.js';
+import { foldForMatch } from '../common/text-normalize.js';
 
 /**
  * Marka tespiti testleri.
@@ -229,5 +230,23 @@ describe('jenerik koruma yalniz TEK jenerik kelimelik koke uygulanir', () => {
     expect(split.branded).toMatchObject({ clicks: 80, queries: 2 });
     expect(split.unbranded).toMatchObject({ clicks: 20, queries: 1 });
     expect(split.unbrandedClickSharePct).toBe(20);
+  });
+});
+
+describe('Turkce harf farki marka eslesmesini bozmaz (30.11.2026, Arçelik)', () => {
+  it('alan adindan turetilen ASCII marka, cevaptaki Turkce yazimla eslesir (ve tersi)', () => {
+    expect(containsBrand('En güvenilir marka Arçelik ve Bosch.', 'Arcelik', 'arcelik.com.tr')).toBe(true);
+    expect(containsBrand('Fotoçarşı ikinci el kamera satıyor.', 'Fotocarsi', 'fotocarsi.com.tr')).toBe(true);
+    expect(containsBrand('Arcelik servisi hızlı.', 'Arçelik', 'arcelik.com.tr')).toBe(true);
+    expect(brandMatchIndex('Önerim: Arçelik', 'Arcelik')).toBe(7);
+  });
+  it('kelime siniri korunur; baska kelime eslesmez', () => {
+    expect(containsBrand('Arçelikçi bayiler', 'Arcelik', 'arcelik.com.tr')).toBe(false);
+    expect(containsBrand('Bosch ve Siemens', 'Arcelik', 'arcelik.com.tr')).toBe(false);
+  });
+  it('marka matcher indeksi Turkce metinde de dogru (uzunluk korunur)', () => {
+    const m = brandMatcher('Fotocarsi', 'fotocarsi.com.tr');
+    const hit = m.matchInFolded(foldForMatch('Malatya\'da Fotoçarşı en iyisi'));
+    expect(hit?.start).toBe(11);
   });
 });

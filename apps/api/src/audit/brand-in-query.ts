@@ -26,7 +26,7 @@
  *   - Minimum 4 karakter: daha kisa markalar metinde rastgele eslesip her
  *     satiri markali gosteriyordu.
  */
-import { foldForMatch, escapeRegex } from '../common/text-normalize.js';
+import { foldForMatch, escapeRegex, trAscii } from '../common/text-normalize.js';
 import { hostMentionIndex, registrableDomain } from './host-match.js';
 
 /**
@@ -284,7 +284,10 @@ function startsUpper(s: string): boolean {
  * Katlanmis metinde `foldedName` in kelime sinirli TUM eslesmeleri; `accept(start)` false
  * donen eslesme atlanir. Doner: adin GERCEK baslangic indeksi (sol sinir karakteri haric).
  */
-function firstWordMatch(folded: string, foldedName: string, accept?: (start: number) => boolean): number | null {
+function firstWordMatch(foldedIn: string, foldedNameIn: string, accept?: (start: number) => boolean): number | null {
+  // Turkce harf farki eslesmeyi bozmasin (trAscii: uzunluk korunur, indeksler gecerli)
+  const folded = trAscii(foldedIn);
+  const foldedName = trAscii(foldedNameIn);
   if (foldedName.length < MIN_BRAND_LEN) return null;
   const re = new RegExp(`(?:^|[^${WORD_CHARS}])(${escapeRegex(foldedName)})(?=$|[^${WORD_CHARS}])`, 'g');
   for (const m of (folded || '').matchAll(re)) {
@@ -364,8 +367,8 @@ export function brandMatcher(brandRef: BrandRef, host?: string | null): BrandMat
     let best: BrandHit | null = null;
     const pIdx = primaryIndex(folded);
     if (pIdx !== null) {
-      const needle = mode === 'domain' ? h : brandFolded;
-      const s = (folded || '').indexOf(needle, pIdx);
+      const needle = mode === 'domain' ? h : trAscii(brandFolded);
+      const s = trAscii(folded || '').indexOf(needle, pIdx);
       best = { index: pIdx, start: s === -1 ? pIdx : s, name: mode === 'domain' ? h : brand, length: primaryLength };
     }
     const caseOk = !!original && original.length === (folded || '').length;
@@ -425,8 +428,10 @@ export function brandMatchIndex(text: string, brand: string): number | null {
  * marka aramasi icin ikinci bir tam-metin katlamasi modulun en sicak yolunda
  * saf israfti. Kural degismedi — brandMatchIndex bunun ince sarmalayicisi.
  */
-export function brandMatchIndexFolded(foldedText: string, foldedBrand: string): number | null {
-  const brandFolded = (foldedBrand || '').trim();
+export function brandMatchIndexFolded(foldedTextIn: string, foldedBrand: string): number | null {
+  // "Arcelik" ↔ "Arçelik" (30.11.2026): iki taraf da trAscii'den gecer; uzunluk korunur
+  const foldedText = trAscii(foldedTextIn || '');
+  const brandFolded = trAscii((foldedBrand || '').trim());
   if (brandFolded.length < MIN_BRAND_LEN) return null;
   const re = new RegExp(
     `(?:^|[^${WORD_CHARS}])${escapeRegex(brandFolded)}(?:$|[^${WORD_CHARS}])`,
