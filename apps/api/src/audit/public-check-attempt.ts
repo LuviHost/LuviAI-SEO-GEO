@@ -26,7 +26,7 @@
  * Tavanlar yalniz olcum yapilmayan ("ucuz") denemeler icindir.
  */
 
-export const ATTEMPT_OUTCOMES = ['measured', 'cached', 'rate_limited', 'budget', 'failed'] as const;
+export const ATTEMPT_OUTCOMES = ['measured', 'cached', 'rate_limited', 'budget', 'failed', 'requested'] as const;
 export type AttemptOutcome = (typeof ATTEMPT_OUTCOMES)[number];
 
 /** Yonetim panelinde ve bildirimde gorunen ad */
@@ -36,6 +36,8 @@ export const ATTEMPT_LABEL_TR: Record<AttemptOutcome, string> = {
   rate_limited: 'Haftalık sınıra takıldı',
   budget: 'Günlük tavana takıldı',
   failed: 'Tamamlanamadı',
+  // 01.12.2026: /ucretsiz-analiz — ölçüm YAPILMAZ; site + e-posta bırakıldı, analizi ekip gönderir
+  requested: 'Analiz talebi',
 };
 
 /** Olcum yapilmayan deneme: ayni IP'den 24 saatte en fazla bu kadari YAZILIR */
@@ -161,6 +163,8 @@ export function attemptNotification(a: { domain: string; outcome: AttemptOutcome
     note = 'Aynı IP adresinden bu hafta başka bir alan adı test edilmişti; bu deneme haftalık sınıra takıldı ve ölçülmedi.';
   } else if (a.outcome === 'budget') {
     note = 'Günlük ücretsiz test tavanı dolduğu için bu deneme ölçülmedi.';
+  } else if (a.outcome === 'requested') {
+    note = 'Analiz talebi: ölçüm yapılmadı; ziyaretçi sonucun e-postayla gönderilmesini istedi.';
   } else {
     note = `Test tamamlanamadı${a.detail ? `: ${a.detail}` : '.'}`;
   }

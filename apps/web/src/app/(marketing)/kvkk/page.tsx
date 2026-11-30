@@ -23,9 +23,10 @@ export default function KvkkPage() {
             Islenen Kisisel Veriler bolumune eklendi; gizlilik sayfasiyla ayni gun.
             11 Kasim 2026: Aktarilan Taraflar'a AI olcumu icin Meta (Muse) eklendi; gizlilik sayfasiyla ayni gun. */}
         <p className="text-sm text-muted-foreground mb-1">Yürürlük: 27 Nisan 2026</p>
-        <p className="text-sm text-muted-foreground mb-1">Son güncelleme: 30 Kasım 2026</p>
+        <p className="text-sm text-muted-foreground mb-1">Son güncelleme: 1 Aralık 2026</p>
         <p className="text-sm text-muted-foreground mb-8">
-          Değişiklik (30 Kasım 2026): ücretsiz testte IP özetinin amaçlarına, bu tarihten sonraki testler için aynı
+          Değişiklik (1 Aralık 2026): ücretsiz AI görünürlük testi bölümüne, ölçüm yapılmadan alan adı ve e-posta
+          bırakılan ücretsiz analiz talebi eklendi. Önceki değişiklik (30 Kasım 2026): ücretsiz testte IP özetinin amaçlarına, bu tarihten sonraki testler için aynı
           kaynaktan yapılan testleri birlikte görüp uygun dönüş yapmak eklendi. Önceki değişiklik: Aktarılan Taraflar bölümüne yalnız çerez onayınızla yüklenen Google ve Microsoft araçları ile sizi
           davet eden iş ortağının ortaklık panelinde gördüğü bilgiler eklendi. İşlenen Kişisel Veriler bölümüne RanksUp
           Video için sitenizden okunan marka bilgileri ve üretilen video dosyaları eklendi (21 Ekim 2026). Aktarılan
@@ -173,12 +174,15 @@ export default function KvkkPage() {
               <li>
                 <strong className="text-foreground">İşlenen veriler:</strong> test ettiğiniz alan adı, sitenizden tespit
                 edilen marka adı ve sektör, ölçüm sonuçları ve IP adresinizin geri döndürülemez biçimde özetlenmiş (hash)
-                hâli, sonucu görmek için yazdığınız e-posta adresi ve isteğe bağlı ticari ileti onayınız. Tekrar ölçüm
+                hâli, sonucu görmek için yazdığınız e-posta adresi ve isteğe bağlı ticari ileti onayınız. Ücretsiz analiz talebi
+                formunda (ranksup.ai/ucretsiz-analiz) bıraktığınız alan adı, sitenizin ana sayfasından okunan başlık ve marka
+                adı, e-posta adresiniz, isteğe bağlı ticari ileti onayınız ve sizi yönlendiren sitenin adı (ör. reklamın
+                yayımlandığı site) da bu bölüm kapsamında işlenir. Tekrar ölçüm
                 e-postası isterseniz ayrıca dil tercihiniz, onay zamanınız ve size gönderilen e-postaların kaydı.
               </li>
               <li>
                 <strong className="text-foreground">Amaç:</strong> markanızın yapay zekâ asistanlarındaki görünürlüğünü
-                ölçmek ve sonucu göstermek, kötüye kullanımı önlemek ve test hakkını sınırlamak, 30 Kasım 2026'dan sonraki
+                ölçmek ve sonucu göstermek; analiz talebinde ölçümü ekibimizin yapıp sonucu e-postanıza göndermesi, kötüye kullanımı önlemek ve test hakkını sınırlamak, 30 Kasım 2026'dan sonraki
                 testlerde aynı kaynaktan (aynı IP özetiyle) yapılan testleri birlikte görüp size uygun dönüş yapmak, bu testle ilgili sizinle
                 iletişim kurmak; ticari ileti onayı verdiyseniz yapay zekâ görünürlüğüyle ilgili bilgilendirme ve kampanya
                 e-postaları göndermek; onay verirseniz sitenizi 15, 30, 60 ve 90.

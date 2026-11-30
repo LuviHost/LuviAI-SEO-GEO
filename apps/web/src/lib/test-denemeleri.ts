@@ -7,7 +7,7 @@
  * tamamlanamayan deneme ayrı listede durur.
  */
 
-export type DenemeSonucu = 'measured' | 'cached' | 'rate_limited' | 'budget' | 'failed';
+export type DenemeSonucu = 'measured' | 'cached' | 'rate_limited' | 'budget' | 'failed' | 'requested';
 
 /** Test edilen alan adını sitesi olarak ekleyen üye (eşleşme alan adıyla, IP ile değil) */
 export interface TestUyesi {
@@ -58,6 +58,7 @@ const ETIKET: Record<DenemeSonucu, string> = {
   rate_limited: 'Haftalık sınıra takıldı',
   budget: 'Günlük tavana takıldı',
   failed: 'Tamamlanamadı',
+  requested: 'Analiz talebi',
 };
 
 const ACIKLAMA: Record<DenemeSonucu, string> = {
@@ -67,6 +68,8 @@ const ACIKLAMA: Record<DenemeSonucu, string> = {
   rate_limited: 'Aynı IP adresinden bu hafta başka bir alan adı test edilmişti; bu deneme ölçülmedi.',
   budget: 'Günlük ücretsiz test tavanı dolmuştu; bu deneme ölçülmedi.',
   failed: 'Alan adı çözülemedi, siteye ulaşılamadı ya da ölçüm sırasında hata oluştu.',
+  // /ucretsiz-analiz: ölçüm yapılmaz, para harcanmaz; analizi ekip yapıp e-postayla gönderir
+  requested: 'Ölçüm yapılmadı. Ziyaretçi analizin e-postasına gönderilmesini istedi (/ucretsiz-analiz); "Karne" için önce ölçüm gerekir.',
 };
 
 /** Ton: yalnız metin rengi (çerçeveli rozet düğmeye benziyor — panel kuralı) */
@@ -76,6 +79,7 @@ const TON: Record<DenemeSonucu, string> = {
   rate_limited: 'text-warning',
   budget: 'text-warning',
   failed: 'text-muted-foreground',
+  requested: 'text-success',
 };
 
 const bilinen = (o: string): o is DenemeSonucu => o in ETIKET;

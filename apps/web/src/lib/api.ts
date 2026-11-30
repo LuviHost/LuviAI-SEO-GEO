@@ -3002,6 +3002,20 @@ export const api = {
       body: JSON.stringify({ domain, turnstileToken }),
     }),
 
+  /** /ucretsiz-analiz tarama adimi: ana sayfa okunur (olcum yok, kayit yok) */
+  analizOnKontrol: (domain: string) =>
+    request<{ domain: string; brand: string; title: string; okundu: boolean }>('/public/analiz-talebi/on-kontrol', {
+      method: 'POST',
+      body: JSON.stringify({ domain }),
+    }),
+
+  /** /ucretsiz-analiz talebi: site + e-posta kaydedilir, OLCUM YAPILMAZ (api analiz-talebi) */
+  analizTalebi: (g: { domain: string; email: string; pazarlamaIzni: boolean; kaynak?: string | null; marka?: string | null }) =>
+    request<{ ok: true; domain: string }>('/public/analiz-talebi', {
+      method: 'POST',
+      body: JSON.stringify(g),
+    }),
+
   /** Kilitli ucretsiz test sonucunu e-postayla acar (410: sure doldu, test yeniden baslatilir) */
   publicCitationAc: (anahtar: string, email: string, pazarlamaIzni: boolean) =>
     request<Awaited<ReturnType<typeof api.publicCitationCheck>>>('/public/citation-check/ac', {
