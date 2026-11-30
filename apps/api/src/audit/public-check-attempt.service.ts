@@ -133,6 +133,47 @@ export class PublicCheckAttemptService {
     }
   }
 
+  /**
+   * /ucretsiz-analiz talebi (01.12.2026, sahip: "olcum baslatma, sadece veri al; analiz sonucunu
+   * paylasacagiz de"). OLCUM YAPILMAZ, para harcanmaz: site + e-posta deneme tablosuna
+   * `requested` olarak yazilir, yoneticiye panel + e-posta bildirimi gider (gunde en fazla 50).
+   * Hata yutulmaz: ziyaretci "aldik" mesajini ancak kayit yazildiysa gorur.
+   */
+  async talepYaz(g: { domain: string; ipHash: string; email: string; pazarlamaIzni: boolean; marka?: string | null; kaynak?: string | null }): Promise<void> {
+    const simdi = new Date();
+    const row = await this.prisma.publicCheckAttempt.create({
+      data: {
+        domain: g.domain,
+        outcome: 'requested',
+        ip: g.ipHash || null,
+        detail: g.kaynak ? `kaynak: ${g.kaynak}`.slice(0, 190) : null,
+        email: g.email,
+        emailAt: simdi,
+        pazarlamaIzni: g.pazarlamaIzni,
+      },
+      select: { id: true },
+    });
+    try {
+      if (!this.perDomainNotify.take(`talep:${g.domain}:${g.email}`, 1) || !this.global.take('talep', 50)) return;
+      const admin = await this.prisma.user.findFirst({ where: { role: 'ADMIN' }, orderBy: { createdAt: 'asc' }, select: { id: true } });
+      if (!admin) return;
+      const kim = g.marka && g.marka.toLocaleLowerCase('tr-TR') !== g.domain ? `${g.marka} (${g.domain})` : g.domain;
+      await this.notifications.create({
+        userId: admin.id,
+        type: 'SYSTEM',
+        title: `Analiz talebi: ${g.domain}`.slice(0, 190),
+        body: `${kim} için ${g.email} adresi yapay zekâ görünürlük analizi istedi${g.kaynak ? ` (kaynak: ${g.kaynak})` : ''}${g.pazarlamaIzni ? '; ticari ileti onayı var' : ''}. Ölçüm yapılmadı. Ayrıntı: /admin/leads.`,
+        link: PANEL_LINK,
+        refKind: 'public_check_attempt',
+        refId: row.id,
+        channels: ['inapp', 'email'],
+      });
+      await this.prisma.publicCheckAttempt.update({ where: { id: row.id }, data: { notifiedAt: new Date() } });
+    } catch (err: any) {
+      this.log.warn(`Analiz talebi bildirimi yazilamadi (${g.domain}): ${err?.message ?? err}`);
+    }
+  }
+
   /** E-posta: taze olcumde her zaman; ucuz denemelerde gunluk tavana kadar; tamamlanamayanda hic */
   private emailAllowed(outcome: AttemptOutcome, domain: string): boolean {
     const kural = emailPolicy(outcome);

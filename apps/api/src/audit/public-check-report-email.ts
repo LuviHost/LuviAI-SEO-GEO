@@ -289,6 +289,7 @@ const BASLIK: Record<AttemptOutcome, (alan: string) => string> = {
   rate_limited: (alan) => `${alan} denemesi haftalık sınıra takıldı`,
   budget: (alan) => `${alan} denemesi günlük tavana takıldı`,
   failed: (alan) => `${alan} testi tamamlanamadı`,
+  requested: (alan) => `${alan} için analiz talebi geldi`,
 };
 
 export interface AttemptEmailInput {

@@ -1256,6 +1256,20 @@ export class PublicCitationService {
   }
 
   /** Deneme kaydinda alan adi: gecersiz girdide firlatir (cagiran yakalar) */
+  /**
+   * /ucretsiz-analiz on kontrolu (01.12.2026): alan adi normalize edilir, herkese acik adrese
+   * cozuldugu denetlenir, ana sayfa safeFetchText ile okunup marka / baslik cikarilir.
+   * LLM YOK, olcum YOK, kayit YOK — sayfadaki tarama animasyonu yalniz bu gercek adimlari gosterir.
+   * Alan adi hatalari (IP, port, ic ag) check() ile ayni Turkce 400'le doner.
+   */
+  async onKontrol(input: unknown): Promise<{ domain: string; brand: string; title: string; okundu: boolean }> {
+    // normalizeDomain / assertPublicDomainResolves Turkce 400 atar (check() ile ayni)
+    const { url, host } = this.normalizeDomain(String(input ?? ''));
+    await assertPublicDomainResolves(url, this.urlResolver);
+    const meta = await this.extractBrandFromHtml(url, host);
+    return { domain: host, brand: meta.brand, title: meta.title.slice(0, 120), okundu: !!(meta.title || meta.description) };
+  }
+
   hostOf(input: unknown): { host: string } {
     return normalizePublicDomainInput(input);
   }

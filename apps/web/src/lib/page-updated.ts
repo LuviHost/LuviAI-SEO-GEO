@@ -105,7 +105,7 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
   // satirlar guncellenmemisti; page-updated.spec main'de kirmiziydi, sitemap eski tarihi veriyordu.
   { path: '/privacy',               updated: '2026-11-30', changeFrequency: 'yearly',  priority: 0.3 },
   { path: '/terms',                 updated: '2026-11-16', changeFrequency: 'yearly',  priority: 0.3 },
-  { path: '/kvkk',                  updated: '2026-11-30', changeFrequency: 'yearly',  priority: 0.3 },
+  { path: '/kvkk',                  updated: '2026-12-01', changeFrequency: 'yearly',  priority: 0.3 },
   { path: '/bot',                   updated: '2026-11-25', changeFrequency: 'yearly',  priority: 0.3 },
 ];
 

@@ -55,6 +55,10 @@ interface SubscribeBody {
 }
 
 /** Turnstile dogrulamasi tutmadiginda istemciye giden metin (check ve subscribe). */
+/** /ucretsiz-analiz IP basina 24 saatlik sinirlar: sayfa okuma (ucuz, ag istegi) ve talep */
+export const ANALIZ_ON_KONTROL_IP_GUNLUK = 30;
+export const ANALIZ_TALEP_IP_GUNLUK = 5;
+
 export const TURNSTILE_FAILED_MESSAGE = 'İnsan doğrulaması başarısız. Sayfayı yenileyip tekrar deneyin.';
 
 /**
@@ -126,6 +130,9 @@ export class PublicCitationController {
   private readonly kapi = new SonucKasasi<PublicCheckResult>();
   /** citation-check/ac denemeleri — IP basina 24 saat */
   private readonly kapiDenemeleri = new AttemptWindow(24 * 60 * 60 * 1000);
+  /** /ucretsiz-analiz: IP basina 24 saatte on kontrol (sayfa okuma) ve talep sinirlari */
+  private readonly analizOnKontrol = new AttemptWindow(24 * 60 * 60 * 1000);
+  private readonly analizTalep = new AttemptWindow(24 * 60 * 60 * 1000);
 
   constructor(
     private readonly citation: PublicCitationService,
@@ -353,6 +360,55 @@ export class PublicCitationController {
   }
 
   /** Domain icin son N snapshot — dashboard delta gosterimi icin */
+  /**
+   * POST /public/analiz-talebi/on-kontrol — /ucretsiz-analiz sayfasinin tarama adimi.
+   * Body: { domain }. Ana sayfa okunur, marka/baslik doner. OLCUM YOK, LLM YOK, KAYIT YOK.
+   */
+  @Public()
+  @Post('analiz-talebi/on-kontrol')
+  async analizOnKontrolu(@Req() req: Request, @Body() body: { domain?: unknown }): Promise<{ domain: string; brand: string; title: string; okundu: boolean }> {
+    if (this.isObviousBot((req.headers['user-agent'] ?? '').toString().toLowerCase())) {
+      throw new HttpException('Bot tespit edildi', HttpStatus.FORBIDDEN);
+    }
+    if (!this.analizOnKontrol.take(clientIp(req) || 'unknown', ANALIZ_ON_KONTROL_IP_GUNLUK)) {
+      throw new HttpException('Çok fazla deneme yapıldı. Lütfen daha sonra tekrar deneyin.', HttpStatus.TOO_MANY_REQUESTS);
+    }
+    return this.citation.onKontrol(body?.domain);
+  }
+
+  /**
+   * POST /public/analiz-talebi — site + e-posta birakilir (01.12.2026, sahip: "olcum baslatma,
+   * sadece veri al; analiz sonucunu paylasacagiz de"). Ucretsiz testin aksine OLCUM YAPILMAZ,
+   * para harcanmaz; kayit /admin/leads'e "Analiz talebi" olarak duser, yoneticiye haber gider.
+   * Body: { domain, email, pazarlamaIzni?, kaynak? }.
+   */
+  @Public()
+  @Post('analiz-talebi')
+  async analizTalebi(
+    @Req() req: Request,
+    @Body() body: { domain?: unknown; email?: unknown; pazarlamaIzni?: unknown; kaynak?: unknown; marka?: unknown },
+  ): Promise<{ ok: true; domain: string }> {
+    if (this.isObviousBot((req.headers['user-agent'] ?? '').toString().toLowerCase())) {
+      throw new HttpException('Bot tespit edildi', HttpStatus.FORBIDDEN);
+    }
+    const email = kapiEposta(body?.email);
+    if (!email) throw new HttpException(KAPI_EPOSTA_MESAJI, HttpStatus.BAD_REQUEST);
+    const { host } = this.citation.hostOf(body?.domain);
+    const ip = clientIp(req);
+    if (!this.analizTalep.take(ip || 'unknown', ANALIZ_TALEP_IP_GUNLUK)) {
+      throw new HttpException('Bugün için talep sınırına ulaşıldı. Yarın tekrar deneyebilirsiniz.', HttpStatus.TOO_MANY_REQUESTS);
+    }
+    const kaynak = typeof body?.kaynak === 'string' && /^[a-z0-9._-]{1,40}$/i.test(body.kaynak) ? body.kaynak.toLowerCase() : null;
+    const marka = typeof body?.marka === 'string' ? body.marka.replace(/\s+/g, ' ').trim().slice(0, 80) || null : null;
+    try {
+      await this.attempts.talepYaz({ domain: host, ipHash: this.citation.ipHash(ip), email, pazarlamaIzni: body?.pazarlamaIzni === true, marka, kaynak });
+    } catch (err: any) {
+      this.log.warn(`Analiz talebi yazilamadi (${host}): ${err?.message ?? err}`);
+      throw new HttpException('Talebiniz kaydedilemedi. Lütfen biraz sonra tekrar deneyin.', HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+    return { ok: true, domain: host };
+  }
+
   @Public()
   @Get('citation-check/history')
   async history(@Query('domain') domain: string, @Query('limit') limit?: string) {
