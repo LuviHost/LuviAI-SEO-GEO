@@ -59,6 +59,11 @@ interface SubscribeBody {
 export const ANALIZ_ON_KONTROL_IP_GUNLUK = 30;
 export const ANALIZ_TALEP_IP_GUNLUK = 5;
 
+/** Ziyaretcinin getirdigi kaynak (utm_source): yalniz kisa guvenli metin, yoksa null */
+export function guvenliKaynak(v: unknown): string | null {
+  return typeof v === 'string' && /^[a-z0-9._-]{1,40}$/i.test(v) ? v.toLowerCase() : null;
+}
+
 export const TURNSTILE_FAILED_MESSAGE = 'İnsan doğrulaması başarısız. Sayfayı yenileyip tekrar deneyin.';
 
 /**
@@ -362,18 +367,23 @@ export class PublicCitationController {
   /** Domain icin son N snapshot — dashboard delta gosterimi icin */
   /**
    * POST /public/analiz-talebi/on-kontrol — /ucretsiz-analiz sayfasinin tarama adimi.
-   * Body: { domain }. Ana sayfa okunur, marka/baslik doner. OLCUM YOK, LLM YOK, KAYIT YOK.
+   * Body: { domain }. Ana sayfa okunur, marka/baslik doner. OLCUM YOK, LLM YOK. Dogrulanan alan adi "Yarım kaldı" olarak yazilir (01.12.2026).
    */
   @Public()
   @Post('analiz-talebi/on-kontrol')
-  async analizOnKontrolu(@Req() req: Request, @Body() body: { domain?: unknown }): Promise<{ domain: string; brand: string; title: string; okundu: boolean }> {
+  async analizOnKontrolu(@Req() req: Request, @Body() body: { domain?: unknown; kaynak?: unknown }): Promise<{ domain: string; brand: string; title: string; okundu: boolean }> {
     if (this.isObviousBot((req.headers['user-agent'] ?? '').toString().toLowerCase())) {
       throw new HttpException('Bot tespit edildi', HttpStatus.FORBIDDEN);
     }
-    if (!this.analizOnKontrol.take(clientIp(req) || 'unknown', ANALIZ_ON_KONTROL_IP_GUNLUK)) {
+    const ip = clientIp(req);
+    if (!this.analizOnKontrol.take(ip || 'unknown', ANALIZ_ON_KONTROL_IP_GUNLUK)) {
       throw new HttpException('Çok fazla deneme yapıldı. Lütfen daha sonra tekrar deneyin.', HttpStatus.TOO_MANY_REQUESTS);
     }
-    return this.citation.onKontrol(body?.domain);
+    const sonuc = await this.citation.onKontrol(body?.domain);
+    // 01.12.2026: tarama basladi — e-posta birakilmazsa /admin/leads'te "Yarım kaldı" olarak kalir.
+    // Yalniz dogrulanmis alan adi yazilir (onKontrol cozemezse buraya gelinmez); hata yutulur.
+    await this.attempts.yarimYaz({ domain: sonuc.domain, ipHash: this.citation.ipHash(ip), kaynak: guvenliKaynak(body?.kaynak) });
+    return sonuc;
   }
 
   /**
@@ -398,7 +408,7 @@ export class PublicCitationController {
     if (!this.analizTalep.take(ip || 'unknown', ANALIZ_TALEP_IP_GUNLUK)) {
       throw new HttpException('Bugün için talep sınırına ulaşıldı. Yarın tekrar deneyebilirsiniz.', HttpStatus.TOO_MANY_REQUESTS);
     }
-    const kaynak = typeof body?.kaynak === 'string' && /^[a-z0-9._-]{1,40}$/i.test(body.kaynak) ? body.kaynak.toLowerCase() : null;
+    const kaynak = guvenliKaynak(body?.kaynak);
     const marka = typeof body?.marka === 'string' ? body.marka.replace(/\s+/g, ' ').trim().slice(0, 80) || null : null;
     try {
       await this.attempts.talepYaz({ domain: host, ipHash: this.citation.ipHash(ip), email, pazarlamaIzni: body?.pazarlamaIzni === true, marka, kaynak });

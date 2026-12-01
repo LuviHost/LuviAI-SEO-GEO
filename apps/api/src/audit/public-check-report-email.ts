@@ -290,6 +290,7 @@ const BASLIK: Record<AttemptOutcome, (alan: string) => string> = {
   budget: (alan) => `${alan} denemesi günlük tavana takıldı`,
   failed: (alan) => `${alan} testi tamamlanamadı`,
   requested: (alan) => `${alan} için analiz talebi geldi`,
+  scanned: (alan) => `${alan} analiz taraması yarım kaldı`,
 };
 
 export interface AttemptEmailInput {

@@ -52,8 +52,8 @@ describe('kurallar', () => {
   });
 
   it('tavan ve e-posta kurali: taze olcum tavansiz ve her zaman e-posta; tamamlanamayan e-postasiz', () => {
-    expect(ATTEMPT_OUTCOMES.filter(isCappedOutcome)).toEqual(['cached', 'rate_limited', 'budget', 'failed', 'requested']);
-    expect(ATTEMPT_OUTCOMES.map(emailPolicy)).toEqual(['always', 'capped', 'capped', 'capped', 'never', 'capped']);
+    expect(ATTEMPT_OUTCOMES.filter(isCappedOutcome)).toEqual(['cached', 'rate_limited', 'budget', 'failed', 'requested', 'scanned']);
+    expect(ATTEMPT_OUTCOMES.map(emailPolicy)).toEqual(['always', 'capped', 'capped', 'capped', 'never', 'capped', 'never']);
     // Bildirim araligi alan adi + sonuc: hata, ardindan gelen olcumu yutmaz
     expect(notifyKey('ornek.com', 'failed')).not.toBe(notifyKey('ornek.com', 'measured'));
   });

@@ -1472,6 +1472,8 @@ export const api = {
       funnel: { sessionToCtaPct: number; sessionToSignupPct: number };
       byType: Record<string, number>;
       topCtas: Array<{ id: string; count: number }>;
+      /** 01.12.2026: geldiği kaynağa göre tekil oturumlar (eski sunucuda yok) */
+      kaynaklar?: Array<{ kaynak: string; oturum: number; analizSayfasi: number; taramaBaslatan: number; epostaBirakan: number; kayit: number }>;
       topSections: Array<{ id: string; count: number }>;
       timeline: Array<{ date: string; pageviews: number; signups: number }>;
     }>(`/analytics/landing/summary?days=${days}`),
@@ -3003,10 +3005,10 @@ export const api = {
     }),
 
   /** /ucretsiz-analiz tarama adimi: ana sayfa okunur (olcum yok, kayit yok) */
-  analizOnKontrol: (domain: string) =>
+  analizOnKontrol: (domain: string, kaynak?: string | null) =>
     request<{ domain: string; brand: string; title: string; okundu: boolean }>('/public/analiz-talebi/on-kontrol', {
       method: 'POST',
-      body: JSON.stringify({ domain }),
+      body: JSON.stringify({ domain, kaynak }),
     }),
 
   /** /ucretsiz-analiz talebi: site + e-posta kaydedilir, OLCUM YAPILMAZ (api analiz-talebi) */

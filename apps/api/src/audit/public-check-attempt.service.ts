@@ -134,6 +134,47 @@ export class PublicCheckAttemptService {
   }
 
   /**
+   * /ucretsiz-analiz taramasi basladi, e-posta HENUZ birakilmadi (01.12.2026, sahip: "tarama
+   * baslatip birakanlari da gorelim, kendimiz ulasalim"). Satir `scanned` ("Yarım kaldı") olarak
+   * yazilir; e-posta gelirse talepYaz ayni satiri `requested` yapar.
+   *  - Bildirim YOK: e-posta birakmayan her tarama zile dusse zil gurultuye doner.
+   *  - Ayni alan adi + ayni IP ozeti 24 saatte bir kez yazilir (sayfa yenileme cift satir acmaz).
+   *  - Tavanlar ucuz denemelerle ayni (IP basina / gunluk toplam).
+   * Hata yutulur: tarama ziyaretciye sonucunu yine gosterir.
+   */
+  async yarimYaz(g: { domain: string; ipHash: string; kaynak?: string | null }): Promise<void> {
+    try {
+      if (await this.yarimSatiri(g.domain, g.ipHash)) return;
+      if (!this.perIp.take(g.ipHash || 'bilinmiyor', ATTEMPT_IP_DAILY_CAP)) return;
+      if (!this.global.take('kayit', ATTEMPT_GLOBAL_DAILY_CAP)) {
+        this.log.warn(`Gunluk deneme kaydi tavani (${ATTEMPT_GLOBAL_DAILY_CAP}) doldu; yarim tarama yazilmadi (${g.domain})`);
+        return;
+      }
+      await this.prisma.publicCheckAttempt.create({
+        data: {
+          domain: g.domain,
+          outcome: 'scanned',
+          ip: g.ipHash || null,
+          detail: g.kaynak ? `kaynak: ${g.kaynak}`.slice(0, 190) : null,
+        },
+        select: { id: true },
+      });
+    } catch (err: any) {
+      this.log.warn(`Yarim tarama yazilamadi (${g.domain}): ${err?.message ?? err}`);
+    }
+  }
+
+  /** Son 24 saatte ayni alan adi + IP ozeti icin acik "yarim kaldi" satiri (IP ozeti yoksa eslesme yok) */
+  private async yarimSatiri(domain: string, ipHash: string): Promise<{ id: string } | null> {
+    if (!ipHash) return null;
+    return this.prisma.publicCheckAttempt.findFirst({
+      where: { domain, ip: ipHash, outcome: 'scanned', createdAt: { gte: new Date(Date.now() - GUN_MS) } },
+      orderBy: { createdAt: 'desc' },
+      select: { id: true },
+    });
+  }
+
+  /**
    * /ucretsiz-analiz talebi (01.12.2026, sahip: "olcum baslatma, sadece veri al; analiz sonucunu
    * paylasacagiz de"). OLCUM YAPILMAZ, para harcanmaz: site + e-posta deneme tablosuna
    * `requested` olarak yazilir, yoneticiye panel + e-posta bildirimi gider (gunde en fazla 50).
@@ -141,18 +182,20 @@ export class PublicCheckAttemptService {
    */
   async talepYaz(g: { domain: string; ipHash: string; email: string; pazarlamaIzni: boolean; marka?: string | null; kaynak?: string | null }): Promise<void> {
     const simdi = new Date();
-    const row = await this.prisma.publicCheckAttempt.create({
-      data: {
-        domain: g.domain,
-        outcome: 'requested',
-        ip: g.ipHash || null,
-        detail: g.kaynak ? `kaynak: ${g.kaynak}`.slice(0, 190) : null,
-        email: g.email,
-        emailAt: simdi,
-        pazarlamaIzni: g.pazarlamaIzni,
-      },
-      select: { id: true },
-    });
+    const veri = {
+      domain: g.domain,
+      outcome: 'requested',
+      ip: g.ipHash || null,
+      detail: g.kaynak ? `kaynak: ${g.kaynak}`.slice(0, 190) : null,
+      email: g.email,
+      emailAt: simdi,
+      pazarlamaIzni: g.pazarlamaIzni,
+    };
+    // Ayni kisinin "yarim kaldi" satiri varsa o satir talebe doner: listede ayni site iki kez durmaz
+    const yarim = await this.yarimSatiri(g.domain, g.ipHash);
+    const row = yarim
+      ? await this.prisma.publicCheckAttempt.update({ where: { id: yarim.id }, data: veri, select: { id: true } })
+      : await this.prisma.publicCheckAttempt.create({ data: veri, select: { id: true } });
     try {
       if (!this.perDomainNotify.take(`talep:${g.domain}:${g.email}`, 1) || !this.global.take('talep', 50)) return;
       const admin = await this.prisma.user.findFirst({ where: { role: 'ADMIN' }, orderBy: { createdAt: 'asc' }, select: { id: true } });

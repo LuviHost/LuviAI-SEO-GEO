@@ -7,7 +7,7 @@
  * tamamlanamayan deneme ayrı listede durur.
  */
 
-export type DenemeSonucu = 'measured' | 'cached' | 'rate_limited' | 'budget' | 'failed' | 'requested';
+export type DenemeSonucu = 'measured' | 'cached' | 'rate_limited' | 'budget' | 'failed' | 'requested' | 'scanned';
 
 /** Test edilen alan adını sitesi olarak ekleyen üye (eşleşme alan adıyla, IP ile değil) */
 export interface TestUyesi {
@@ -59,6 +59,7 @@ const ETIKET: Record<DenemeSonucu, string> = {
   budget: 'Günlük tavana takıldı',
   failed: 'Tamamlanamadı',
   requested: 'Analiz talebi',
+  scanned: 'Yarım kaldı',
 };
 
 const ACIKLAMA: Record<DenemeSonucu, string> = {
@@ -70,6 +71,8 @@ const ACIKLAMA: Record<DenemeSonucu, string> = {
   failed: 'Alan adı çözülemedi, siteye ulaşılamadı ya da ölçüm sırasında hata oluştu.',
   // /ucretsiz-analiz: ölçüm yapılmaz, para harcanmaz; analizi ekip yapıp e-postayla gönderir
   requested: 'Ölçüm yapılmadı. Ziyaretçi analizin e-postasına gönderilmesini istedi (/ucretsiz-analiz); "Karne" için önce ölçüm gerekir.',
+  // 01.12.2026: tarama başladı, e-posta bırakılmadı; e-posta gelirse satır "Analiz talebi" olur
+  scanned: 'Analiz sayfasında (/ucretsiz-analiz) sitesini taradı ama e-posta bırakmadı. Ölçüm yapılmadı; ulaşmak isterseniz siteden iletişim bilgisine bakın.',
 };
 
 /** Ton: yalnız metin rengi (çerçeveli rozet düğmeye benziyor — panel kuralı) */
@@ -80,6 +83,7 @@ const TON: Record<DenemeSonucu, string> = {
   budget: 'text-warning',
   failed: 'text-muted-foreground',
   requested: 'text-success',
+  scanned: 'text-warning',
 };
 
 const bilinen = (o: string): o is DenemeSonucu => o in ETIKET;
