@@ -396,3 +396,15 @@ export function kalanGun(sonGecerlilik: string, simdi: number): number {
 /** Paylasim suresi secenekleri (gun) — API 1..90 araligina sikistirir */
 export const PAYLASIM_GUNLERI = [7, 30, 90] as const;
 export const VARSAYILAN_PAYLASIM_GUNU = 30;
+
+/**
+ * Yapılacaklar gorunumu acilip yeni isler "goruldu" isaretlenince yayilan olay:
+ * kenar cubugu menudeki sayaci yeniden okur (site-sidebar.tsx).
+ */
+export const YAPILACAKLAR_GORULDU_OLAYI = 'ranksup:yapilacaklar-goruldu';
+
+/** Menu rozeti metni: 0 → null (rozet yok), 1-9 → sayi, fazlasi "9+" */
+export function yeniIsRozeti(sayi: number): string | null {
+  if (!Number.isFinite(sayi) || sayi <= 0) return null;
+  return sayi > 9 ? '9+' : String(Math.floor(sayi));
+}

@@ -6,6 +6,7 @@ import { SessionOnly } from '../auth/session-only.decorator.js';
 import { TrialReadOnlyExempt } from '../billing/trial-read-only.decorator.js';
 import { ClientReportService, RAPOR_BULUNAMADI } from './client-report.service.js';
 import { gecerliToken } from './client-report-share.js';
+import { YapilacaklarTakipService } from './yapilacaklar-takip.js';
 
 /**
  * Musteri raporu (Site Raporu) — sahibin uclari.
@@ -25,7 +26,29 @@ import { gecerliToken } from './client-report-share.js';
  */
 @Controller('sites/:siteId/client-report')
 export class ClientReportController {
-  constructor(private readonly reports: ClientReportService) {}
+  constructor(
+    private readonly reports: ClientReportService,
+    private readonly takip: YapilacaklarTakipService,
+  ) {}
+
+  /** GET /sites/:siteId/client-report/yapilacaklar/yeni — menu sayaci (sahibin gormedigi yeni isler) */
+  @Get('yapilacaklar/yeni')
+  @Header('Cache-Control', 'no-store')
+  yeniIsler(@Param('siteId') siteId: string) {
+    return this.takip.yeniler(siteId);
+  }
+
+  /**
+   * POST /sites/:siteId/client-report/yapilacaklar/goruldu — sahip Yapılacaklar gorunumunu acti.
+   * Yalniz sayaci sifirlar (AI yok, yazim kucuk): deneme salt okur kipinde de acik.
+   */
+  @SessionOnly()
+  @TrialReadOnlyExempt()
+  @Post('yapilacaklar/goruldu')
+  @HttpCode(200)
+  goruldu(@Param('siteId') siteId: string) {
+    return this.takip.goruldu(siteId);
+  }
 
   /** GET /sites/:siteId/client-report — kayitli son olcumlerden rapor (yeni olcum KOSMAZ) */
   @Get()

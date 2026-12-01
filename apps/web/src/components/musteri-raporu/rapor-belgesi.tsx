@@ -40,8 +40,11 @@ export function RaporBelgesi({
   className,
   kimlikOneki = 'rapor',
   gorunum = 'tam',
+  yeniIsler,
 }: {
   rapor: MusteriRaporu;
+  /** Yalniz panelde: son taramada yeni cikan islerin basliklari ("Yeni" etiketi). Paylasimda ve baskida yok. */
+  yeniIsler?: string[];
   /** 'yapilacaklar': yalniz aksiyonlar — dis ekibe (ajans, gelistirici) iletilecek liste */
   gorunum?: RaporGorunumu;
   /** Baslik kimlik oneki — ekran ve baski kopyasi ayni sayfada; kimlikler cakismasin */
@@ -70,7 +73,7 @@ export function RaporBelgesi({
               {b.id === 'seo' && <SeoBolumu rapor={rapor} />}
               {b.id === 'geo' && <GeoBolumu rapor={rapor} />}
               {b.id === 'ai' && <AiBolumu rapor={rapor} />}
-              {b.id === 'aksiyon' && <AksiyonBolumu rapor={rapor} />}
+              {b.id === 'aksiyon' && <AksiyonBolumu rapor={rapor} yeniIsler={yeniIsler} />}
               {b.id === 'yontem' && <YontemBolumu rapor={rapor} paylasimSonu={paylasimSonu ?? null} />}
             </>
           )}
@@ -781,7 +784,8 @@ function AiBolumu({ rapor }: { rapor: MusteriRaporu }) {
 
 const ETKI_ROZETI: Record<'yuksek' | 'orta' | 'dusuk', RozetTonu> = { yuksek: 'danger', orta: 'warning', dusuk: 'notr' };
 
-function AksiyonBolumu({ rapor }: { rapor: MusteriRaporu }) {
+function AksiyonBolumu({ rapor, yeniIsler }: { rapor: MusteriRaporu; yeniIsler?: string[] }) {
+  const yeni = new Set((yeniIsler ?? []).map((b) => b.trim()));
   if (rapor.aksiyonlar.length === 0) {
     return <p className="text-sm text-muted-foreground">Şu an önerilen bir aksiyon yok: taramada kritik ya da uyarı düzeyinde bulgu bulunmadı ve aksiyon planında açık iş yok.</p>;
   }
@@ -794,6 +798,7 @@ function AksiyonBolumu({ rapor }: { rapor: MusteriRaporu }) {
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
               <p className="mr-1 text-sm font-medium">{a.baslik}</p>
+              {a.kaynak === 'tarama' && yeni.has(a.baslik.trim()) && <Rozet ton="brand">Yeni</Rozet>}
               <Rozet ton={ETKI_ROZETI[a.etki]}>{ETKI_ETIKETI[a.etki]}</Rozet>
               {a.efor && <Rozet ton="cerceve">{EFOR_ETIKETI[a.efor]}</Rozet>}
               {a.kim && <Rozet ton="info">{IS_SAHIBI_ETIKETI[a.kim]}</Rozet>}
