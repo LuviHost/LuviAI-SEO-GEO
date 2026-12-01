@@ -381,9 +381,13 @@ export class AuditChecksService {
     let missing = 0;
 
     const missingPages: string[] = [];
+    // Kisa basligi olan sayfalar (en fazla 50) — musteri raporu "Yapılacaklar"
+    // ornek adres gosterir (01.12.2026; eskiden yalniz sayi tutuluyordu). Ad
+    // bilerek issue-grouping.ts pagesFromDetails'in okudugu adlardan farkli.
+    const shortTitlePages: string[] = [];
     for (const p of c.pages) {
       if (!p.title) { missing++; missingPages.push(p.url); continue; }
-      if (p.title.length < 30) tooShort++;
+      if (p.title.length < 30) { tooShort++; if (shortTitlePages.length < 50) shortTitlePages.push(p.url); }
       else if (p.title.length > 60) tooLong++;
       else valid++;
     }
@@ -413,7 +417,7 @@ export class AuditChecksService {
       id: 'meta_title', name: 'Meta Title',
       found: missing === 0, valid: valid === total,
       score, issues,
-      details: { valid, tooShort, tooLong, missing, total, missingPages },
+      details: { valid, tooShort, tooLong, missing, total, missingPages, shortTitlePages },
     };
   }
 
@@ -424,11 +428,13 @@ export class AuditChecksService {
     const issues: AuditIssue[] = [];
     let valid = 0, tooShort = 0, tooLong = 0, missing = 0;
     const missingPages: string[] = [];
+    // Kisa aciklamali sayfalar (en fazla 50) — rapor ornek adresi (shortTitlePages ile ayni gerekce)
+    const shortDescPages: string[] = [];
 
     for (const p of c.pages) {
       if (!p.metaDescription) { missing++; missingPages.push(p.url); continue; }
       const len = p.metaDescription.length;
-      if (len < 100) tooShort++;
+      if (len < 100) { tooShort++; if (shortDescPages.length < 50) shortDescPages.push(p.url); }
       else if (len > 160) tooLong++;
       else valid++;
     }
@@ -451,7 +457,7 @@ export class AuditChecksService {
       id: 'meta_description', name: 'Meta Description',
       found: missing === 0, valid: valid === total,
       score, issues,
-      details: { valid, tooShort, tooLong, missing, total, missingPages },
+      details: { valid, tooShort, tooLong, missing, total, missingPages, shortDescPages },
     };
   }
 
@@ -628,6 +634,11 @@ export class AuditChecksService {
     }
 
     const duplicates = [...seen.entries()].filter(([, n]) => n > 1);
+    // Tekrarlanan H1'i tasiyan sayfalar (en fazla 50) — rapor ornek adresi (01.12.2026).
+    // `duplicatePages` DEGIL: issue-grouping.ts pagesFromDetails o adi okur ve
+    // kontrolun TUM sorunlarini bu sayfalara yazardi (missingH1Pages ile ayni gerekce).
+    const tekrarlanan = new Set(duplicates.map(([h]) => h));
+    const duplicateH1Pages = pages.filter((p) => p.h1 && tekrarlanan.has(p.h1)).slice(0, 50).map((p) => p.url);
     if (duplicates.length > 0) {
       issues.push({
         severity: 'warning', type: 'h1_duplicate',
@@ -660,6 +671,7 @@ export class AuditChecksService {
         methodVersion: 2,
         valid, missing, duplicates: duplicates.length,
         missingH1Pages,
+        duplicateH1Pages,
         jsShellCount: shells.length,
         jsShellPages: shells.slice(0, 50).map((p) => p.url),
       },

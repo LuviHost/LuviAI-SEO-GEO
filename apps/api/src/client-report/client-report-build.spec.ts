@@ -167,8 +167,8 @@ describe('buildClientReport — musteri paneli bicimindeki site', () => {
     // details sayiyi tutmuyor: taramanin kendi aciklamasindaki sayi, 5 ornek
     expect(byTur.orphan_pages).toMatchObject({ sayi: 7 });
     expect(byTur.orphan_pages.ornekler).toHaveLength(5);
-    // Ornek adres tutulmayan tipte ic not yok ("tarama adres kaydetmiyor" musteriye bir sey soylemiyordu)
-    expect(byTur.meta_desc_short).toMatchObject({ sayi: 14, ornekler: [], ornekNotu: null });
+    // Ornek adresi 01.12.2026'da eklenen tip: eski taramada adres yok, durust not "sonraki taramada"
+    expect(byTur.meta_desc_short).toMatchObject({ sayi: 14, ornekler: [], ornekNotu: 'Örnek sayfa adresleri bir sonraki taramadan sonra listelenir.' });
     // Kritikler en ustte
     expect(seo.sayfaSorunlari.slice(0, 2).map((s) => s.onem)).toEqual(['kritik', 'kritik']);
   });
@@ -333,6 +333,43 @@ describe('aksiyonlar — dis ekibe devir (yapilacaklar)', () => {
     expect(meta).toMatchObject({ kim: 'icerik' });
     expect(meta!.sayfalar).toEqual(expect.arrayContaining(['https://mukellef.co/fiyatlar', 'https://mukellef.co/sss']));
     expect(meta!.sayfalar!.length).toBeLessThanOrEqual(10);
+  });
+
+  it('yeni taramada kisa baslik / kisa aciklama / tekrarlanan H1 sayfalari aksiyonda listelenir', () => {
+    const g = mukellefGirdisi();
+    const c = g.audit!.checks as any;
+    const u = (y: string) => `https://mukellef.co${y}`;
+    c.meta_title.details.shortTitlePages = [u('/a'), u('/b')];
+    c.meta_description.details.shortDescPages = [u('/c')];
+    c.h1_uniqueness = {
+      id: 'h1_uniqueness', name: 'H1', found: true, valid: false, score: 80,
+      issues: [{ severity: 'warning', type: 'h1_duplicate', checkId: 'h1_uniqueness', description: '2 farklı H1 tekrar ediyor' }],
+      details: { methodVersion: 2, valid: 40, missing: 0, duplicates: 2, missingH1Pages: [], duplicateH1Pages: [u('/d'), u('/e')] },
+    };
+    // Eksik H1 bulgusu ayni aksiyon satirina duser; bu test yalniz tekrari olcer
+    g.audit!.issues = (g.audit!.issues as any[]).filter((i) => i.type !== 'h1_missing');
+    (g.audit!.issues as any[]).push({ severity: 'warning', type: 'h1_duplicate', checkId: 'h1_uniqueness', description: '2 farklı H1 tekrar ediyor' });
+    const r = build(g);
+    const bul = (b: string) => r.aksiyonlar.find((a) => a.baslik === b);
+    expect(bul('Tekrarlanan H1 başlıklarını sayfaya özgü yapın')?.sayfalar).toEqual([u('/d'), u('/e')]);
+    // Kisa aciklama "eksik meta aciklama" ile ayni aksiyon satirinda: sayfalar birlesir
+    expect(bul('Eksik meta açıklamaları yazın')?.sayfalar).toEqual(expect.arrayContaining([u('/c'), u('/fiyatlar')]));
+  });
+
+  it('AI soru-cevap ve gorunur SSS ayni is: tek satirda birlesir (adim, kaynak, aciklama)', () => {
+    const g = mukellefGirdisi();
+    const c = g.audit!.checks as any;
+    c.ai_citations = { id: 'ai_citations', name: 'AI', found: true, valid: false, score: 10, issues: [{ severity: 'warning', type: 'ai_citation_low', checkId: 'ai_citation', description: 'düşük' }], details: {} };
+    const sss = { severity: 'warning', type: 'faq_missing', checkId: 'geo_faq', description: 'SSS az' };
+    const ai = { severity: 'warning', type: 'ai_citation_low', checkId: 'ai_citation', description: 'AI düşük (10/100)' };
+    (g.audit!.issues as any[]).push(sss, ai);
+    const r = build(g);
+    const basliklar = r.aksiyonlar.map((a) => a.baslik);
+    expect(basliklar).toContain('AI asistanlarının alıntılayacağı soru-cevap içerikleri yayınlayın');
+    expect(basliklar).not.toContain('Okurların sorduğu soruları sayfada görünür soru-cevap olarak yanıtlayın');
+    const bir = r.aksiyonlar.find((a) => a.baslik.startsWith('AI asistanlarının'))!;
+    expect(bir.adimlar!.some((x) => x.includes('Search Console'))).toBe(true); // SSS adimi geldi
+    expect(new Set(bir.kaynaklar!.map((k) => k.url)).size).toBe(bir.kaynaklar!.length); // kaynak tekrari yok
   });
 
   it('llms.txt bulgusu aksiyona donusmez (Google: gerekmez; Ahrefs / SE Ranking: etki yok)', () => {
