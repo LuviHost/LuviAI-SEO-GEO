@@ -376,7 +376,7 @@ describe('runSetupMeasurement — ayni kurulumun yeniden denemesi olcmez', () =>
 
 // ── Denetim: AI adimini cagiran saglar (runAudit opts.aiOlcumu) ────────────────
 
-function denetim() {
+function denetim(opts: { tracker?: { snapshotSite: (...a: any[]) => Promise<any> } } = {}) {
   const auditCreate = vi.fn(async ({ data }: any) => ({ id: 'a1', ...data }));
   const prisma = {
     kvStore: { upsert: vi.fn(async () => ({})), deleteMany: vi.fn(async () => ({})), findUnique: vi.fn(async () => null) },
@@ -387,9 +387,46 @@ function denetim() {
   const pagespeed = { runAudit: vi.fn(async () => null) };
   const geo = { runAudit: vi.fn(async () => ({ score: 50, methods: [], queries: [], details: { methodVersion: 2 } })) };
   const aiCitation = { runForSite: vi.fn(async () => [{ provider: 'openai', label: 'OpenAI ChatGPT', available: true, score: 99, probes: [] }]) };
-  const svc = new AuditService(prisma as never, crawler as never, new AuditChecksService(), pagespeed as never, geo as never, aiCitation as never, null as never);
+  const svc = new AuditService(
+    prisma as never, crawler as never, new AuditChecksService(), pagespeed as never, geo as never, aiCitation as never, null as never,
+    undefined, undefined, opts.tracker as never,
+  );
   return { svc, aiCitation, ai: () => auditCreate.mock.calls[0][0].data.checks.aiCitations, data: () => auditCreate.mock.calls[0][0].data };
 }
+
+/**
+ * 01.12.2026 (kobipratik): panelden "Yeniden tara" AI olcumunu yapiyor ama yalniz denetime
+ * yaziyordu; AI Gorunurluk sayfasi ve musteri raporu (kosum kaydi) olcumu gormuyor, rapor
+ * "AI olcumu 24 Kasim" diyordu. Tracker varsa TEK olcum hem kayda hem denetime yazilir.
+ */
+describe('panel taramasi — AI olcumu kosum kaydina da yazilir', () => {
+  it('tracker varsa snapshotSite AYNI tetikle cagrilir, runForSite ayrica cagrilmaz; denetimin olcum ani kosumun ani', async () => {
+    const runAt = '2026-12-01T19:05:00.000Z';
+    const tracker = { snapshotSite: vi.fn(async () => ({ results: OLCUM, runAt, runId: 'r1', saved: 2 })) };
+    const t = denetim({ tracker });
+    await t.svc.runAudit('s1');
+    expect(tracker.snapshotSite).toHaveBeenCalledWith('s1', { trigger: 'user' });
+    expect(t.aiCitation.runForSite).not.toHaveBeenCalled();
+    expect(t.ai().score).toBe(25);
+    expect(t.ai().ranAt).toBe(runAt);
+  });
+
+  it('sistem / test taramasi sistem tetigiyle kaydedilir (kullanicinin hakkindan dusmez)', async () => {
+    const tracker = { snapshotSite: vi.fn(async () => ({ results: OLCUM, runAt: '2026-12-01T19:05:00.000Z', runId: 'r1', saved: 2 })) };
+    const t = denetim({ tracker });
+    await t.svc.runAudit('s1', { trigger: 'system' });
+    expect(tracker.snapshotSite).toHaveBeenCalledWith('s1', { trigger: 'system' });
+  });
+
+  it('olcum hata verirse (kota, hak) denetim yine yazilir; AI bolumu atlama nedeni tasir', async () => {
+    const tracker = { snapshotSite: vi.fn(async () => { throw Object.assign(new Error('kota'), { status: 429 }); }) };
+    const t = denetim({ tracker });
+    await t.svc.runAudit('s1');
+    expect(t.ai().score).toBeNull();
+    expect(t.ai().skipped).toBeTruthy();
+    expect(typeof t.data().overallScore).toBe('number');
+  });
+});
 
 describe('runAudit opts.aiOlcumu — kurulumda denetim asistanlara kendisi sormaz', () => {
   it('verilen sonuc AI bolumune yazilir (ortalama skor, saglayicilar, olcum ani); runForSite CAGRILMAZ', async () => {
