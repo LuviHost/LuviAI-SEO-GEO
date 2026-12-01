@@ -8,7 +8,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
-  RAPOR_TOKEN_DESENI, asistanSayilari, gecerliRaporTokeni, hucreSayisi, kalanGun, kalanOrnek, kpiMetni, paylasimAdresi, raporBolumleri, raporGorunumu,
+  RAPOR_TOKEN_DESENI, asistanSayilari, gecerliRaporTokeni, hucreSayisi, kalanGun, kalanOrnek, kpiMetni, paylasimAdresi, raporBolumleri, raporGorunumu, yeniIsRozeti,
   skorTonu, trSayi, trTarih, type MusteriRaporu,
 } from './musteri-raporu';
 
@@ -230,5 +230,14 @@ describe('paylasim', () => {
     expect(kalanGun('2026-10-23T09:00:00Z', simdi)).toBe(1);
     expect(kalanGun('2026-11-21T10:00:00Z', simdi)).toBe(30);
     expect(kalanGun('2026-10-21T10:00:00Z', simdi)).toBe(0);
+  });
+});
+
+describe('menu rozeti — yeni cikan yapilacak isler', () => {
+  it('0 ya da gecersiz → rozet yok; 1-9 sayi; fazlasi 9+', () => {
+    for (const n of [0, -1, Number.NaN]) expect(yeniIsRozeti(n)).toBeNull();
+    expect(yeniIsRozeti(1)).toBe('1');
+    expect(yeniIsRozeti(9)).toBe('9');
+    expect(yeniIsRozeti(12)).toBe('9+');
   });
 });

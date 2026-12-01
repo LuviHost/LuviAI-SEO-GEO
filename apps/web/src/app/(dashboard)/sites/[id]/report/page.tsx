@@ -8,7 +8,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { siteHref } from '@/lib/site-routes';
 import Link from 'next/link';
-import { Activity, CalendarRange, FileBarChart, ScanSearch, UserRound } from 'lucide-react';
+import { Activity, CalendarRange, ClipboardList, FileBarChart, ScanSearch, UserRound } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { api } from '@/lib/api';
 
 /*
   Uc uzun panel alt alta yigiliydi → sekmeler. Kalici donem raporu ILK sekme:
@@ -22,6 +24,11 @@ const HIDE_INACTIVE = 'data-[state=inactive]:hidden';
 
 export default function ReportPage() {
   const { site } = useSiteContext();
+  // Menudeki "Rapor" rozetinin gotururdugu yer: yeni yapilacak is sayisi burada da gorunur
+  const [yeniIs, setYeniIs] = useState(0);
+  useEffect(() => {
+    api.getYapilacaklarYeni(site.id).then((r) => setYeniIs(r.sayi)).catch(() => setYeniIs(0));
+  }, [site.id]);
   return (
     <div className="space-y-5">
       <div className="print:hidden">
@@ -31,11 +38,19 @@ export default function ReportPage() {
           description="Dönem raporu, canlı performans ve tarama geçmişi — trafik, içerik, AI görünürlüğü ve site skorunun değişimi."
           actions={
             // Musteriye verilecek tek belge ayri sayfada (A4 PDF + paylasim baglantisi)
-            <Button size="sm" asChild>
-              <Link href={siteHref(site.id, 'clientReport')}>
-                <UserRound className="h-4 w-4" aria-hidden /> Müşteri raporu
-              </Link>
-            </Button>
+            <>
+              <Button size="sm" variant="outline" asChild>
+                <Link href={`${siteHref(site.id, 'clientReport')}?gorunum=yapilacaklar` as any}>
+                  <ClipboardList className="h-4 w-4" aria-hidden /> Yapılacaklar
+                  {yeniIs > 0 && <span className="font-mono tabular-nums text-brand">({yeniIs} yeni)</span>}
+                </Link>
+              </Button>
+              <Button size="sm" asChild>
+                <Link href={siteHref(site.id, 'clientReport')}>
+                  <UserRound className="h-4 w-4" aria-hidden /> Müşteri raporu
+                </Link>
+              </Button>
+            </>
           }
         />
       </div>

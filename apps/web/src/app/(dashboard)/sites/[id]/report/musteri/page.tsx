@@ -1,12 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { ArrowLeft, FileDown, RefreshCw, UserRound } from 'lucide-react';
 import { useSiteContext } from '../../site-context';
 import { api } from '@/lib/api';
 import { siteHref } from '@/lib/site-routes';
-import { trTarih, type MusteriRaporu, type RaporGorunumu } from '@/lib/musteri-raporu';
+import { YAPILACAKLAR_GORULDU_OLAYI, raporGorunumu, trTarih, type MusteriRaporu, type RaporGorunumu } from '@/lib/musteri-raporu';
 import { SectionHeader } from '@/components/ui/section-header';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -33,8 +34,26 @@ export default function MusteriRaporuPage() {
   const [rapor, setRapor] = useState<MusteriRaporu | null>(null);
   const [hata, setHata] = useState<unknown>(null);
   const [yukleniyor, setYukleniyor] = useState(true);
-  const [gorunum, setGorunum] = useState<RaporGorunumu>('tam');
+  // ?gorunum=yapilacaklar: zil bildirimi ve rapor sayfasindaki dugme dogrudan is listesini acar
+  const arama = useSearchParams();
+  const [gorunum, setGorunum] = useState<RaporGorunumu>(() => raporGorunumu(arama?.get('gorunum')));
   const yazdir = useRaporYazdir(rapor, gorunum);
+
+  // Yeni cikan isler (01.12.2026): sayfa acilisinda okunur, listede "Yeni" etiketiyle isaretlenir.
+  // Yapılacaklar gorunumu acilinca "goruldu" yazilir; menu sayaci sifirlanir. Etiketler bu ziyaret
+  // boyunca kalir (okur neyin yeni oldugunu gorebilsin). Hata sessiz: etiket ve sayac yok.
+  const [yeniIsler, setYeniIsler] = useState<string[]>([]);
+  const gorulduYazildi = useRef(false);
+  useEffect(() => {
+    api.getYapilacaklarYeni(site.id).then((r) => setYeniIsler(r.basliklar)).catch(() => setYeniIsler([]));
+  }, [site.id]);
+  useEffect(() => {
+    if (gorunum !== 'yapilacaklar' || yeniIsler.length === 0 || gorulduYazildi.current) return;
+    gorulduYazildi.current = true;
+    api.yapilacaklarGoruldu(site.id)
+      .then(() => window.dispatchEvent(new Event(YAPILACAKLAR_GORULDU_OLAYI)))
+      .catch(() => { gorulduYazildi.current = false; });
+  }, [gorunum, yeniIsler, site.id]);
 
   const yukle = useCallback(async () => {
     setYukleniyor(true);
@@ -86,6 +105,9 @@ export default function MusteriRaporuPage() {
                 className={`h-8 rounded-md px-3 text-sm transition-colors duration-200 ${gorunum === g ? 'bg-muted font-medium text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
               >
                 {ad}
+                {g === 'yapilacaklar' && yeniIsler.length > 0 && (
+                  <span className="ml-1.5 font-mono text-label tabular-nums text-brand">({yeniIsler.length} yeni)</span>
+                )}
               </button>
             ))}
           </div>
@@ -108,7 +130,7 @@ export default function MusteriRaporuPage() {
       ) : rapor ? (
         <>
           <div className="mx-auto max-w-4xl rounded-lg border border-border bg-muted p-2 sm:p-4 print:hidden">
-            <RaporBelgesi rapor={rapor} gorunum={gorunum} className="rounded-lg border border-border p-5 sm:p-10" />
+            <RaporBelgesi rapor={rapor} gorunum={gorunum} yeniIsler={yeniIsler} className="rounded-lg border border-border p-5 sm:p-10" />
           </div>
           <RaporBaskiKopyasi rapor={rapor} gorunum={gorunum} />
         </>

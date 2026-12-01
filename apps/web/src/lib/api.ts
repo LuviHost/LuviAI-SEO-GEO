@@ -1995,6 +1995,14 @@ export const api = {
   getClientReport: (siteId: string) =>
     request<MusteriRaporu>(`/sites/${siteId}/client-report`),
 
+  /** Menu sayaci: sahibin henuz gormedigi yeni yapilacak isler (tarama sonrasi karsilastirma) */
+  getYapilacaklarYeni: (siteId: string) =>
+    request<{ sayi: number; basliklar: string[] }>(`/sites/${siteId}/client-report/yapilacaklar/yeni`),
+
+  /** Yapılacaklar gorunumu acildi: menu sayaci sifirlanir */
+  yapilacaklarGoruldu: (siteId: string) =>
+    request<{ ok: true }>(`/sites/${siteId}/client-report/yapilacaklar/goruldu`, { method: 'POST' }),
+
   listClientReportShares: (siteId: string) =>
     request<PaylasimOzeti[]>(`/sites/${siteId}/client-report/shares`),
 

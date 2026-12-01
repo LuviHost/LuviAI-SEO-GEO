@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import { siteDisplayName } from '@/lib/site-display';
+import { YAPILACAKLAR_GORULDU_OLAYI, yeniIsRozeti } from '@/lib/musteri-raporu';
 
 /**
  * SiteSidebar — baglama duyarli navigasyon.
@@ -97,6 +98,21 @@ function SiteNav({ siteId, path, onClose }: { siteId: string; path: string; onCl
   const { can } = useEntitlements();
   const groups = useMemo(() => siteNavGroups(siteId), [siteId]);
 
+  // Yeni cikan yapilacak isler (01.12.2026): "Rapor" ogesinde sayi rozeti. Sayfa degisince
+  // ve Yapılacaklar gorunumu "goruldu" deyince yeniden okunur. Hata sessiz: rozet yok.
+  const [yeniIs, setYeniIs] = useState(0);
+  useEffect(() => {
+    let iptal = false;
+    const oku = () => {
+      api.getYapilacaklarYeni(siteId)
+        .then((r) => { if (!iptal) setYeniIs(r.sayi); })
+        .catch(() => { if (!iptal) setYeniIs(0); });
+    };
+    oku();
+    window.addEventListener(YAPILACAKLAR_GORULDU_OLAYI, oku);
+    return () => { iptal = true; window.removeEventListener(YAPILACAKLAR_GORULDU_OLAYI, oku); };
+  }, [siteId, path]);
+
   // Daraltilabilir gruplar — tercih localStorage'da kalir
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   useEffect(() => {
@@ -149,7 +165,14 @@ function SiteNav({ siteId, path, onClose }: { siteId: string; path: string; onCl
               <ul id={listId} hidden={!expanded} className="space-y-0.5">
                 {group.items.map((item) => (
                   <li key={item.href}>
-                    <NavLink item={item} path={path} locked={!!item.feature && can(item.feature) === false} onClose={onClose} />
+                    <NavLink
+                      item={item}
+                      path={path}
+                      locked={!!item.feature && can(item.feature) === false}
+                      onClose={onClose}
+                      sayac={item.route === 'report' ? yeniIs : 0}
+                      sayacEtiketi="yeni yapılacak iş"
+                    />
                   </li>
                 ))}
               </ul>
@@ -162,14 +185,19 @@ function SiteNav({ siteId, path, onClose }: { siteId: string; path: string; onCl
 }
 
 function NavLink({
-  item, path, locked, onClose,
+  item, path, locked, onClose, sayac = 0, sayacEtiketi,
 }: {
   item: ResolvedNavItem;
   path: string;
   /** Yalniz KESIN kapaliysa kilitle — haklar yuklenmediyse can() null doner, flicker olmaz */
   locked: boolean;
   onClose?: () => void;
+  /** Ogede bekleyen yeni sey sayisi (ör. yeni yapilacak is); 0 → rozet yok */
+  sayac?: number;
+  /** Ekran okuyucu icin sayacin ne oldugu ("yeni yapılacak iş") */
+  sayacEtiketi?: string;
 }) {
+  const rozet = yeniIsRozeti(sayac);
   // Cati ogesi (Bot Takibi, Icerikler, Ayarlar) catisindaki her sayfada aktif gorunur
   const active = isItemActive(path, item);
   const Icon = item.icon;
@@ -186,6 +214,12 @@ function NavLink({
     >
       <Icon className="h-4 w-4 shrink-0" aria-hidden />
       <span className="truncate">{item.label}</span>
+      {rozet && !locked && (
+        <span className="ml-auto inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-brand px-1.5 font-mono text-label font-medium tabular-nums text-black">
+          {rozet}
+          <span className="sr-only"> {sayacEtiketi ?? 'yeni'}</span>
+        </span>
+      )}
       {locked && (
         <>
           <Lock className="ml-auto h-3 w-3 shrink-0 opacity-70" aria-hidden />

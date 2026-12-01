@@ -10,6 +10,7 @@ import { AppModule } from '../../api/dist/app.module.js';
 
 import { BrainGeneratorService } from '../../api/dist/sites/brain-generator.service.js';
 import { AuditService } from '../../api/dist/audit/audit.service.js';
+import { YapilacaklarTakipService } from '../../api/dist/client-report/yapilacaklar-takip.js';
 import { AutoFixService } from '../../api/dist/audit/auto-fix.service.js';
 import { TopicsService } from '../../api/dist/topics/topics.service.js';
 import { PipelineService } from '../../api/dist/articles/pipeline.service.js';
@@ -133,6 +134,7 @@ async function bootstrap() {
   const services = {
     brainGen: app.get(BrainGeneratorService),
     audit: app.get(AuditService),
+    yapilacaklar: app.get(YapilacaklarTakipService),
     autoFix: app.get(AutoFixService),
     topics: app.get(TopicsService),
     pipeline: app.get(PipelineService),
@@ -195,6 +197,8 @@ async function bootstrap() {
       // kullanicinin olcum hakkindan dusmez. Bilinmeyen deger 'user' sayilir.
       const kaynak = trigger === 'system' || trigger === 'test' ? trigger : 'user';
       const audit = await services.audit.runAudit(siteId, { trigger: kaynak });
+      // Yeni cikan yapilacak isler: menu sayaci + zil bildirimi (hata firlatmaz; AI yok)
+      await services.yapilacaklar.taramaSonrasi(siteId);
       return { auditId: audit.id, score: audit.overallScore };
     },
 
