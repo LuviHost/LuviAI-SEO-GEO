@@ -146,6 +146,14 @@ export interface RaporAi {
   yontemNotu: string;
 }
 
+/** Isi kim yapar (api client-report/is-rehberi.ts) */
+export type IsSahibi = 'gelistirici' | 'icerik' | 'site_sahibi';
+
+export interface IsKaynagi {
+  ad: string;
+  url: string;
+}
+
 export interface RaporAksiyon {
   baslik: string;
   aciklama: string | null;
@@ -153,6 +161,11 @@ export interface RaporAksiyon {
   efor: Efor | null;
   kaynak: 'plan' | 'tarama';
   durum: 'todo' | 'in_progress';
+  /** Dis ekibe devir alanlari — yalniz taramadan turetilen aksiyonda; 01.12.2026 oncesi paylasimlarda yok */
+  kim?: IsSahibi;
+  adimlar?: string[];
+  sayfalar?: string[];
+  kaynaklar?: IsKaynagi[];
 }
 
 export interface MusteriRaporu {
@@ -213,7 +226,15 @@ export interface RaporBolumu {
  * Bolumlerin bolunmesini baski kurallari yonetir (globals.css: kart/satir
  * bolunmez, baslik ilk blogundan ayrilmaz).
  */
-export function raporBolumleri(r: MusteriRaporu): RaporBolumu[] {
+export function raporBolumleri(r: MusteriRaporu, gorunum: RaporGorunumu = 'tam'): RaporBolumu[] {
+  if (gorunum === 'yapilacaklar') {
+    // Dis ekibe (ajans, gelistirici) iletilen liste: puan ve grafik yok, yalniz isler
+    return [
+      { id: 'kapak', baslik: 'Kapak', veriTarihi: null, yeniSayfa: false },
+      { id: 'aksiyon', baslik: 'Yapılacaklar', veriTarihi: r.generatedAt, yeniSayfa: true },
+      { id: 'yontem', baslik: 'Yöntem ve notlar', veriTarihi: null, yeniSayfa: false },
+    ];
+  }
   return [
     { id: 'kapak', baslik: 'Kapak', veriTarihi: null, yeniSayfa: false },
     { id: 'ozet', baslik: 'Yönetici özeti', veriTarihi: r.generatedAt, yeniSayfa: true },
@@ -343,9 +364,28 @@ export function gecerliRaporTokeni(token: unknown): token is string {
 }
 
 /** Musteriye gidecek tam adres — panelin kendi kokeni */
-export function paylasimAdresi(origin: string, p: Pick<PaylasimOzeti, 'token'>): string {
-  return `${origin.replace(/\/+$/, '')}/rapor/${p.token}`;
+export function paylasimAdresi(origin: string, p: Pick<PaylasimOzeti, 'token'>, gorunum: RaporGorunumu = 'tam'): string {
+  const adres = `${origin.replace(/\/+$/, '')}/rapor/${p.token}`;
+  return gorunum === 'yapilacaklar' ? `${adres}?gorunum=yapilacaklar` : adres;
 }
+
+/**
+ * Raporun gorunumu. 'yapilacaklar' (01.12.2026, sahip: "dis kaynaktan hizmet
+ * alana aktaralim"): ayni govdeden yalniz aksiyonlar — kim yapar, adimlar,
+ * etkilenen sayfalar, kaynaklar. Puan, grafik ve AI tablosu yok.
+ */
+export type RaporGorunumu = 'tam' | 'yapilacaklar';
+
+/** ?gorunum= degeri: yalniz bilinen deger, digerleri tam rapor */
+export function raporGorunumu(v: unknown): RaporGorunumu {
+  return v === 'yapilacaklar' ? 'yapilacaklar' : 'tam';
+}
+
+export const IS_SAHIBI_ETIKETI: Record<IsSahibi, string> = {
+  gelistirici: 'Geliştirici',
+  icerik: 'İçerik ekibi',
+  site_sahibi: 'Site sahibi',
+};
 
 /** Kalan gun (yukari yuvarlanir); suresi dolduysa 0 */
 export function kalanGun(sonGecerlilik: string, simdi: number): number {

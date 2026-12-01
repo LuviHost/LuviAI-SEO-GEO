@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { FileDown, Loader2, SearchX } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
-import type { PaylasilanRapor } from '@/lib/musteri-raporu';
+import type { PaylasilanRapor, RaporGorunumu } from '@/lib/musteri-raporu';
 import { Button } from '@/components/ui/button';
 import { BrandWordmark } from '@/components/brand-logo';
 import { RaporBelgesi } from '@/components/musteri-raporu/rapor-belgesi';
@@ -17,9 +17,9 @@ type Durum = { tur: 'yukleniyor' } | { tur: 'yok' } | { tur: 'hata'; mesaj: stri
  * (`.rapor-kagit` + `dark`, 19.11.2026): ziyaretcinin temasindan bagimsiz,
  * ana sayfa ve panelle ayni siyah sahne.
  */
-export function PaylasilanRaporGorunumu({ token }: { token: string }) {
+export function PaylasilanRaporGorunumu({ token, gorunum = 'tam' }: { token: string; gorunum?: RaporGorunumu }) {
   const [durum, setDurum] = useState<Durum>({ tur: 'yukleniyor' });
-  const yazdir = useRaporYazdir(durum.tur === 'hazir' ? durum.veri.rapor : null);
+  const yazdir = useRaporYazdir(durum.tur === 'hazir' ? durum.veri.rapor : null, gorunum);
 
   useEffect(() => {
     let iptal = false;
@@ -69,9 +69,10 @@ export function PaylasilanRaporGorunumu({ token }: { token: string }) {
             <RaporBelgesi
               rapor={durum.veri.rapor}
               paylasimSonu={durum.veri.paylasim.sonGecerlilik}
+              gorunum={gorunum}
               className="rounded-lg border border-border p-5 sm:p-10"
             />
-            <RaporBaskiKopyasi rapor={durum.veri.rapor} paylasimSonu={durum.veri.paylasim.sonGecerlilik} />
+            <RaporBaskiKopyasi rapor={durum.veri.rapor} paylasimSonu={durum.veri.paylasim.sonGecerlilik} gorunum={gorunum} />
           </>
         )}
       </main>

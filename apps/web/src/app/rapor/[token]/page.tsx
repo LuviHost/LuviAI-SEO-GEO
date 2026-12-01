@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
-import { gecerliRaporTokeni } from '@/lib/musteri-raporu';
+import { gecerliRaporTokeni, raporGorunumu } from '@/lib/musteri-raporu';
 import { PaylasilanRaporGorunumu } from './paylasilan-rapor';
 
 /**
@@ -22,8 +22,16 @@ export const metadata: Metadata = {
   referrer: 'no-referrer',
 };
 
-export default async function PaylasilanRaporPage({ params }: { params: Promise<{ token: string }> }) {
+export default async function PaylasilanRaporPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ token: string }>;
+  searchParams: Promise<{ gorunum?: string | string[] }>;
+}) {
   const { token } = await params;
   if (!gecerliRaporTokeni(token)) notFound();
-  return <PaylasilanRaporGorunumu token={token} />;
+  // ?gorunum=yapilacaklar: ayni paylasimin yalniz aksiyon gorunumu (dis ekibe iletilen baglanti)
+  const { gorunum } = await searchParams;
+  return <PaylasilanRaporGorunumu token={token} gorunum={raporGorunumu(gorunum)} />;
 }

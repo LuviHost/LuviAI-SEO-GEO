@@ -8,7 +8,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
-  RAPOR_TOKEN_DESENI, asistanSayilari, gecerliRaporTokeni, hucreSayisi, kalanGun, kalanOrnek, kpiMetni, paylasimAdresi, raporBolumleri,
+  RAPOR_TOKEN_DESENI, asistanSayilari, gecerliRaporTokeni, hucreSayisi, kalanGun, kalanOrnek, kpiMetni, paylasimAdresi, raporBolumleri, raporGorunumu,
   skorTonu, trSayi, trTarih, type MusteriRaporu,
 } from './musteri-raporu';
 
@@ -37,6 +37,29 @@ describe('raporBolumleri — ekran ve kagit ayni sira', () => {
     const b = Object.fromEntries(raporBolumleri(rapor).map((x) => [x.id, x]));
     expect(b.ai.veriTarihi).toBeNull();
     expect(b.seo.veriTarihi).toBe('2026-10-21T09:12:00.000Z');
+  });
+});
+
+/**
+ * 01.12.2026, sahip: "biz yapmayalim ama en azindan rapor cikaralim ki dis
+ * kaynaktan hizmet alana aktaralim". Ayni govdeden yalniz isler.
+ */
+describe('Yapilacaklar gorunumu — dis ekibe iletilen liste', () => {
+  it('yalniz kapak, aksiyonlar (yeni sayfadan) ve yontem; puan ve AI bolumu yok', () => {
+    const b = raporBolumleri(rapor, 'yapilacaklar');
+    expect(b.map((x) => x.id)).toEqual(['kapak', 'aksiyon', 'yontem']);
+    expect(b.find((x) => x.id === 'aksiyon')).toMatchObject({ baslik: 'Yapılacaklar', yeniSayfa: true });
+  });
+
+  it('?gorunum= yalniz bilinen deger; digerleri tam rapor', () => {
+    expect(raporGorunumu('yapilacaklar')).toBe('yapilacaklar');
+    for (const v of [undefined, '', 'tam', 'YAPILACAKLAR', ['yapilacaklar'], 'x']) expect(raporGorunumu(v)).toBe('tam');
+  });
+
+  it('yapilacaklar baglantisi ayni paylasimin gorunum parametresidir', () => {
+    const t = 'T'.repeat(32);
+    expect(paylasimAdresi('https://ranksup.ai', { token: t }, 'yapilacaklar')).toBe(`https://ranksup.ai/rapor/${t}?gorunum=yapilacaklar`);
+    expect(paylasimAdresi('https://ranksup.ai', { token: t }, 'tam')).toBe(`https://ranksup.ai/rapor/${t}`);
   });
 });
 

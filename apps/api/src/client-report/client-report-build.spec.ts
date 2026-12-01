@@ -314,6 +314,47 @@ describe('aksiyonlar', () => {
 });
 
 /**
+ * NEDEN (01.12.2026, sahip): "biz yapmayalim ama en azindan rapor cikaralim ki
+ * dis kaynaktan hizmet alana aktaralim". Taramadan turetilen her aksiyon dis
+ * ekibe devredilebilir olmali: kim yapar, nasil, hangi sayfalarda, hangi
+ * resmi belgeye gore. Kanitsiz is (llms.txt) devredilmez.
+ */
+describe('aksiyonlar — dis ekibe devir (yapilacaklar)', () => {
+  it('turetilen aksiyon kim / adimlar / kaynaklar tasir; meta aciklama aksiyonu etkilenen sayfalari listeler', () => {
+    const r = build();
+    const t = r.aksiyonlar.filter((a) => a.kaynak === 'tarama');
+    expect(t.length).toBeGreaterThan(0);
+    for (const a of t) {
+      expect(a.kim, a.baslik).toMatch(/^(gelistirici|icerik|site_sahibi)$/);
+      expect(a.adimlar?.length, a.baslik).toBeGreaterThan(0);
+      for (const k of a.kaynaklar ?? []) expect(k.url).toMatch(/^https:\/\//);
+    }
+    const meta = t.find((a) => a.baslik === 'Eksik meta açıklamaları yazın');
+    expect(meta).toMatchObject({ kim: 'icerik' });
+    expect(meta!.sayfalar).toEqual(expect.arrayContaining(['https://mukellef.co/fiyatlar', 'https://mukellef.co/sss']));
+    expect(meta!.sayfalar!.length).toBeLessThanOrEqual(10);
+  });
+
+  it('llms.txt bulgusu aksiyona donusmez (Google: gerekmez; Ahrefs / SE Ranking: etki yok)', () => {
+    const g = mukellefGirdisi();
+    const llms = (g.audit!.checks as any).llms_txt;
+    llms.issues = [{ severity: 'critical', type: 'llms_missing', checkId: 'llms_txt', description: 'llms.txt yok' }];
+    (g.audit!.issues as any[]).push(llms.issues[0]);
+    const r = build(g);
+    expect(r.aksiyonlar.map((a) => a.baslik)).not.toContain('llms.txt dosyası yayınlayın');
+  });
+
+  it('plan maddesine rehber uydurulmaz (yalniz taramadan turetilen aksiyonda)', () => {
+    const g = mukellefGirdisi();
+    g.aksiyonPlani = [{ title: 'Elle yazılan iş', description: 'Ajans yapacak', impact: 'high', effort: 'easy', status: 'todo', source: 'manual', sourceRef: null }];
+    const plan = build(g).aksiyonlar.find((a) => a.kaynak === 'plan');
+    expect(plan).toBeDefined();
+    expect(plan!.adimlar).toBeUndefined();
+    expect(plan!.kaynaklar).toBeUndefined();
+  });
+});
+
+/**
  * NEDEN: taramanin "AI arama gorunurlugu dusuk (20/100)" bulgusu taramanin
  * kendi AI adiminin skorunu tasir. Taramadan sonra daha yeni AI olcumu varsa
  * manset baska sayi (17/100) yazar ve ayni belgede iki AI skoru celisir

@@ -2,13 +2,13 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Check, Copy, Link2, Loader2, Trash2 } from 'lucide-react';
+import { Check, ClipboardList, Copy, Link2, Loader2, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { api } from '@/lib/api';
 import {
-  PAYLASIM_GUNLERI, VARSAYILAN_PAYLASIM_GUNU, kalanGun, paylasimAdresi, trTarih, type PaylasimOzeti,
+  PAYLASIM_GUNLERI, VARSAYILAN_PAYLASIM_GUNU, kalanGun, paylasimAdresi, trTarih, type PaylasimOzeti, type RaporGorunumu,
 } from '@/lib/musteri-raporu';
 
 /**
@@ -40,13 +40,14 @@ export function RaporPaylasim({ siteId }: { siteId: string }) {
     yenile();
   }, [yenile]);
 
-  const kopyala = async (p: PaylasimOzeti) => {
-    const adres = paylasimAdresi(origin, p);
+  const kopyala = async (p: PaylasimOzeti, gorunum: RaporGorunumu = 'tam') => {
+    const adres = paylasimAdresi(origin, p, gorunum);
+    const anahtar = `${p.token}:${gorunum}`;
     try {
       await navigator.clipboard.writeText(adres);
-      setKopyalanan(p.token);
-      toast.success('Bağlantı kopyalandı');
-      setTimeout(() => setKopyalanan((t) => (t === p.token ? null : t)), 2000);
+      setKopyalanan(anahtar);
+      toast.success(gorunum === 'yapilacaklar' ? 'Yapılacaklar bağlantısı kopyalandı' : 'Bağlantı kopyalandı');
+      setTimeout(() => setKopyalanan((t) => (t === anahtar ? null : t)), 2000);
     } catch {
       toast.message('Bağlantıyı elle kopyala', { description: adres });
     }
@@ -91,7 +92,8 @@ export function RaporPaylasim({ siteId }: { siteId: string }) {
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Raporun şu anki hâli dondurulur; müşterin giriş yapmadan görür. Sonraki taramalar paylaşılan bağlantıyı değiştirmez.
-            Bağlantı arama motorlarına kapalıdır ve istediğin an kaldırılabilir.
+            Bağlantı arama motorlarına kapalıdır ve istediğin an kaldırılabilir. “Yapılacaklar” bağlantısı aynı paylaşımı yalnız iş listesi
+            olarak açar; siteni yöneten ajansa ya da geliştiriciye onu gönder (bağlantıyı alan, tam raporu da açabilir).
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -125,8 +127,12 @@ export function RaporPaylasim({ siteId }: { siteId: string }) {
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5">
                   <Button size="sm" variant="outline" className="h-8" onClick={() => kopyala(p)}>
-                    {kopyalanan === p.token ? <Check className="h-3.5 w-3.5" aria-hidden /> : <Copy className="h-3.5 w-3.5" aria-hidden />}
+                    {kopyalanan === `${p.token}:tam` ? <Check className="h-3.5 w-3.5" aria-hidden /> : <Copy className="h-3.5 w-3.5" aria-hidden />}
                     Kopyala
+                  </Button>
+                  <Button size="sm" variant="outline" className="h-8" onClick={() => kopyala(p, 'yapilacaklar')}>
+                    {kopyalanan === `${p.token}:yapilacaklar` ? <Check className="h-3.5 w-3.5" aria-hidden /> : <ClipboardList className="h-3.5 w-3.5" aria-hidden />}
+                    Yapılacaklar bağlantısı
                   </Button>
                   <Button size="sm" variant="ghost" className="h-8 text-danger" onClick={() => kaldir(p)} aria-label="Bağlantıyı kaldır">
                     <Trash2 className="h-3.5 w-3.5" aria-hidden /> Kaldır

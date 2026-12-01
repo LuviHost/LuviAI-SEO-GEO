@@ -184,6 +184,15 @@ export interface RaporAi {
   markaAdlari?: Array<{ ad: string; cevap: number }>;
 }
 
+/** Isi kim yapar — rapor dis ekibe (ajans, gelistirici) devredilebilsin (is-rehberi.ts) */
+export type IsSahibi = 'gelistirici' | 'icerik' | 'site_sahibi';
+
+/** Adimin dayandigi birincil belge ya da adi verilen calisma */
+export interface IsKaynagi {
+  ad: string;
+  url: string;
+}
+
 export interface RaporAksiyon {
   baslik: string;
   aciklama: string | null;
@@ -191,6 +200,14 @@ export interface RaporAksiyon {
   efor: Efor | null;
   kaynak: 'plan' | 'tarama';
   durum: 'todo' | 'in_progress';
+  /** Isi kim yapar; yalniz taramadan turetilen aksiyonda. 01.12.2026 oncesi paylasim kayitlarinda yok */
+  kim?: IsSahibi;
+  /** Nasil yapilir — dis ekibe iletilecek adimlar */
+  adimlar?: string[];
+  /** Etkilenen ornek adresler (en fazla 10); tarama adres tutmadiysa bos */
+  sayfalar?: string[];
+  /** Adimlarin dayandigi resmi belgeler */
+  kaynaklar?: IsKaynagi[];
 }
 
 export interface MusteriRaporu {

@@ -23,6 +23,7 @@ import { isErrorProbe } from '../audit/citation-score.js';
 import { asHostname } from '../audit/citation-sources.js';
 import { unbrandedOnly } from '../audit/brand-in-query.js';
 import { fixRouteFor, fixRouteForIssue } from '../audit/fix-routes.js';
+import { isRehberi } from './is-rehberi.js';
 import {
   AI_DUSUK_ESIGI, AI_SKOR_YONTEMI, AKSIYON_TIP_METINLERI, BILGI_NOTLARI, GEO_SINYAL_ADI, OLCULMEDI, RAPOR_DISI_TIPLER, RAPOR_ONEM_DUZELTMESI,
   SAYFA_SORUNU_METINLERI, TIP_NEDENI, type HizSahaVerisi, TIP_ONCELIGI, TIP_ONERISI, aiGorunurlukAksiyonAciklamasi, aksiyonMetni, bulguMetni, hizAksiyonAciklamasi, kapsamCumlesi, kontrolMetni,
@@ -160,7 +161,7 @@ function nesne(v: unknown): Record<string, any> {
   return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, any>) : {};
 }
 
-type Issue = { severity?: string; type?: string; description?: string; checkId?: string; fixRoute?: string };
+type Issue = { severity?: string; type?: string; description?: string; checkId?: string; fixRoute?: string; page?: string };
 
 /**
  * Kayitli sorunlar — rapor onemiyle. Eski taramalarin "critical" yazdigi
@@ -816,6 +817,26 @@ function aksiyonSatiri(anahtar: string, issue: Issue): string {
 
 export const AKSIYON_SINIRI = 10;
 
+/**
+ * Raporda aksiyona DONUSMEYEN kontroller. llms.txt: Google AI rehberi "yeni
+ * makine okunur dosya gerekmez" diyor; Ahrefs (137 bin site) ve SE Ranking
+ * (300 bin alan adi) llms.txt ile AI alintisi arasinda iliski bulmadi. Dis
+ * ekibe "yayinlayin" diye is devretmek bos is yaptirmak olur (01.12.2026).
+ */
+const RAPOR_DISI_AKSIYONLAR: ReadonlySet<string> = new Set(['llms_txt']);
+
+/** Aksiyonun etkiledigi ornek adresler — sayfa sorunlariyla ayni kaynak (SAYFA_SORUNU_ALANI) */
+function aksiyonSayfalari(checks: Record<string, any>, sorunlar: Issue[]): string[] {
+  const out: string[] = [];
+  for (const i of sorunlar) {
+    const alan = SAYFA_SORUNU_ALANI[String(i.type ?? '')];
+    const details = nesne(nesne(checks[String(i.checkId ?? '')]).details);
+    if (alan?.ornek) out.push(...dizgeler(details[alan.ornek]));
+    if (typeof i.page === 'string' && /^https?:\/\//i.test(i.page)) out.push(i.page);
+  }
+  return [...new Set(out)].slice(0, ORNEK_SINIRI);
+}
+
 /** GEO sorununun checkId'si → checks.geo.methods kimligi (sinyal skoru icin) */
 const GEO_SINYALI: Record<string, string> = {
   geo_faq: 'faq_qa',
@@ -855,9 +876,17 @@ function aksiyonlariDerle(g: RaporGirdisi, ai: RaporAi): RaporAksiyon[] {
   const gorulen = new Set<string>();
   // Kritik once, sonra uyari; bilgi duzeyi bulgu aksiyona donusmez
   const sirali = onemSirali(tumSorunlar.filter(ciddi));
+  // Ayni aksiyon satirinin butun sorunlari: etkilenen sayfalar hepsinden toplanir
+  const satirSorunlari = new Map<string, Issue[]>();
   for (const issue of sirali) {
     const anahtar = aksiyonAnahtari(issue);
-    if (!anahtar || plandakiler.has(anahtar)) continue;
+    if (!anahtar) continue;
+    const satir = aksiyonSatiri(anahtar, issue);
+    satirSorunlari.set(satir, [...(satirSorunlari.get(satir) ?? []), issue]);
+  }
+  for (const issue of sirali) {
+    const anahtar = aksiyonAnahtari(issue);
+    if (!anahtar || plandakiler.has(anahtar) || RAPOR_DISI_AKSIYONLAR.has(anahtar)) continue;
     const satir = aksiyonSatiri(anahtar, issue);
     if (gorulen.has(satir)) continue;
     gorulen.add(satir);
@@ -882,6 +911,8 @@ function aksiyonlariDerle(g: RaporGirdisi, ai: RaporAi): RaporAksiyon[] {
     const metin = aksiyonMetni(anahtar, issue.type)!;
     // Gercek kullanicilar hiz esiklerini geciyorsa lab firsatlarinin aramaya etkisi sinirli
     const sahaGecti = anahtar === 'pagespeed' && hizSaha?.gecti === true;
+    // Dis ekibe devir: kim yapar, nasil yapilir, hangi belgeye dayanir (is-rehberi.ts)
+    const rehber = isRehberi(anahtar, issue.type);
     turetilen.push({
       baslik: metin.baslik,
       aciklama,
@@ -889,6 +920,8 @@ function aksiyonlariDerle(g: RaporGirdisi, ai: RaporAi): RaporAksiyon[] {
       efor: metin.efor,
       kaynak: 'tarama',
       durum: 'todo',
+      ...(rehber ? { kim: rehber.kim, adimlar: [...rehber.adimlar], kaynaklar: rehber.kaynaklar.map((k) => ({ ...k })) } : {}),
+      sayfalar: aksiyonSayfalari(checks, satirSorunlari.get(satir) ?? [issue]),
     });
   }
 
@@ -1140,6 +1173,7 @@ export function buildClientReport(g: RaporGirdisi, now: Date): MusteriRaporu {
     'AI asistanlarının yanıtları ölçümden ölçüme değişebilir; tek bir ölçüm kesin bir sıralama değildir.',
     'Anılma oranı ve ses payı, son 7 günde marka adı geçmeyen sorularla yapılan takip ölçümlerinden hesaplanır.',
     'Taramadan türetilen aksiyonların etki ve efor etiketleri kural tabanlıdır: etki çoğunlukla bulgunun önem düzeyinden gelir, görünürlüğe etkisi sınırlı adımlar (ör. robots.txt dosyasının yokluğu) “düşük etki” olarak işaretlenir; efor düzeltme yolundan gelir (RanksUp’ın otomatik düzeltebildiği dosyalar “kolay”).',
+    'Taramadan türetilen aksiyonlardaki “Nasıl yapılır” adımları ve kaynaklar Google Search Central, Bing, OpenAI, Anthropic ve Perplexity’nin resmî belgelerine dayanır; liste sitenizi yöneten ajansa ya da geliştiriciye olduğu gibi iletilebilir.',
     '“Henüz ölçülmedi” yazan alanlarda veri yoktur; bu alanlar sıfır olarak yorumlanmamalıdır.',
   ];
   if (!ai.olcum.olculemedi && (ai.olcum.takipSoru ?? 0) > 0) {
