@@ -6,7 +6,7 @@ import { ArrowLeft, FileDown, RefreshCw, UserRound } from 'lucide-react';
 import { useSiteContext } from '../../site-context';
 import { api } from '@/lib/api';
 import { siteHref } from '@/lib/site-routes';
-import { trTarih, type MusteriRaporu } from '@/lib/musteri-raporu';
+import { trTarih, type MusteriRaporu, type RaporGorunumu } from '@/lib/musteri-raporu';
 import { SectionHeader } from '@/components/ui/section-header';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -23,13 +23,18 @@ import { RaporPaylasim } from '@/components/musteri-raporu/rapor-paylasim';
  * "PDF indir" tarayicinin yazdir penceresidir (A4, bolum basina yeni sayfa,
  * koyu vitrin kagidi; globals.css "Musteri raporu"). "Bağlantı paylaş" raporun o anki
  * halini dondurur (rapor-paylasim.tsx).
+ *
+ * "Yapılacaklar" gorunumu (01.12.2026): ayni govdeden yalniz aksiyonlar — kim
+ * yapar, nasil yapilir, etkilenen sayfalar, resmi kaynak. Siteyi yoneten ajansa
+ * ya da gelistiriciye PDF ya da baglanti olarak iletilir; RanksUp isi yapmaz.
  */
 export default function MusteriRaporuPage() {
   const { site } = useSiteContext();
   const [rapor, setRapor] = useState<MusteriRaporu | null>(null);
   const [hata, setHata] = useState<unknown>(null);
   const [yukleniyor, setYukleniyor] = useState(true);
-  const yazdir = useRaporYazdir(rapor);
+  const [gorunum, setGorunum] = useState<RaporGorunumu>('tam');
+  const yazdir = useRaporYazdir(rapor, gorunum);
 
   const yukle = useCallback(async () => {
     setYukleniyor(true);
@@ -70,6 +75,26 @@ export default function MusteriRaporuPage() {
             </>
           }
         />
+        <div className="flex flex-wrap items-center gap-3">
+          <div role="group" aria-label="Rapor görünümü" className="inline-flex rounded-lg border border-border p-0.5">
+            {([['tam', 'Tam rapor'], ['yapilacaklar', 'Yapılacaklar']] as const).map(([g, ad]) => (
+              <button
+                key={g}
+                type="button"
+                aria-pressed={gorunum === g}
+                onClick={() => setGorunum(g)}
+                className={`h-8 rounded-md px-3 text-sm transition-colors duration-200 ${gorunum === g ? 'bg-muted font-medium text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+              >
+                {ad}
+              </button>
+            ))}
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {gorunum === 'yapilacaklar'
+              ? 'Puan ve grafik olmadan yalnız işler: kim yapar, nasıl yapılır, hangi sayfalar, hangi resmî kaynağa göre. Siteni yöneten ajansa ya da geliştiriciye ilet.'
+              : 'Müşteriye ya da yöneticiye verilecek tam rapor.'}
+          </p>
+        </div>
         <RaporPaylasim siteId={site.id} />
       </div>
 
@@ -83,9 +108,9 @@ export default function MusteriRaporuPage() {
       ) : rapor ? (
         <>
           <div className="mx-auto max-w-4xl rounded-lg border border-border bg-muted p-2 sm:p-4 print:hidden">
-            <RaporBelgesi rapor={rapor} className="rounded-lg border border-border p-5 sm:p-10" />
+            <RaporBelgesi rapor={rapor} gorunum={gorunum} className="rounded-lg border border-border p-5 sm:p-10" />
           </div>
-          <RaporBaskiKopyasi rapor={rapor} />
+          <RaporBaskiKopyasi rapor={rapor} gorunum={gorunum} />
         </>
       ) : null}
     </div>

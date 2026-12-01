@@ -7,8 +7,9 @@ import { CHART, PROVIDER_COLORS, PROVIDER_FALLBACK, PROVIDER_LABELS } from '@/li
 import { cn } from '@/lib/utils';
 import {
   AI_SONUC_ETIKETI, DURUM_ETIKETI, EFOR_ETIKETI, ETKI_ETIKETI, ONEM_ETIKETI,
-  asistanSayilari, hucreSayisi, kalanOrnek, kpiMetni, raporBolumleri, skorTonu, skorTuruMetni, trSayi, trTarih,
+  IS_SAHIBI_ETIKETI, asistanSayilari, hucreSayisi, kalanOrnek, kpiMetni, raporBolumleri, skorTonu, skorTuruMetni, trSayi, trTarih,
   type AiSonuc, type KontrolDurumu, type MusteriRaporu, type Olculemedi, type Onem, type RaporAiAsistan, type RaporBolumu,
+  type RaporGorunumu,
 } from '@/lib/musteri-raporu';
 
 /**
@@ -38,18 +39,22 @@ export function RaporBelgesi({
   paylasimSonu,
   className,
   kimlikOneki = 'rapor',
+  gorunum = 'tam',
 }: {
   rapor: MusteriRaporu;
+  /** 'yapilacaklar': yalniz aksiyonlar — dis ekibe (ajans, gelistirici) iletilecek liste */
+  gorunum?: RaporGorunumu;
   /** Baslik kimlik oneki — ekran ve baski kopyasi ayni sayfada; kimlikler cakismasin */
   kimlikOneki?: string;
   /** Herkese acik baglantidan aciliyorsa baglantinin son gecerlilik tarihi */
   paylasimSonu?: string | null;
   className?: string;
 }) {
-  const bolumler = raporBolumleri(rapor);
+  const bolumler = raporBolumleri(rapor, gorunum);
   const no = (id: RaporBolumu['id']) => bolumler.filter((b) => b.id !== 'kapak').findIndex((b) => b.id === id) + 1;
+  const yapilacaklar = gorunum === 'yapilacaklar';
   return (
-    <article lang="tr" className={cn('rapor-kagit dark bg-background text-foreground', className)} aria-label={`${rapor.site.ad} site raporu`}>
+    <article lang="tr" className={cn('rapor-kagit dark bg-background text-foreground', className)} aria-label={`${rapor.site.ad} ${yapilacaklar ? 'yapılacaklar listesi' : 'site raporu'}`}>
       {bolumler.map((b) => (
         <section
           key={b.id}
@@ -57,7 +62,7 @@ export function RaporBelgesi({
           className={cn('rapor-bolum', b.yeniSayfa && 'rapor-yeni-sayfa', !b.yeniSayfa && b.id !== 'kapak' && 'rapor-devam', b.id === 'kapak' && 'rapor-kapak')}
         >
           {b.id === 'kapak' ? (
-            <Kapak rapor={rapor} paylasimSonu={paylasimSonu ?? null} />
+            <Kapak rapor={rapor} paylasimSonu={paylasimSonu ?? null} yapilacaklar={yapilacaklar} />
           ) : (
             <>
               <BolumBasligi id={`${kimlikOneki}-${b.id}`} no={no(b.id)} baslik={b.baslik} veriTarihi={b.veriTarihi} />
@@ -191,7 +196,7 @@ function DurumIkonu({ durum }: { durum: KontrolDurumu }) {
 
 // ─── Kapak ──────────────────────────────────────────────────────────
 
-function Kapak({ rapor, paylasimSonu }: { rapor: MusteriRaporu; paylasimSonu: string | null }) {
+function Kapak({ rapor, paylasimSonu, yapilacaklar = false }: { rapor: MusteriRaporu; paylasimSonu: string | null; yapilacaklar?: boolean }) {
   return (
     <div className="flex min-h-[34rem] flex-col justify-between gap-10 py-6 print:min-h-[247mm] print:py-0">
       <div className="flex items-center justify-between gap-4 border-b border-border pb-5">
@@ -214,8 +219,10 @@ function Kapak({ rapor, paylasimSonu }: { rapor: MusteriRaporu; paylasimSonu: st
             <p className="mt-1 break-all font-mono text-sm text-muted-foreground">{rapor.site.url}</p>
           </div>
         </div>
-        <h1 className="mt-14 text-h1 font-medium">Site Raporu</h1>
-        <p className="mt-2 text-h3 font-medium text-dim">SEO · GEO · AI görünürlük</p>
+        <h1 className="mt-14 text-h1 font-medium">{yapilacaklar ? 'Yapılacaklar Listesi' : 'Site Raporu'}</h1>
+        <p className="mt-2 text-h3 font-medium text-dim">
+          {yapilacaklar ? 'Siteyi yöneten ekip için: ne, neden, nasıl' : 'SEO · GEO · AI görünürlük'}
+        </p>
         <p className="mt-10 text-sm text-muted-foreground">
           Rapor tarihi: <span className="font-medium text-foreground">{trTarih(rapor.generatedAt)}</span>
         </p>
@@ -789,10 +796,41 @@ function AksiyonBolumu({ rapor }: { rapor: MusteriRaporu }) {
               <p className="mr-1 text-sm font-medium">{a.baslik}</p>
               <Rozet ton={ETKI_ROZETI[a.etki]}>{ETKI_ETIKETI[a.etki]}</Rozet>
               {a.efor && <Rozet ton="cerceve">{EFOR_ETIKETI[a.efor]}</Rozet>}
+              {a.kim && <Rozet ton="info">{IS_SAHIBI_ETIKETI[a.kim]}</Rozet>}
               {a.durum === 'in_progress' && <Rozet ton="info">Devam ediyor</Rozet>}
             </div>
             {a.aciklama && <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{a.aciklama}</p>}
-            <p className="mt-1 text-label text-muted-foreground">{a.kaynak === 'plan' ? 'Aksiyon planından' : 'Tarama bulgusundan'}</p>
+            {a.adimlar && a.adimlar.length > 0 && (
+              <div className="mt-3">
+                <p className="v-rail">Nasıl yapılır</p>
+                <ol className="mt-1.5 list-decimal space-y-1 pl-5 text-sm leading-relaxed">
+                  {a.adimlar.map((adim) => <li key={adim}>{adim}</li>)}
+                </ol>
+              </div>
+            )}
+            {a.sayfalar && a.sayfalar.length > 0 && (
+              <div className="mt-3">
+                <p className="v-rail">Etkilenen sayfalar{a.sayfalar.length >= 10 ? ' (ilk 10)' : ''}</p>
+                <ul className="mt-1.5 space-y-0.5">
+                  {a.sayfalar.map((s) => <li key={s} className="break-all font-mono text-label text-muted-foreground">{s}</li>)}
+                </ul>
+              </div>
+            )}
+            {a.kaynaklar && a.kaynaklar.length > 0 && (
+              <div className="mt-3">
+                <p className="v-rail">Kaynak</p>
+                <ul className="mt-1.5 space-y-0.5 text-label">
+                  {a.kaynaklar.map((k) => (
+                    <li key={k.url}>
+                      {/* Kagitta tiklanamaz: adres de basilir */}
+                      <a href={k.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-foreground">{k.ad}</a>
+                      <span className="ml-1 hidden break-all font-mono text-muted-foreground print:inline">{k.url}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <p className="mt-2 text-label text-muted-foreground">{a.kaynak === 'plan' ? 'Aksiyon planından' : 'Tarama bulgusundan'}</p>
           </div>
         </li>
       ))}
