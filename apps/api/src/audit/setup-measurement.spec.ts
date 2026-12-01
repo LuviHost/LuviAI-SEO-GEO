@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { Logger } from '@nestjs/common';
 import { AuditService } from './audit.service.js';
@@ -442,6 +442,18 @@ describe('runAudit opts.aiOlcumu — kurulumda denetim asistanlara kendisi sorma
 // ── Uctan uca: kurulum zincirinin AI adimi (worker'in aynasi) ─────────────────
 
 describe('kurulum zinciri — TEK olcum hem gecmise hem denetime yazilir', () => {
+  // Zincir worker kablolamasinin aynasi: runSetupMeasurement `now` almaz, gercek saati okur.
+  // Kayitlar NOW'a gore yazildigi icin saat NOW'a sabitlenir; yoksa test 30 gunluk pencere
+  // dolunca kendiliginden kirilir (1 Aralik 2026: NOW-10 gunluk kayit "eski" sayildi).
+  // Yalniz Date sahte: zamanlayicilar ve sozler gercek kalir.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(NOW);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   /** Gercek AiCitationTrackerService + sahte olcum motoru: motor kac kez cagrildi sayilir */
   function zincir(opts: { kv?: ReturnType<typeof kvTable>; site?: { url?: string; plan?: string; role?: string } } = {}) {
     const kv = opts.kv ?? kvTable();
