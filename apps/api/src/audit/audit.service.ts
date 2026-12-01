@@ -11,6 +11,7 @@ import {
 import { PageSpeedService } from './pagespeed.service.js';
 import { GeoRunnerService } from './geo-runner.service.js';
 import { AiCitationService } from './ai-citation.service.js';
+import { AiCitationTrackerService } from './ai-citation-tracker.service.js';
 import { JobQueueService } from '../jobs/job-queue.service.js';
 import { AUDIT_ADVANCES_FROM } from '../sites/site-status.js';
 import { AUDIT_REUSE_WINDOW_MS, pickReusableAuditJob } from './audit-reuse.js';
@@ -728,6 +729,15 @@ export class AuditService {
     private readonly jobQueue: JobQueueService,
     @Optional() private readonly imageInventory?: ImageInventoryService,
     @Optional() private readonly urlInspection?: GscUrlInspectionService,
+    /**
+     * Panel taramasinin AI adimi olcumu KAYDA da yazar (01.12.2026): eskiden yalniz
+     * runForSite cagriliyor, sonuc yalniz denetimin checks'ine giriyordu; AI Gorunurluk
+     * sayfasi ve musteri raporu (AiCitationRun / snapshot okur) olcumu hic gormuyordu
+     * (kobipratik: 1 Aralik taramasi, raporda "AI olcumu 24 Kasim"). Kurulum zinciri
+     * ayni ilkeyle calisir (setup-measurement.ts): TEK olcum hem gecmise hem denetime.
+     * Yoksa (eski testler, elle kurulan servis) eski yol: runForSite.
+     */
+    @Optional() private readonly tracker?: AiCitationTrackerService,
   ) {}
 
   async getLatest(siteId: string) {
@@ -1005,9 +1015,18 @@ export class AuditService {
       // Kota acisindan yalnizca GERCEK kullanici taramasi hak tuketir.
       // 'test' de 'system' gibi davranir: dogrulama kosumu musterinin aylik
       // gorunurluk hakkini yiyemez.
-      : this.aiCitation.runForSite(siteId, 5, {
-        trigger: (opts.trigger ?? 'user') === 'user' ? 'user' : 'system',
-      });
+      : this.tracker
+        // Ayni olcum (runForSite, 5 soru, ayni tetik): snapshotSite ayrica gunluk snapshot'i ve
+        // kosum kaydini yazar. Ek maliyet yok; kota ve haftalik hak runForSite'ta ayni sekilde.
+        ? this.tracker.snapshotSite(siteId, {
+          trigger: (opts.trigger ?? 'user') === 'user' ? 'user' : 'system',
+        }).then((s) => {
+          aiAtlama.olcumAni = s.runAt;
+          return s.results as Awaited<ReturnType<AiCitationService['runForSite']>>;
+        })
+        : this.aiCitation.runForSite(siteId, 5, {
+          trigger: (opts.trigger ?? 'user') === 'user' ? 'user' : 'system',
+        });
     const [geoResult, citationResults] = await Promise.all([
       this.geo.runAudit(site.url),
       aiAdimi.catch((err) => {
