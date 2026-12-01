@@ -349,13 +349,14 @@ function kontrolleriDerle(checks: unknown): { kontroller: RaporKontrol[]; bilgiK
 /** Sayfa sorunu tipi → details'ten sayi ve ornek adres alanlari */
 const SAYFA_SORUNU_ALANI: Record<string, { sayi?: string; ornek?: string; not?: string }> = {
   meta_desc_missing: { sayi: 'missing', ornek: 'missingPages' },
-  meta_desc_short: { sayi: 'tooShort' },
+  // shortDescPages / shortTitlePages / duplicateH1Pages taramaya 01.12.2026'da eklendi; eski taramada yok
+  meta_desc_short: { sayi: 'tooShort', ornek: 'shortDescPages' },
   meta_title_missing: { sayi: 'missing', ornek: 'missingPages' },
-  meta_title_short: { sayi: 'tooShort' },
+  meta_title_short: { sayi: 'tooShort', ornek: 'shortTitlePages' },
   meta_title_long: { sayi: 'tooLong' },
   // missingH1Pages taramaya 22.10.2026'da eklendi; eski taramada yok (asagidaki not)
   h1_missing: { sayi: 'missing', ornek: 'missingH1Pages' },
-  h1_duplicate: { sayi: 'duplicates' },
+  h1_duplicate: { sayi: 'duplicates', ornek: 'duplicateH1Pages', not: 'Örnekler, birden çok sayfada tekrarlanan H1 başlığını taşıyan sayfalardır.' },
   js_shell_pages: { sayi: 'jsShellCount', ornek: 'jsShellPages' },
   image_alt_missing: { sayi: 'absent', ornek: 'missingAltPages', not: 'Örnekler, alt metni eksik görsellerin bulunduğu sayfalardır.' },
   image_alt_suspicious: { sayi: 'suspicious', ornek: 'suspiciousPages', not: 'Örnekler, bu görsellerin bulunduğu sayfalardır.' },
@@ -369,6 +370,9 @@ const SAYFA_SORUNU_ALANI: Record<string, { sayi?: string; ornek?: string; not?: 
   link_text_generic: { sayi: 'genericLinkPageCount', ornek: 'genericLinkExamples', not: 'Her satır sayfayı, bağlantı metnini ve bağlantının hedefini gösterir.' },
   google_not_indexed: { sayi: 'notIndexedCount', ornek: 'notIndexedPages' },
 };
+
+/** Ornek adresi taramaya SONRADAN eklenen tipler: eski taramada adres yok, bir sonraki taramada gelir */
+const ORNEGI_SONRADAN_EKLENEN: ReadonlySet<string> = new Set(['h1_missing', 'h1_duplicate', 'meta_title_short', 'meta_desc_short']);
 
 function sayfaSorunlariniDerle(checks: unknown, issues: Issue[]): RaporSayfaSorunu[] {
   const c = nesne(checks);
@@ -389,7 +393,7 @@ function sayfaSorunlariniDerle(checks: unknown, issues: Issue[]): RaporSayfaSoru
     // "tarama adres kaydetmiyor" bir ic nottu, musteriye bir sey soylemiyordu.
     let ornekNotu: string | null = alan.ornek ? alan.not ?? null : null;
     if (alan.ornek && ornekler.length === 0) {
-      ornekNotu = tur === 'h1_missing' ? 'Örnek sayfa adresleri bir sonraki taramadan sonra listelenir.' : null;
+      ornekNotu = ORNEGI_SONRADAN_EKLENEN.has(tur) ? 'Örnek sayfa adresleri bir sonraki taramadan sonra listelenir.' : null;
     }
     out.push({
       tur,
@@ -847,6 +851,33 @@ const GEO_SINYALI: Record<string, string> = {
   geo_depth: 'depth',
 };
 
+/**
+ * "AI asistanlarinin alintilayacagi soru-cevap icerikleri" (AI olcumu) ile
+ * "okurlarin sordugu sorulari gorunur soru-cevap olarak yanitlayin" (GEO
+ * sinyali) dis ekip icin AYNI istir: gercek sorulara sayfada gorunur cevap.
+ * Ikisi de varsa tek satirda birlesir (kobipratik raporu, 01.12.2026: ayri
+ * iki is gibi duruyordu). Etki ikisinin yuksegi; aciklama, adim, kaynak ve
+ * sayfalar birlesir, tekrar edenler atilir. Yerinde degistirir.
+ */
+function birlesikSoruCevap(liste: RaporAksiyon[], anahtarlar: string[]): void {
+  const ai = anahtarlar.indexOf('ai_citation');
+  const sss = anahtarlar.indexOf('geo_faq');
+  if (ai < 0 || sss < 0) return;
+  const a = liste[ai];
+  const b = liste[sss];
+  const tekil = <T,>(xs: T[], k: (x: T) => string) => xs.filter((x, i) => xs.findIndex((y) => k(y) === k(x)) === i);
+  liste[ai] = {
+    ...a,
+    aciklama: [a.aciklama, b.aciklama].filter(Boolean).join(' ') || null,
+    etki: ETKI_SIRA[b.etki] < ETKI_SIRA[a.etki] ? b.etki : a.etki,
+    adimlar: tekil([...(a.adimlar ?? []), ...(b.adimlar ?? [])], (x) => x),
+    kaynaklar: tekil([...(a.kaynaklar ?? []), ...(b.kaynaklar ?? [])], (x) => x.url),
+    sayfalar: tekil([...(a.sayfalar ?? []), ...(b.sayfalar ?? [])], (x) => x).slice(0, ORNEK_SINIRI),
+  };
+  liste.splice(sss, 1);
+  anahtarlar.splice(sss, 1);
+}
+
 function aksiyonlariDerle(g: RaporGirdisi, ai: RaporAi): RaporAksiyon[] {
   const plan: RaporAksiyon[] = g.aksiyonPlani
     .filter((i) => i.status === 'todo' || i.status === 'in_progress')
@@ -873,6 +904,8 @@ function aksiyonlariDerle(g: RaporGirdisi, ai: RaporAi): RaporAksiyon[] {
   const hizSaha = typeof hizSahaHam.gecti === 'boolean' ? (hizSahaHam as HizSahaVerisi) : null;
 
   const turetilen: RaporAksiyon[] = [];
+  /** turetilen ile ayni sira: aksiyonun kontrol anahtari (birlestirme icin) */
+  const turetilenAnahtar: string[] = [];
   const gorulen = new Set<string>();
   // Kritik once, sonra uyari; bilgi duzeyi bulgu aksiyona donusmez
   const sirali = onemSirali(tumSorunlar.filter(ciddi));
@@ -923,7 +956,9 @@ function aksiyonlariDerle(g: RaporGirdisi, ai: RaporAi): RaporAksiyon[] {
       ...(rehber ? { kim: rehber.kim, adimlar: [...rehber.adimlar], kaynaklar: rehber.kaynaklar.map((k) => ({ ...k })) } : {}),
       sayfalar: aksiyonSayfalari(checks, satirSorunlari.get(satir) ?? [issue]),
     });
+    turetilenAnahtar.push(anahtar);
   }
+  birlesikSoruCevap(turetilen, turetilenAnahtar);
 
   return [...plan, ...turetilen]
     .map((a, i) => ({ a, i }))
