@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { kaynakTablosu } from './landing-kaynak.js';
 
 /**
  * Landing page funnel analytics — kendi sistemimiz.
@@ -45,7 +46,7 @@ export class LandingAnalyticsService {
 
     const events = await this.prisma.landingEvent.findMany({
       where: { createdAt: { gte: since } },
-      select: { type: true, path: true, sessionId: true, meta: true, createdAt: true },
+      select: { type: true, path: true, sessionId: true, meta: true, utm: true, createdAt: true },
     });
 
     const byType: Record<string, number> = {};
@@ -96,6 +97,7 @@ export class LandingAnalyticsService {
       },
       byType,
       topCtas: Object.entries(ctaClicks).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([id, n]) => ({ id, count: n })),
+      kaynaklar: kaynakTablosu(events),
       topSections: Object.entries(sectionViews).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([id, n]) => ({ id, count: n })),
       timeline: Object.entries(dailyTimeline)
         .sort(([a], [b]) => a.localeCompare(b))

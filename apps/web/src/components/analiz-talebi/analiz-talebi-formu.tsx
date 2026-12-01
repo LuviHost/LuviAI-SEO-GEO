@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { Check, Loader2 } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
-import { trackCta } from '@/lib/landing-track';
+import { trackCta, trackPageview } from '@/lib/landing-track';
 
 /**
  * /ucretsiz-analiz akışı (01.12.2026, sahip: "ölçüm başlatma, sadece veri al; analiz sonucunu
@@ -12,6 +12,7 @@ import { trackCta } from '@/lib/landing-track';
  *
  * DÜRÜST ANİMASYON: tarama adımları YALNIZ gerçekten yapılan işi gösterir — alan adı denetimi,
  * ana sayfanın okunması, marka/başlığın çıkarılması (api analizOnKontrol; LLM yok, ölçüm yok).
+ * Tarama başlayınca alan adı /admin/leads'e "Yarım kaldı" olarak düşer; e-posta gelirse talep olur.
  * "Yapay zekâya soruldu" gibi yapılmayan bir adım GÖSTERİLMEZ; ölçümü ekip sonra yapar.
  *
  * Giriş: ?alan=ornek.com gelirse tarama kendiliğinden başlar (kobipratik reklam kartı).
@@ -54,7 +55,7 @@ export function AnalizTalebiFormu() {
     setAsama('taraniyor');
     setAdimlar(['suruyor', 'bekliyor', 'bekliyor']);
     trackCta('analiz_tara', { kaynak: kaynak.current });
-    const is = api.analizOnKontrol(temiz);
+    const is = api.analizOnKontrol(temiz, kaynak.current);
     try {
       await bekle(ADIM_MIN_MS);
       adimYap(0, 'tamam');
@@ -80,6 +81,8 @@ export function AnalizTalebiFormu() {
     const q = new URLSearchParams(window.location.search);
     const utm = q.get('utm_source');
     kaynak.current = utm && /^[a-z0-9._-]{1,40}$/i.test(utm) ? utm.toLowerCase() : null;
+    // /admin/landing "Kaynaklara göre": sayfayı açan oturum (kaynak utm'den, landing-track yapıştırır)
+    trackPageview();
     const gelen = (q.get('alan') ?? '').trim().slice(0, 200);
     if (gelen) {
       setAlan(gelen);

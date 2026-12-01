@@ -177,12 +177,14 @@ export default function KvkkPage() {
                 hâli, sonucu görmek için yazdığınız e-posta adresi ve isteğe bağlı ticari ileti onayınız. Ücretsiz analiz talebi
                 formunda (ranksup.ai/ucretsiz-analiz) bıraktığınız alan adı, sitenizin ana sayfasından okunan başlık ve marka
                 adı, e-posta adresiniz, isteğe bağlı ticari ileti onayınız ve sizi yönlendiren sitenin adı (ör. reklamın
-                yayımlandığı site) da bu bölüm kapsamında işlenir. Tekrar ölçüm
+                yayımlandığı site) da bu bölüm kapsamında işlenir. Bu formda taramayı başlattığınızda, e-posta adresinizi
+                bırakmasanız da alan adınız, IP özetiniz ve sizi yönlendiren site kaydedilir. Tekrar ölçüm
                 e-postası isterseniz ayrıca dil tercihiniz, onay zamanınız ve size gönderilen e-postaların kaydı.
               </li>
               <li>
                 <strong className="text-foreground">Amaç:</strong> markanızın yapay zekâ asistanlarındaki görünürlüğünü
-                ölçmek ve sonucu göstermek; analiz talebinde ölçümü ekibimizin yapıp sonucu e-postanıza göndermesi, kötüye kullanımı önlemek ve test hakkını sınırlamak, 30 Kasım 2026'dan sonraki
+                ölçmek ve sonucu göstermek; analiz talebinde ölçümü ekibimizin yapıp sonucu e-postanıza göndermesi; analiz
+                formunda taramayı başlatıp e-posta bırakmayan işletmelere sitelerindeki iletişim bilgileri üzerinden ulaşabilmek, kötüye kullanımı önlemek ve test hakkını sınırlamak, 30 Kasım 2026'dan sonraki
                 testlerde aynı kaynaktan (aynı IP özetiyle) yapılan testleri birlikte görüp size uygun dönüş yapmak, bu testle ilgili sizinle
                 iletişim kurmak; ticari ileti onayı verdiyseniz yapay zekâ görünürlüğüyle ilgili bilgilendirme ve kampanya
                 e-postaları göndermek; onay verirseniz sitenizi 15, 30, 60 ve 90.

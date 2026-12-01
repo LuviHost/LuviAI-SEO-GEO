@@ -9,7 +9,7 @@ import { ajansOlabilir, ayniKaynakMetni, bugunMu, denemeAciklamasi, denemeEtiket
 
 describe('sonuc adlari', () => {
   it('bes sonucun da etiketi, aciklamasi ve tonu var; bilinmeyen ad oldugu gibi gosterilir', () => {
-    for (const o of ['measured', 'cached', 'rate_limited', 'budget', 'failed', 'requested']) {
+    for (const o of ['measured', 'cached', 'rate_limited', 'budget', 'failed', 'requested', 'scanned']) {
       expect(denemeEtiketi(o), o).not.toBe(o);
       expect(denemeAciklamasi(o), o).not.toBe('');
       expect(denemeTonu(o), o).toMatch(/^text-/);
@@ -21,8 +21,8 @@ describe('sonuc adlari', () => {
 
   it('sunucudaki sonuc adlari ve etiketleriyle ayni (apps/api public-check-attempt.ts)', () => {
     const api = readFileSync(fileURLToPath(new URL('../../../api/src/audit/public-check-attempt.ts', import.meta.url)), 'utf8');
-    expect(api).toContain("export const ATTEMPT_OUTCOMES = ['measured', 'cached', 'rate_limited', 'budget', 'failed', 'requested'] as const;");
-    for (const o of ['measured', 'cached', 'rate_limited', 'budget', 'failed', 'requested']) {
+    expect(api).toContain("export const ATTEMPT_OUTCOMES = ['measured', 'cached', 'rate_limited', 'budget', 'failed', 'requested', 'scanned'] as const;");
+    for (const o of ['measured', 'cached', 'rate_limited', 'budget', 'failed', 'requested', 'scanned']) {
       expect(api, o).toContain(`${o}: '${denemeEtiketi(o)}',`);
     }
   });

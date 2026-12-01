@@ -26,7 +26,7 @@
  * Tavanlar yalniz olcum yapilmayan ("ucuz") denemeler icindir.
  */
 
-export const ATTEMPT_OUTCOMES = ['measured', 'cached', 'rate_limited', 'budget', 'failed', 'requested'] as const;
+export const ATTEMPT_OUTCOMES = ['measured', 'cached', 'rate_limited', 'budget', 'failed', 'requested', 'scanned'] as const;
 export type AttemptOutcome = (typeof ATTEMPT_OUTCOMES)[number];
 
 /** Yonetim panelinde ve bildirimde gorunen ad */
@@ -38,6 +38,9 @@ export const ATTEMPT_LABEL_TR: Record<AttemptOutcome, string> = {
   failed: 'Tamamlanamadı',
   // 01.12.2026: /ucretsiz-analiz — ölçüm YAPILMAZ; site + e-posta bırakıldı, analizi ekip gönderir
   requested: 'Analiz talebi',
+  // 01.12.2026: /ucretsiz-analiz taramasi basladi, e-posta birakilmadi (sahip: "yarim kalanlari da
+  // gorelim, kendimiz ulasalim"). E-posta birakilirsa ayni satir `requested` olur.
+  scanned: 'Yarım kaldı',
 };
 
 /** Olcum yapilmayan deneme: ayni IP'den 24 saatte en fazla bu kadari YAZILIR */
@@ -107,7 +110,8 @@ export function isCappedOutcome(outcome: AttemptOutcome): boolean {
  */
 export function emailPolicy(outcome: AttemptOutcome): 'always' | 'capped' | 'never' {
   if (outcome === 'measured') return 'always';
-  return outcome === 'failed' ? 'never' : 'capped';
+  // scanned: bildirimi hic gitmez (yarimYaz); yine de kural acik olsun
+  return outcome === 'failed' || outcome === 'scanned' ? 'never' : 'capped';
 }
 
 /**
@@ -165,6 +169,8 @@ export function attemptNotification(a: { domain: string; outcome: AttemptOutcome
     note = 'Günlük ücretsiz test tavanı dolduğu için bu deneme ölçülmedi.';
   } else if (a.outcome === 'requested') {
     note = 'Analiz talebi: ölçüm yapılmadı; ziyaretçi sonucun e-postayla gönderilmesini istedi.';
+  } else if (a.outcome === 'scanned') {
+    note = 'Analiz sayfasında tarama başladı, e-posta bırakılmadı; ölçüm yapılmadı.';
   } else {
     note = `Test tamamlanamadı${a.detail ? `: ${a.detail}` : '.'}`;
   }

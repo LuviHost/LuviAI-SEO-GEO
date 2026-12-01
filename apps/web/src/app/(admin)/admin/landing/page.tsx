@@ -86,6 +86,47 @@ export default function LandingAnalyticsPage() {
             </CardContent>
           </Card>
 
+          {/* Kaynaklara göre (01.12.2026): kobipratik vb. kaynaktan gelenler; tekil oturum sayılır */}
+          <Card>
+            <CardContent className="p-5">
+              <h3 className="text-base font-semibold">Kaynaklara göre</h3>
+              <p className="mt-1 mb-3 text-xs text-muted-foreground">
+                Tekil oturum. Kaynak, bağlantıdaki utm_source&apos;tur (ör. kobipratik). Tarama başlatıp e-posta bırakmayanların
+                alan adları /admin/leads&apos;te &quot;Yarım kaldı&quot; satırında.
+              </p>
+              {!data.kaynaklar || data.kaynaklar.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Henüz veri yok.</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead className="border-b">
+                      <tr>
+                        <th className="text-left py-2 font-semibold">Kaynak</th>
+                        <th className="text-right py-2 font-semibold">Oturum</th>
+                        <th className="text-right py-2 font-semibold">Analiz sayfası</th>
+                        <th className="text-right py-2 font-semibold">Taramayı başlattı</th>
+                        <th className="text-right py-2 font-semibold">E-posta bıraktı</th>
+                        <th className="text-right py-2 font-semibold">Üye oldu</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.kaynaklar.map((k) => (
+                        <tr key={k.kaynak} className="border-b last:border-0">
+                          <td className="py-2">{k.kaynak}</td>
+                          <td className="py-2 text-right tabular-nums">{k.oturum}</td>
+                          <td className="py-2 text-right tabular-nums">{k.analizSayfasi}</td>
+                          <td className="py-2 text-right tabular-nums">{k.taramaBaslatan}</td>
+                          <td className="py-2 text-right tabular-nums font-semibold">{k.epostaBirakan}</td>
+                          <td className="py-2 text-right tabular-nums">{k.kayit}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
           <div className="grid md:grid-cols-2 gap-3">
             {/* Top CTAs */}
             <Card>
