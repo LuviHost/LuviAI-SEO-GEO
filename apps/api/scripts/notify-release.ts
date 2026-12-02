@@ -24,6 +24,19 @@ const RELEASE_NOTES: Record<string, { title: string; body: string; link: string 
     ].join('\n\n'),
     link: '/sites',
   },
+  // 02.12.2026 — PR #202. Her cumlenin dayanagi: Google gen-ai-controls + gen-ai-attribution-factuality
+  // (24.11.2026), blog 2026/12/the-ai-search-conversation ve 2026/10/ai-training-control, Favorites
+  // belgesi, Anthropic bot sayfasi. Hepsi 02.12.2026'da birinci kaynaktan okundu.
+  '2026-12-google-ai': {
+    title: 'Google’ın Aralık 2026 yapay zekâ değişiklikleri panele işlendi',
+    body: [
+      'Favoriler: Google, “Preferred Sources” özelliğinin adını “Favoriler” yaptı. Analitik → Google AI sekmesindeki kart yeni düğme koduyla güncellendi. Okuyucu sitenizi favorilerine eklerse içeriğiniz ona AI Modu ve AI Bakışı’nda daha sık, Favori rozetiyle çıkabiliyor.',
+      'Search Console’da yeni bir ayar var: Ayarlar’daki “Search generative AI” ayarı sitenizi bu özelliklerden çıkarıyorsa bağlantılarınız AI Bakışı ve AI Modu’nda gösterilmez. Bir kez kontrol etmenizi öneririz.',
+      'Google-Extended: Google’a göre robots.txt’te bu botu engellemek yalnız eğitimi değil, Gemini gibi ürünlerde kaynak gösterilmeyi de sınırlıyor; AI Bakışı ve AI Modu’nu etkilemiyor. Site Skoru’ndaki açıklama buna göre güncellendi.',
+      'Bot Takibi: Sitenize eklediğiniz izleme kodu artık Claude-User, Claude-SearchBot ve Meta-ExternalFetcher ziyaretlerini de ayrı adla sayıyor.',
+    ].join('\n\n'),
+    link: '/sites',
+  },
 };
 
 const args = process.argv.slice(2);

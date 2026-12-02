@@ -10,6 +10,8 @@ import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { YeniRozet } from '@/components/yeni-rozet';
+import { GOOGLE_AI_ARALIK_2026_BITIS } from '@/lib/yeni-rozet';
 import { Badge } from '@/components/ui/badge';
 
 /**
@@ -204,7 +206,7 @@ export function GoogleAiSurfaceCard({ siteId, site }: { siteId: string; site?: a
       {/* ── Favoriler rehberi (eski adı Preferred Sources; enjeksiyon yok — kopyala-yapıştır) ── */}
       <Card>
         <CardHeader>
-          <h3 className="text-panel-3">Google "Favorilere ekle" butonu</h3>
+          <h3 className="text-panel-3 flex items-center gap-2 flex-wrap">Google "Favorilere ekle" butonu <YeniRozet bitis={GOOGLE_AI_ARALIK_2026_BITIS} title="Google Aralık 2026’da Preferred Sources adını Favorites yaptı; kart güncellendi" /></h3>
           <p className="text-xs text-muted-foreground mt-0.5 max-w-2xl">
             Okuyucu siteni favorilerine eklerse içeriğin o kişiye Top Stories'te ve AI Overviews / AI Mode'da destekleyen bağlantı olarak daha sık, <em>Favori</em> rozetiyle çıkar. Google Aralık 2026'da “Preferred Sources” adını “Favorites” yaptı; eski “Tercih edilen kaynak” metinli düğme ya da bağlantı kullanıyorsan “Favorilere ekle” olarak güncelle. Düğme zorunlu değil, okuyucuya kolaylık. Butonu site chrome'una (başlık/altbilgi, takip modülü) koy — makale gövdesine değil.
           </p>

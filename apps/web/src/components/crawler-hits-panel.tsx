@@ -10,6 +10,8 @@ import { buildBotRows, ingestNotices, normalizeCounts, sourceLabel, unknownText,
 import { CHART } from '@/lib/chart-colors';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { YeniRozet } from '@/components/yeni-rozet';
+import { GOOGLE_AI_ARALIK_2026_BITIS } from '@/lib/yeni-rozet';
 
 /**
  * Yuklenebilecek en buyuk log (bayt). Sunucudaki CrawlerIngestDto
@@ -117,6 +119,7 @@ export function CrawlerHitsPanel({ siteId }: { siteId: string }) {
           <div>
             <p className="text-panel-3 inline-flex items-center gap-2">
               <Bot className="h-4 w-4 text-muted-foreground" /> AI Crawler Trafiği
+              <YeniRozet bitis={GOOGLE_AI_ARALIK_2026_BITIS} title="Claude-User, Claude-SearchBot ve Meta-ExternalFetcher artık ayrı sayılıyor" />
             </p>
             {/* Google-Extended yazilmaz: ayri bir HTTP kullanici ajani yok, yalniz robots.txt
                 belirteci — sunucu logunda hic gorunmez

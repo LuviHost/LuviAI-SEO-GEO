@@ -21,6 +21,8 @@ import { MetricCard } from '@/components/ui/metric';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { EmptyState } from '@/components/empty-state';
 import { GoogleAiSurfaceCard } from '@/components/google-ai-surface-card';
+import { YeniRozet } from '@/components/yeni-rozet';
+import { GOOGLE_AI_ARALIK_2026_BITIS } from '@/lib/yeni-rozet';
 import { SearchOpportunitiesCard } from '@/components/search-opportunities-card';
 import { GaConversionChecklist } from '@/components/ga-conversion-checklist';
 import { AiTrafficCard } from '@/components/ai-traffic-card';
@@ -147,7 +149,7 @@ export function AnalyticsTab({ siteId, site }: { siteId: string; site?: any }) {
             <Lightbulb className="h-3.5 w-3.5 mr-1.5" aria-hidden /> Fırsatlar
           </TabsTrigger>
           <TabsTrigger value="google-ai">
-            <Sparkles className="h-3.5 w-3.5 mr-1.5" aria-hidden /> Google AI
+            <Sparkles className="h-3.5 w-3.5 mr-1.5" aria-hidden /> Google AI <YeniRozet bitis={GOOGLE_AI_ARALIK_2026_BITIS} />
           </TabsTrigger>
           <TabsTrigger value="ai-trafik">
             <Bot className="h-3.5 w-3.5 mr-1.5" aria-hidden /> AI trafiği
