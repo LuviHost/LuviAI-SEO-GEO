@@ -19,6 +19,8 @@ import type { BotVerdict } from './bot-verification.js';
 const BOT_REGISTRY: Record<string, RegExp> = {
   'GPTBot': /GPTBot/i,
   'OAI-SearchBot': /OAI-SearchBot/i,
+  // OpenAI bot sayfasi (developers.openai.com/api/docs/bots, 02.12.2026): "OAI-AdsBot is used to validate the safety of web pages submitted as ads on ChatGPT" — AI gorunurlugu degil, reklam acilis sayfasi denetimi
+  'OAI-AdsBot': /OAI-AdsBot/i,
   'ChatGPT-User': /ChatGPT-User/i,
   'ClaudeBot': /ClaudeBot/i,
   // Anthropic bot sayfasi (02.12.2026): ClaudeBot (egitim), Claude-User (kullanici istegi),

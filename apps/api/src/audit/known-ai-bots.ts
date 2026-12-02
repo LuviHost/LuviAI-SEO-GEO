@@ -47,6 +47,10 @@ export interface KnownAiBot {
  *  - Omgilibot: webz.io blogu botu anlatiyor ama robots.txt belirtecini
  *    vermiyor (sunucu kaydindaki UA "omgili/0.5").
  * DeepSeek ve xAI (Grok) icin resmi bot belgesi yok; bu listede de yoklar.
+ * GoogleOther 02.12.2026'da CIKARILDI (sahip karari): Google onu "non-Search uses such as
+ * one-off research and development crawls, without affecting Search" diye tanimliyor
+ * (gen-ai-controls) — AI egitim / AI arama / kullanici-tetikli kategorilerinin hicbiri degil.
+ * Ziyaretleri Bot Takibi'nde 'other' kategorisinde sayilmaya devam eder.
  * Belge kaynaklari (documented=true): OpenAI platform.openai.com/docs/bots,
  * Anthropic (yukarida), Google common crawlers, Apple Applebot, Common Crawl
  * commoncrawl.org/ccbot, Meta web crawlers, allenai.org/crawler,
@@ -72,7 +76,6 @@ export const KNOWN_AI_BOTS: readonly KnownAiBot[] = [
   { name: 'OAI-SearchBot',                 category: 'search', documented: true, description: 'ChatGPT Search indeksi' },
   { name: 'Claude-SearchBot',              category: 'search', documented: true, description: 'Claude arama indeksi' },
   { name: 'PerplexityBot',                 category: 'search', documented: true, description: 'Perplexity arama indeksi' },
-  { name: 'GoogleOther',                   category: 'search', documented: true, description: 'Google diger urunler (AI dahil)' },
   { name: 'DuckAssistBot',                 category: 'search', documented: true, description: 'DuckDuckGo AI cevaplari' },
   { name: 'YouBot',                        category: 'search', documented: true, description: 'You.com AI arama' },
   { name: 'Amazonbot',                     category: 'search', documented: true, description: 'Amazon Alexa+ / Rufus' },

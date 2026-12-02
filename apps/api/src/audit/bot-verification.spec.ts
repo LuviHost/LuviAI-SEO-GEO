@@ -214,3 +214,11 @@ describe('classifyBotHit', () => {
     expect(classifyBotHit({ bot: 'Meta-ExternalAgent', ip: '45.1.1.1' }, lookup)).toEqual({ verdict: 'unknown', reason: 'no-asn' });
   });
 });
+
+describe('OAI-AdsBot (02.12.2026, OpenAI bot sayfasi)', () => {
+  it('kendi listesi (adsbot.json) + OpenAI listeleriyle dogrulanir; adsbot listesi okunamazsa yalniz AdsBot etkilenir', () => {
+    expect(BOT_VERIFY_METHODS['OAI-AdsBot'].lists).toContain('openai-adsbot');
+    expect(BOT_VERIFY_METHODS['GPTBot'].lists).not.toContain('openai-adsbot');
+    expect(IP_LIST_SOURCES['openai-adsbot'].url).toBe('https://openai.com/adsbot.json');
+  });
+});

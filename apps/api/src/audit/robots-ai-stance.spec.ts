@@ -6,10 +6,10 @@ const find = (r: ReturnType<typeof parseRobotsAiStance>, name: string) => r.bots
 describe('parseRobotsAiStance', () => {
   it('bos robots.txt: hepsi unspecified, etkin allow, skorlanan isim 0', () => {
     const r = parseRobotsAiStance('');
-    expect(r.bots.length).toBe(27);
-    expect(r.unspecified).toBe(27);
+    expect(r.bots.length).toBe(26);
+    expect(r.unspecified).toBe(26);
     expect(r.bots.every((b) => b.effective === 'allow')).toBe(true);
-    expect(r.scored).toEqual({ allow: 0, block: 0, named: 0, total: 21 });
+    expect(r.scored).toEqual({ allow: 0, block: 0, named: 0, total: 20 });
   });
 
   it('wildcard tam kapatma: isimsiz botlar ETKIN block, stance unspecified kalir', () => {

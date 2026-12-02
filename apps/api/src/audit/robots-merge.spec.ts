@@ -89,10 +89,10 @@ describe('mergeRobotsTxt — mevcut kurallar korunur', () => {
     expect(robotsAllows(parseRobots(r.content), 'BadBot', '/')).toBe(false);
   });
 
-  it('dosya yoksa (null): resmi belgesi olan 15 bot isimle anilir, Content-Signal ve Sitemap eklenir', () => {
+  it('dosya yoksa (null): resmi belgesi olan 14 bot isimle anilir, Content-Signal ve Sitemap eklenir', () => {
     const r = mergeRobotsTxt(null, { contentSignal: SIGNAL, sitemapUrl: 'https://ornek.com/sitemap.xml' });
     const stance = parseRobotsAiStance(r.content);
-    expect(ROBOTS_MERGE_BOTS).toHaveLength(15);
+    expect(ROBOTS_MERGE_BOTS).toHaveLength(14);
     expect(stance.scored.named).toBe(ROBOTS_MERGE_BOTS.length);
     expect(r.addedBots).toEqual(ROBOTS_MERGE_BOTS.map((b) => b.name));
     expect(stance.scored.block).toBe(0);
@@ -118,7 +118,7 @@ describe('mergeRobotsTxt — yalniz resmi belgesi olan botlar eklenir (08.11.202
   it('ROBOTS_MERGE_BOTS = stance skoruna giren VE belgeli botlar; stance olcumu tum listeyi kullanmaya devam eder', () => {
     expect(ROBOTS_MERGE_BOTS.every((b) => b.documented && b.category !== 'user-triggered')).toBe(true);
     expect(STANCE_SCORED_BOTS.length - ROBOTS_MERGE_BOTS.length).toBe(6);
-    expect(KNOWN_AI_BOTS).toHaveLength(27);
+    expect(KNOWN_AI_BOTS).toHaveLength(26);
   });
 
   it('dosyada belgesiz bir bot zaten anilmissa dokunulmaz (mevcut satir korunur)', () => {

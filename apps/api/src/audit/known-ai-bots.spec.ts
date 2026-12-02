@@ -9,8 +9,8 @@ import {
  */
 describe('KNOWN_AI_BOTS', () => {
   it('27 bot, isimler benzersiz', () => {
-    expect(KNOWN_AI_BOTS.length).toBe(27);
-    expect(new Set(KNOWN_AI_BOT_NAMES).size).toBe(27);
+    expect(KNOWN_AI_BOTS.length).toBe(26);
+    expect(new Set(KNOWN_AI_BOT_NAMES).size).toBe(26);
   });
 
   it('bayat / yanlis yazilmis isimler listede yok', () => {
