@@ -37,6 +37,19 @@ const RELEASE_NOTES: Record<string, { title: string; body: string; link: string 
     ].join('\n\n'),
     link: '/sites',
   },
+  // 02.12.2026 — PR #204. Dayanak: Search Analytics API belgesi (brandedClassification, webMultimodal),
+  // Search Central blogu 2026/12/search-generative-ai-insights, Google using-gen-ai-content, IPTC Photo
+  // Metadata standardi. Hepsi 02.12.2026'da birinci kaynaktan okundu.
+  '2026-12-google-ai-2': {
+    title: 'Analitik’e Google’dan iki yeni veri eklendi',
+    body: [
+      'Markasız tıklama payı: Search Console bağlı sitelerde Analitik → Genel’deki karta Google’ın kendi markalı / markasız sınıflandırması da eklendi. Google bu veriyi yalnız yeterli trafiği olan mülklere veriyor; sitenizde yoksa bu satır görünmez.',
+      'Görselle arama: Google Lens, Circle to Search ve Google’a görsel yükleyerek yapılan aramalardan gelen tıklama ve gösterim ayrı bir kartta (bu aramalardan gösterim aldıysanız).',
+      'Google AI sekmesinde, Search Console Insights’a kademeli eklenen “Generative AI features” kartının ne gösterdiği anlatılıyor: AI Bakışı ve AI Modu’nda göründüğünüz soru grupları ve gösterim payı.',
+      'RanksUp’ın ürettiği makale görselleri artık yapay zekâ ile üretildiklerini bildiren standart IPTC bilgisini taşıyor. Google bunu e-ticaret siteleri için zorunlu tutuyor.',
+    ].join('\n\n'),
+    link: '/sites',
+  },
 };
 
 const args = process.argv.slice(2);
