@@ -10,6 +10,8 @@ import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { YeniRozet } from '@/components/yeni-rozet';
+import { GOOGLE_AI_ARALIK_2026_BITIS } from '@/lib/yeni-rozet';
 import { Badge } from '@/components/ui/badge';
 
 /**
@@ -18,7 +20,8 @@ import { Badge } from '@/components/ui/badge';
  * Google bu veriyi API ile VERMİYOR; tek yol Search Console'daki "Üretken AI"
  * raporunun CSV export'u. Kullanıcı dosyayı yükler → önizleme (yanlış dosya
  * koruması) → içe aktar → grafik. Yanında: AI-Mode-şüpheli sorgular
- * (sezgisel) ve Preferred Sources rehberi (enjeksiyon yok, kopyala-yapıştır).
+ * (sezgisel) ve Favoriler rehberi (eski adı Preferred Sources; enjeksiyon yok,
+ * kopyala-yapıştır). Kaynak: developers.google.com/search/docs/appearance/favorites
  */
 
 // Dogru dosya (tarih tablosu, Dates.csv) birkac KB; 200 KB ustu yanlis tablodur
@@ -95,7 +98,7 @@ export function GoogleAiSurfaceCard({ siteId, site }: { siteId: string; site?: a
   })();
   const lang = site?.language === 'en' ? 'en' : 'tr';
   const snippet = `<script async src="https://news.google.com/swg/js/v1/publisher.js"></script>\n<div google-add-preferred-source-btn data-lang="${lang}"></div>`;
-  const deepLink = host ? `https://www.google.com/preferences/source?q=${host}` : 'https://www.google.com/preferences/source';
+  const deepLink = host ? `https://www.google.com/preferences/favorites?q=${host}` : 'https://www.google.com/preferences/favorites';
   const copy = (text: string) => navigator.clipboard.writeText(text).then(() => toast.success('Kopyalandı'), () => toast.error('Kopyalanamadı'));
 
   const hasSeries = Array.isArray(series?.series) && series.series.length > 0;
@@ -200,18 +203,18 @@ export function GoogleAiSurfaceCard({ siteId, site }: { siteId: string; site?: a
         </Card>
       )}
 
-      {/* ── Preferred Sources rehberi (enjeksiyon yok — kopyala-yapıştır) ── */}
+      {/* ── Favoriler rehberi (eski adı Preferred Sources; enjeksiyon yok — kopyala-yapıştır) ── */}
       <Card>
         <CardHeader>
-          <h3 className="text-panel-3">Google "Tercih Edilen Kaynak" butonu</h3>
+          <h3 className="text-panel-3 flex items-center gap-2 flex-wrap">Google "Favorilere ekle" butonu <YeniRozet bitis={GOOGLE_AI_ARALIK_2026_BITIS} title="Google Aralık 2026’da Preferred Sources adını Favorites yaptı; kart güncellendi" /></h3>
           <p className="text-xs text-muted-foreground mt-0.5 max-w-2xl">
-            Okuyucular seni <em>tercih edilen kaynak</em> olarak seçerse Google Top Stories'te öne çıkarsın ve AI Overviews / AI Mode'da "tercih edilen" rozeti alabilirsin (600 bin+ kaynak seçildi). Butonu site chrome'una (başlık/altbilgi, takip modülü) koy — makale gövdesine değil.
+            Okuyucu siteni favorilerine eklerse içeriğin o kişiye Top Stories'te ve AI Overviews / AI Mode'da destekleyen bağlantı olarak daha sık, <em>Favori</em> rozetiyle çıkar. Google Aralık 2026'da “Preferred Sources” adını “Favorites” yaptı; eski “Tercih edilen kaynak” metinli düğme ya da bağlantı kullanıyorsan “Favorilere ekle” olarak güncelle. Düğme zorunlu değil, okuyucuya kolaylık. Butonu site chrome'una (başlık/altbilgi, takip modülü) koy — makale gövdesine değil.
           </p>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="text-xs text-muted-foreground flex items-start gap-1.5">
             <Info className="h-3.5 w-3.5 mt-0.5 shrink-0" />
-            <span>Uygunluk: yalnız alan adı / alt alan adı seviyesinde (alt dizin olmaz) ve sitenin Google'ın kaynak aracında listelenmiş olması gerekir. Buton görünmüyorsa siten henüz listelenmemiş olabilir — o zaman alttaki bağlantıyı kullan.</span>
+            <span>Uygunluk: yalnız alan adı / alt alan adı seviyesinde (alt dizin olmaz), sitenin Google'ın favoriler aracında listelenmiş olması ve AI Overviews / AI Mode için Search Console'da üretken AI özelliklerinden çıkarılmamış olması gerekir. Buton görünmüyorsa siten henüz listelenmemiş olabilir — o zaman alttaki bağlantıyı kullan.</span>
           </div>
           <pre className="font-mono text-vitrin-rail rounded-md border bg-muted/40 p-3 overflow-x-auto whitespace-pre">{snippet}</pre>
           <div className="flex items-center gap-2 flex-wrap">

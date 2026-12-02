@@ -8,13 +8,15 @@
  * taramada 27/27 alamiyordu. Bu dosya ikisini de besler.
  *
  * KATEGORI — stance skoru icin belirleyici (defter: user-initiated-ai-fetchers-
- * ignore-robots-txt, 2 bagimsiz kaynak): kullanici-tetikli fetcher'lar
- * (ChatGPT-User, Perplexity-User, Claude-User...) bir insanin AI sohbeti
- * sirasinda sayfayi canli ceker ve robots.txt'e GUVENILIR UYMAZ. Onlari
- * "bilincli robots durusu" olcumune katmak yaniltici: robots.txt'te anilmalari
- * ne erisimi engeller ne de acar. Bu yuzden stance skoru yalniz training +
- * search botlarindan hesaplanir; user-triggered botlar panelde bilgi olarak
- * ayri gosterilir.
+ * ignore-robots-txt, 2 bagimsiz kaynak): kullanici-tetikli fetcher'lar bir
+ * insanin AI sohbeti sirasinda sayfayi canli ceker. ChatGPT-User ("robots.txt
+ * rules may not apply") ve Perplexity-User ("generally ignores robots.txt")
+ * robots.txt'e GUVENILIR UYMAZ. ISTISNA Claude-User: Anthropic botlarinin
+ * robots.txt'e uydugunu yaziyor ve Claude-User icin istisna koymuyor (bot
+ * sayfasi 02.12.2026 okundu) — bu yuzden robots-check onu kritik bot sayar.
+ * Stance skoru yine de yalniz training + search botlarindan hesaplanir:
+ * kullanici-tetikli cekim bilincli bir "tarama durusu" degil, bir insanin
+ * istegi. user-triggered botlar panelde bilgi olarak ayri gosterilir.
  */
 
 export type AiBotCategory = 'training' | 'search' | 'user-triggered';
@@ -56,7 +58,7 @@ export const KNOWN_AI_BOTS: readonly KnownAiBot[] = [
   { name: 'GPTBot',                        category: 'training', documented: true,  description: 'OpenAI ChatGPT egitim crawler\'i' },
   { name: 'ClaudeBot',                     category: 'training', documented: true,  description: 'Anthropic Claude egitim crawler\'i' },
   { name: 'anthropic-ai',                  category: 'training', documented: false, description: 'Anthropic genel (emekli belirtec)' },
-  { name: 'Google-Extended',               category: 'training', documented: true,  description: 'Gemini egitim (Google Search\'i etkilemez)' },
+  { name: 'Google-Extended',               category: 'training', documented: true,  description: 'Gemini egitimi + Gemini vb. urunlerde kaynak gosterme (Google Search ve AI Bakisi\'ni etkilemez)' },
   { name: 'Applebot-Extended',             category: 'training', documented: true,  description: 'Apple Intelligence egitim' },
   { name: 'CCBot',                         category: 'training', documented: true,  description: 'Common Crawl (egitim verisi)' },
   { name: 'cohere-ai',                     category: 'training', documented: false, description: 'Cohere egitim' },
@@ -75,7 +77,7 @@ export const KNOWN_AI_BOTS: readonly KnownAiBot[] = [
   { name: 'YouBot',                        category: 'search', documented: true, description: 'You.com AI arama' },
   { name: 'Amazonbot',                     category: 'search', documented: true, description: 'Amazon Alexa+ / Rufus' },
   { name: 'Diffbot',                       category: 'search', documented: true, description: 'Diffbot bilgi grafigi' },
-  // ── Kullanici-tetikli fetcher'lar (robots.txt garantisi YOK)
+  // ── Kullanici-tetikli fetcher'lar (robots.txt uyumu isletmeciye gore degisir; Claude-User uyar)
   { name: 'ChatGPT-User',                  category: 'user-triggered', documented: true,  description: 'ChatGPT sohbet sirasinda canli sayfa cekimi' },
   { name: 'Claude-User',                   category: 'user-triggered', documented: true,  description: 'Claude sohbet sirasinda canli sayfa cekimi' },
   { name: 'Perplexity-User',               category: 'user-triggered', documented: true,  description: 'Perplexity sohbet sirasinda canli sayfa cekimi' },

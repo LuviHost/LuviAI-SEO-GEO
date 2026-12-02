@@ -295,7 +295,7 @@ export default function AgentReadinessPage() {
                         <span className="text-muted-foreground">{stance.unspecified} kural yok</span>
                       </div>
                       {stance.scored && (
-                        <div className="text-label text-muted-foreground mt-1" title="ChatGPT-User, Perplexity-User, Claude-User gibi kullanıcı-tetikli fetcher'lar bir insanın AI sohbeti sırasında sayfayı canlı çeker ve robots.txt'e güvenilir uymaz — bu yüzden 'bilinçli duruş' skoruna katılmazlar.">
+                        <div className="text-label text-muted-foreground mt-1" title="ChatGPT-User, Perplexity-User, Claude-User gibi kullanıcı-tetikli fetcher'lar bir insanın AI sohbeti sırasında sayfayı canlı çeker; bu bir tarama tercihi değil, kişinin isteği olduğu için 'bilinçli duruş' skoruna katılmazlar. OpenAI ve Perplexity bu çekimlerde robots.txt'in uygulanmayabileceğini yazıyor; Anthropic ise Claude-User dahil botlarının robots.txt'e uyduğunu söylüyor.">
                           Skora giren: {stance.scored.named}/{stance.scored.total} eğitim + AI arama botu · kullanıcı-tetikli fetcher&apos;lar skor dışı
                         </div>
                       )}

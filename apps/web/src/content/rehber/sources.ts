@@ -30,6 +30,14 @@ const ERISIM_SON = '2026-11-29';
 const ERISIM_TURKIYE = '2026-11-14';
 /** 25.11.2026'da eklenen kaynaklar (google-ai-modu) */
 const ERISIM_AI_MODU = '2026-11-25';
+/**
+ * 02.12.2026'da okunan Google kaynaklari: gen-ai-controls (son guncelleme 24.11.2026) ve
+ * gen-ai-attribution-factuality (24.11.2026). Verbatim: "Your site must also be included in Search
+ * generative AI features in Search Console." · Search Console ayari: "Exclude my site's links and content
+ * from Search generative AI features". Generative AI performance report yardim sayfasi ayni gun yeniden
+ * okundu: metrikler Clicks, Impressions, CTR (01.12.2026 blog: "we are adding clicks and average CTR").
+ */
+const ERISIM_ARALIK = '2026-12-02';
 
 export const SRC = {
   openaiBots: {
@@ -82,10 +90,19 @@ export const SRC = {
   },
   // 25.11.2026 okundu. Verbatim: "includes impressions for the following generative AI capabilities on Google Search:"
   // AI Overviews, AI Mode · "As of August 31, 2026, we've rolled out these insights to all websites worldwide." ·
-  // "Search Console doesn't include data from experiments in Search Labs" · yalniz gosterim tanimi (tiklama yok).
+  // "Search Console doesn't include data from experiments in Search Labs". 02.12.2026 yeniden okundu: metrikler
+  // Clicks, Impressions, CTR (tiklama 01.12.2026'da eklendi; pozisyon yok).
   gscGenAiReport: {
     id: 'gsc-genai-report', title: 'Generative AI performance report (Search)', publisher: 'Search Console Yardım',
-    url: 'https://support.google.com/webmasters/answer/16984139?hl=en', accessed: ERISIM_AI_MODU,
+    url: 'https://support.google.com/webmasters/answer/16984139?hl=en', accessed: ERISIM_ARALIK,
+  },
+  googleGenAiControls: {
+    id: 'google-gen-ai-controls', title: 'Control how your content is used for generative AI at Google (son güncelleme 24.11.2026)', publisher: 'Google Search Central',
+    url: 'https://developers.google.com/search/docs/fundamentals/gen-ai-controls', accessed: ERISIM_ARALIK,
+  },
+  googleGenAiAttribution: {
+    id: 'google-gen-ai-attribution', title: 'Attribution and factuality in Search generative AI features (son güncelleme 24.11.2026)', publisher: 'Google Search Central',
+    url: 'https://developers.google.com/search/docs/fundamentals/gen-ai-attribution-factuality', accessed: ERISIM_ARALIK,
   },
   googleTrBlog: {
     id: 'google-tr-blog', title: 'Türkiye’de AI Modu ve AI Bakışı dönemi başlıyor (18 Şubat 2026)', publisher: 'Google Türkiye Blogu',

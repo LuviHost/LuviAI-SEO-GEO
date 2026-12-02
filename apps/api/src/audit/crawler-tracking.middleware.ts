@@ -21,6 +21,10 @@ const BOT_REGISTRY: Record<string, RegExp> = {
   'OAI-SearchBot': /OAI-SearchBot/i,
   'ChatGPT-User': /ChatGPT-User/i,
   'ClaudeBot': /ClaudeBot/i,
+  // Anthropic bot sayfasi (02.12.2026): ClaudeBot (egitim), Claude-User (kullanici istegi),
+  // Claude-SearchBot (arama). Ikisi /ClaudeBot/ desenine uymadigi icin bu yoldan kayboluyordu.
+  'Claude-User': /Claude-User/i,
+  'Claude-SearchBot': /Claude-SearchBot/i,
   'Claude-Web': /Claude-Web/i,
   'PerplexityBot': /PerplexityBot/i,
   'Perplexity-User': /Perplexity-User/i,
@@ -35,6 +39,7 @@ const BOT_REGISTRY: Record<string, RegExp> = {
   'cohere-ai': /cohere-ai/i,
   'DuckAssistBot': /DuckAssistBot/i,
   'Meta-ExternalAgent': /Meta-ExternalAgent/i,
+  'Meta-ExternalFetcher': /Meta-ExternalFetcher/i,
   'Mistral': /Mistral/i,
   'DeepSeek': /DeepSeek/i,
 };
@@ -451,7 +456,7 @@ export class CrawlerBeaconCounter {
   }
 }
 
-function detectBotName(ua: string): string | null {
+export function detectBotName(ua: string): string | null {
   for (const [name, re] of Object.entries(BOT_REGISTRY)) {
     if (re.test(ua)) return name;
   }

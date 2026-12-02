@@ -34,6 +34,7 @@ const K = {
   googleAi: { ad: 'Google Search Central: AI özellikleri ve web siteniz', url: 'https://developers.google.com/search/docs/appearance/ai-features' },
   googleAiRehber: { ad: 'Google Search Central: AI aramasına hazırlık rehberi', url: 'https://developers.google.com/search/docs/fundamentals/ai-optimization-guide' },
   robotsMeta: { ad: 'Google Search Central: robots meta etiketi ve X-Robots-Tag', url: 'https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag' },
+  googleAiKontrol: { ad: 'Google Search Central: içeriğin Google’ın üretken yapay zekâsında kullanımını yönetme', url: 'https://developers.google.com/search/docs/fundamentals/gen-ai-controls' },
   robotsGiris: { ad: 'Google Search Central: robots.txt nedir', url: 'https://developers.google.com/search/docs/crawling-indexing/robots/intro' },
   rfc9309: { ad: 'RFC 9309: Robots Exclusion Protocol', url: 'https://www.rfc-editor.org/rfc/rfc9309.html' },
   siteHaritasi: { ad: 'Google Search Central: site haritası oluşturma ve gönderme', url: 'https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap' },
@@ -314,9 +315,10 @@ export const KONTROL_REHBERI: Readonly<Record<string, IsRehberi>> = {
     kim: 'gelistirici',
     adimlar: [
       'Sayfalardaki noindex, nosnippet ve max-snippet yönergelerinin bilinçli olup olmadığını kontrol edin.',
-      'Bilinçli değilse kaldırın: Google’a göre AI Bakışı ve AI Modu’nda kaynak olmanın tek teknik şartı sayfanın dizinde ve önizlemeye açık olmasıdır.',
+      'Bilinçli değilse kaldırın: Google’a göre AI Bakışı ve AI Modu’nda kaynak olmanın sayfa şartı dizinde ve önizlemeye açık olmasıdır.',
+      'Search Console → Ayarlar’da “Search generative AI” ayarının siteyi AI özelliklerinden çıkarmadığını kontrol edin; bu ayar sitenin sayfalarından görünmez, yalnız Search Console’a erişimi olanlar görür.',
     ],
-    kaynaklar: [K.googleAi, K.robotsMeta],
+    kaynaklar: [K.googleAi, K.googleAiKontrol, K.robotsMeta],
   },
   geo_faq: {
     kim: 'icerik',

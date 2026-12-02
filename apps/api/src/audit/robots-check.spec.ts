@@ -27,6 +27,14 @@ describe('computeRobotsCheck (yontem v3 — alti kritik bot)', () => {
     expect(r.score).toBe(100);
     expect(types(r)).toEqual(['robots_ai_training_blocked']);
     expect(r.issues[0].severity).toBe('info');
+    // Google-Extended egitimin yaninda Gemini'de kaynak gostermeyi de sinirlar (gen-ai-controls)
+    expect(r.issues[0].description).toMatch(/Gemini/);
+    expect(r.issues[0].description).toMatch(/AI Bakışı ve AI Modu'nu etkilemez/);
+  });
+
+  it('Google-Extended yoksa egitim engeli metni Gemini notu tasimaz', () => {
+    const r = computeRobotsCheck('User-agent: GPTBot\nDisallow: /\n\nUser-agent: *\nAllow: /\nSitemap: https://x.com/s.xml');
+    expect(r.issues[0].description).toBe('Eğitim botları engelli (GPTBot). Bu canlı AI cevaplarını etkilemez; bilinçli bir tercihse sorun değil.');
   });
 
   it('AI arama botu engelli → uyari + orantili puan kaybi (6 botun 1i: 30 * 5/6 = 25)', () => {

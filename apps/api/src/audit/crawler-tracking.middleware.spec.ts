@@ -404,3 +404,13 @@ describe('beacon sayaci — IP dogrulamasi', () => {
     expect((prisma.aiCrawlerHit.upsert.mock.calls[0][0] as any).update).toEqual({ hits: { increment: 1 } });
   });
 });
+
+describe('detectBotName — Anthropic ve Meta botlari ayri adla (02.12.2026)', () => {
+  it('Claude-User, Claude-SearchBot ve Meta-ExternalFetcher taninir; ClaudeBot degismez', async () => {
+    const { detectBotName } = await import('./crawler-tracking.middleware.js');
+    expect(detectBotName('Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Claude-User/1.0; +Claude-User@anthropic.com)')).toBe('Claude-User');
+    expect(detectBotName('Mozilla/5.0 (compatible; Claude-SearchBot/1.0; +searchbot@anthropic.com)')).toBe('Claude-SearchBot');
+    expect(detectBotName('meta-externalfetcher/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler)')).toBe('Meta-ExternalFetcher');
+    expect(detectBotName('Mozilla/5.0 (compatible; ClaudeBot/1.0; +claudebot@anthropic.com)')).toBe('ClaudeBot');
+  });
+});

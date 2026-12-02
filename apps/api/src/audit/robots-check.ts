@@ -170,7 +170,12 @@ export function computeRobotsCheck(robotsTxt: string | null): CheckResult {
     issues.push({
       severity: 'info',
       type: 'robots_ai_training_blocked',
-      description: `Eğitim botları engelli (${trainingBlocked.slice(0, 5).join(', ')}${trainingBlocked.length > 5 ? '…' : ''}). Bu canlı AI cevaplarını etkilemez; bilinçli bir tercihse sorun değil.`,
+      // Google-Extended yalniz egitim degil, Gemini gibi urunlerde grounding'i de sinirlar
+      // (developers.google.com/search/docs/fundamentals/gen-ai-controls, 24.11.2026).
+      description: `Eğitim botları engelli (${trainingBlocked.slice(0, 5).join(', ')}${trainingBlocked.length > 5 ? '…' : ''}). `
+        + (trainingBlocked.includes('Google-Extended')
+          ? "Bu canlı AI cevaplarını etkilemez; tek istisna Google-Extended: Google'a göre Gemini gibi Google ürünlerinde sitenin kaynak gösterilmesini de sınırlar, Google AI Bakışı ve AI Modu'nu etkilemez. Bilinçli bir tercihse sorun değil."
+          : 'Bu canlı AI cevaplarını etkilemez; bilinçli bir tercihse sorun değil.'),
       fixable: false,
     });
   }

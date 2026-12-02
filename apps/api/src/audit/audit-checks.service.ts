@@ -822,8 +822,9 @@ export class AuditChecksService {
   // ───────────────────────────────────────────────────────────
   //  15. Google AI cevaplarına uygunluk (noindex / nosnippet)
   // ───────────────────────────────────────────────────────────
-  // Google: AI Bakisi / AI Modu'nda kaynak olmanin tek teknik sarti sayfanin
-  // dizinde ve snippet ile gosterilebilir olmasi. nosnippet ve max-snippet:0
+  // Google: AI Bakisi / AI Modu'nda kaynak olmanin sayfa sarti dizinde ve snippet
+  // ile gosterilebilir olmasi; site sarti Search Console'daki "Search generative AI"
+  // ayari (okunamaz → yalniz bilgi satiri). nosnippet ve max-snippet:0
   // icerigi bu iki yuzeye girdi olmaktan da cikarir (google-ai-eligibility.ts).
   private checkGoogleAiEligibility(c: CrawlResult): CheckResult {
     const id = 'google_ai_eligibility';
