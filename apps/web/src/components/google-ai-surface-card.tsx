@@ -18,7 +18,7 @@ import { Badge } from '@/components/ui/badge';
  * Google AI yüzeyi — AI Overviews / AI Mode.
  *
  * Google bu veriyi API ile VERMİYOR; tek yol Search Console'daki "Üretken AI"
- * raporunun CSV export'u. Kullanıcı dosyayı yükler → önizleme (yanlış dosya
+ * raporunun CSV export'u (01.12.2026'dan beri gösterim + tıklama + TO). Kullanıcı dosyayı yükler → önizleme (yanlış dosya
  * koruması) → içe aktar → grafik. Yanında: AI-Mode-şüpheli sorgular
  * (sezgisel) ve Favoriler rehberi (eski adı Preferred Sources; enjeksiyon yok,
  * kopyala-yapıştır). Kaynak: developers.google.com/search/docs/appearance/favorites
@@ -113,7 +113,7 @@ export function GoogleAiSurfaceCard({ siteId, site }: { siteId: string; site?: a
               <Sparkles className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden /> Google üretken AI görünümleri (AI Overviews + AI Mode)
             </h3>
             <p className="text-xs text-muted-foreground mt-1 max-w-2xl [&_strong]:font-medium [&_strong]:text-foreground">
-              Google bu veriyi API ile vermiyor. Search Console → Performans → <strong>Üretken AI</strong> raporu → Dışa aktar → <strong>tarih tablosu (CSV)</strong> dosyasını yükle. Yalnız gösterim gelir; AI Overviews / AI Mode ayrımı yok.
+              Google bu veriyi API ile vermiyor. Search Console → Performans → <strong>Üretken AI</strong> raporu → Dışa aktar → <strong>tarih tablosu (CSV)</strong> dosyasını yükle. Gösterim, tıklama ve tıklama oranı gelir (tıklama 1 Aralık 2026 sonrası dışa aktarımlarda); AI Overviews / AI Mode ayrımı ve sorgu yok.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -129,6 +129,7 @@ export function GoogleAiSurfaceCard({ siteId, site }: { siteId: string; site?: a
               <div className="font-medium">Önizleme — {fileName}</div>
               <div className="text-xs text-muted-foreground">
                 {preview.rows} gün · {preview.from} → {preview.to} · toplam {formatNum(preview.totalImpressions)} gösterim
+                {preview.totalClicks !== null && preview.totalClicks !== undefined ? ` · ${formatNum(preview.totalClicks)} tıklama` : ''}
                 · kolon: {Object.entries(preview.mapping ?? {}).map(([k, v]) => `${k}=${v}`).join(', ')}
               </div>
               {preview.suspiciousNote && (
@@ -151,6 +152,12 @@ export function GoogleAiSurfaceCard({ siteId, site }: { siteId: string; site?: a
                   <div className="text-metric-lg tabular-nums">{formatNum(series.totals.last28)}</div>
                   <div className="v-rail mt-1">son 28 gün AI gösterimi</div>
                 </div>
+                {series.totals.clicks28 !== null && series.totals.clicks28 !== undefined && (
+                  <div>
+                    <div className="text-metric-lg tabular-nums">{formatNum(series.totals.clicks28)}</div>
+                    <div className="v-rail mt-1">son 28 gün AI tıklaması{series.totals.ctr28 !== null ? ` · TO %${String(series.totals.ctr28).replace('.', ',')}` : ''}</div>
+                  </div>
+                )}
                 {series.totals.deltaPct !== null && (
                   <Badge variant={series.totals.deltaPct >= 0 ? 'success' : 'warning'}>{series.totals.deltaPct >= 0 ? '+' : ''}{series.totals.deltaPct}% önceki 28 güne göre</Badge>
                 )}
@@ -163,6 +170,9 @@ export function GoogleAiSurfaceCard({ siteId, site }: { siteId: string; site?: a
                   <YAxis {...CHART_AXIS} width={44} />
                   <Tooltip content={<ChartTooltip />} />
                   <Line type="monotone" dataKey="impressions" stroke={CHART[1]} strokeWidth={2} name="AI gösterimi" dot={false} />
+                  {series.series.some((r: any) => r.clicks !== null && r.clicks !== undefined) && (
+                    <Line type="monotone" dataKey="clicks" stroke={CHART[2]} strokeWidth={2} name="AI tıklaması" dot={false} connectNulls={false} />
+                  )}
                 </LineChart>
               </ChartContainer>
             </>

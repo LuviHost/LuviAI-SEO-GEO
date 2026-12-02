@@ -2,8 +2,9 @@
  * GSC "Generative AI" performans raporu CSV parser — saf, bagimliliksiz.
  *
  * Google'in raporu (support.google.com/webmasters/answer/16984139) AI
- * Overviews + AI Mode gorunumlerini BIRLESIK ve YALNIZ GOSTERIM olarak
- * verir; tiklama/CTR/pozisyon yok, API yok, tek cikis UI export. Kolon
+ * Overviews + AI Mode gorunumlerini BIRLESIK verir. 01.12.2026'dan beri
+ * metrikler: Clicks, Impressions, CTR (blog 2026/12/search-generative-ai-insights).
+ * Ortalama pozisyon (Position) YOK; API yok, tek cikis UI export. Kolon
  * basliklari resmi dokumante degil — parser EN/TR basliklari esnek esler,
  * bilinmeyen kolonlari yok sayar, eksikte beklenen kolonlari listeleyen
  * acik hata verir. ILK GERCEK EXPORT ile fixture dogrulanacak.
@@ -11,7 +12,11 @@
  * YANLIS DOSYA KORUMASI (kirmizi-takim): normal Performans raporunun tarih
  * dosyasi (Tarih/Tiklama/Gosterim/TO/Pozisyon) bu basliklarin ust kumesi;
  * sessizce yutulsa normal arama gosterimleri "AI gorunurlugu" diye cizilirdi.
- * Tiklama kolonu DOLU (sifirdan buyuk deger) ise reddedilir.
+ * Eskiden "tiklama > 0" ile ayriliyordu; 01.12.2026'da Google AI raporuna
+ * tiklama ekleyince dogru dosya da reddedilmeye basladi. Simdiki ayirt edici:
+ * POZISYON kolonu dolu ise reddedilir (AI raporunda pozisyon yok). Ikinci
+ * savunma servis katmaninda: gunluk AI gosterimi normal aramanin yarisini
+ * asarsa onizlemede uyari (google-ai-surface.service.ts SUSPICIOUS_RATIO).
  */
 
 export interface GscAiCsvRow {
@@ -30,7 +35,7 @@ export interface GscAiCsvParse {
   warnings: string[];
 }
 
-export type GscAiCsvErrorCode = 'EMPTY' | 'NO_HEADER_MATCH' | 'HAS_CLICKS' | 'NO_ROWS';
+export type GscAiCsvErrorCode = 'EMPTY' | 'NO_HEADER_MATCH' | 'HAS_POSITION' | 'NO_ROWS';
 
 export class GscAiCsvError extends Error {
   constructor(public readonly code: GscAiCsvErrorCode, message: string) {
@@ -143,7 +148,7 @@ export function parseGscAiCsv(text: string): GscAiCsvParse {
 
   const warnings: string[] = [];
   const byDate = new Map<string, GscAiCsvRow>();
-  let clicksPositive = 0;
+  let positionFilled = 0;
 
   for (let li = 1; li < lines.length; li++) {
     const cells = splitCsvLine(lines[li], delimiter);
@@ -153,15 +158,15 @@ export function parseGscAiCsv(text: string): GscAiCsvParse {
     if (impressions === null) { warnings.push(`Satır ${li + 1}: gösterim okunamadı`); continue; }
     const clicks = idx.clicks !== undefined ? parseNumber(cells[idx.clicks] ?? '') : null;
     const position = idx.position !== undefined ? parseNumber(cells[idx.position] ?? '') : null;
-    if (clicks !== null && clicks > 0) clicksPositive++;
+    if (position !== null && position > 0) positionFilled++;
     if (byDate.has(date)) warnings.push(`${date} birden fazla satırda — son satır alındı`);
-    byDate.set(date, { date, impressions: Math.round(impressions), clicks, position });
+    byDate.set(date, { date, impressions: Math.round(impressions), clicks: clicks === null ? null : Math.round(clicks), position });
   }
 
-  if (clicksPositive > 0) {
+  if (positionFilled > 0) {
     throw new GscAiCsvError(
-      'HAS_CLICKS',
-      `Bu dosya normal Performans raporuna benziyor (${clicksPositive} satırda tıklama > 0). Üretken AI raporu tıklama vermez — `
+      'HAS_POSITION',
+      `Bu dosya normal Performans raporuna benziyor (${positionFilled} satırda ortalama pozisyon var). Üretken AI raporunda pozisyon kolonu olmaz — `
       + 'yanlış rapor yüklenirse normal arama gösterimleri "AI görünürlüğü" diye çizilir. Lütfen Üretken AI raporunun export\'unu yükleyin.',
     );
   }
