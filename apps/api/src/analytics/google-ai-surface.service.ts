@@ -6,15 +6,20 @@ import { assessAiModeQuery, summarizeAiMode, type AiModeAssessment } from './ai-
 /**
  * Google AI yuzeyi — AI Overviews / AI Mode.
  *
- * Urunun 7 saglayicisi Google'in AI yuzeylerini hic kapsamiyor (Gemini API
- * != AI Overviews). Google birinci-taraf veriyi yalniz GSC UI export'uyla
- * veriyor (API yok). Bu servis:
+ * Google birinci-taraf AI Overviews / AI Mode verisini yalniz GSC UI
+ * export'uyla veriyor (Search Analytics API'de bu tur yok, 02.12.2026 kontrol).
+ * 01.12.2026'dan beri raporda tiklama ve TO da var. Bu servis:
  *   1) CSV import — onizleme + yanlis-dosya korumasi + idempotent upsert
- *   2) gosterim serisi — panel grafigi
+ *   2) gosterim + tiklama serisi — panel grafigi
  *   3) AI-Mode-suphesi sorgular — mevcut GSC snapshot'larindan sezgisel liste
  */
 
 const SURFACE = 'gen_ai';
+
+function sumClicks(rows: Array<{ clicks: number | null }>): number | null {
+  const filled = rows.filter((r) => r.clicks !== null);
+  return filled.length ? filled.reduce((a, r) => a + (r.clicks ?? 0), 0) : null;
+}
 /** Ayni gunun normal arama gosteriminin bu orani asiliyorsa "yanlis dosya?" uyarisi */
 const SUSPICIOUS_RATIO = 0.5;
 
@@ -55,6 +60,7 @@ export class GoogleAiSurfaceService {
       from: parsed.rows[0].date,
       to: parsed.rows[parsed.rows.length - 1].date,
       totalImpressions: parsed.rows.reduce((a, r) => a + r.impressions, 0),
+      totalClicks: sumClicks(parsed.rows),
       mapping: parsed.mapping,
       delimiter: parsed.delimiter === '\t' ? 'tab' : parsed.delimiter,
       warnings: parsed.warnings.slice(0, 10),
@@ -90,6 +96,7 @@ export class GoogleAiSurfaceService {
       from: parsed.rows[0].date,
       to: parsed.rows[parsed.rows.length - 1].date,
       totalImpressions: parsed.rows.reduce((a, r) => a + r.impressions, 0),
+      totalClicks: sumClicks(parsed.rows),
       suspiciousDays: suspicious,
       warnings: parsed.warnings.slice(0, 10),
     };
@@ -101,22 +108,29 @@ export class GoogleAiSurfaceService {
     const rows = await this.prisma.gscAiVisibilitySnapshot.findMany({
       where: { siteId, surface: SURFACE, date: { gte: since } },
       orderBy: { date: 'asc' },
-      select: { date: true, impressions: true, meta: true },
+      select: { date: true, impressions: true, clicks: true, meta: true },
     });
-    const series = rows.map((r) => ({ date: r.date.toISOString().slice(0, 10), impressions: r.impressions }));
+    const series = rows.map((r) => ({ date: r.date.toISOString().slice(0, 10), impressions: r.impressions, clicks: r.clicks }));
     const cut28 = Date.now() - 28 * 86_400_000;
     const cut56 = Date.now() - 56 * 86_400_000;
-    const sum = (from: number, to: number) => rows
-      .filter((r) => r.date.getTime() >= from && r.date.getTime() < to)
-      .reduce((a, r) => a + r.impressions, 0);
+    const inRange = (from: number, to: number) => rows.filter((r) => r.date.getTime() >= from && r.date.getTime() < to);
+    const sum = (from: number, to: number) => inRange(from, to).reduce((a, r) => a + r.impressions, 0);
     const last28 = sum(cut28, Number.POSITIVE_INFINITY);
     const prev28 = sum(cut56, cut28);
+    // Tiklama yalniz 01.12.2026 sonrasi export'larda var; eski satirlar null → toplam yalniz dolu gunlerden
+    const recent = inRange(cut28, Number.POSITIVE_INFINITY).filter((r) => r.clicks !== null);
+    const clicks28 = recent.length ? recent.reduce((a, r) => a + (r.clicks ?? 0), 0) : null;
+    const impWithClicks = recent.reduce((a, r) => a + r.impressions, 0);
     const lastImport = rows.length ? (rows[rows.length - 1].meta as any)?.importedAt ?? null : null;
     return {
       series,
-      totals: { last28, prev28, deltaPct: prev28 > 0 ? Math.round(((last28 - prev28) / prev28) * 100) : null },
+      totals: {
+        last28, prev28, deltaPct: prev28 > 0 ? Math.round(((last28 - prev28) / prev28) * 100) : null,
+        clicks28,
+        ctr28: clicks28 !== null && impWithClicks > 0 ? Math.round((clicks28 / impWithClicks) * 1000) / 10 : null,
+      },
       lastImportAt: lastImport,
-      note: 'Google bu raporu yalnız gösterim olarak ve AI Overviews / AI Mode ayrımı olmadan verir; tıklama ve sorgu yok.',
+      note: 'Google bu raporu AI Overviews / AI Mode ayrımı olmadan verir; sorgu yok. Tıklama ve tıklama oranı 1 Aralık 2026 sonrası dışa aktarımlarda var.',
     };
   }
 

@@ -50,12 +50,26 @@ describe('parseGscAiCsv', () => {
     expect(p.rows[0].date).toBe('2026-08-20');
   });
 
-  it('YANLIS DOSYA: tiklama dolu normal Performans raporu reddedilir', () => {
+  it('YANLIS DOSYA: pozisyon dolu normal Performans raporu reddedilir', () => {
     expect(() => parseGscAiCsv(PERF)).toThrowError(GscAiCsvError);
-    try { parseGscAiCsv(PERF); } catch (e: any) { expect(e.code).toBe('HAS_CLICKS'); }
+    try { parseGscAiCsv(PERF); } catch (e: any) { expect(e.code).toBe('HAS_POSITION'); }
   });
 
-  it('tiklama kolonu var ama hep 0/~ ise kabul (GenAI raporu ileride kolonu ekleyebilir)', () => {
+  it('01.12.2026 sonrasi AI raporu: tiklama + TO dolu, pozisyon yok → kabul, tiklama saklanir', () => {
+    const p = parseGscAiCsv('Date,Clicks,Impressions,CTR\n2026-12-01,12,900,1.3%\n2026-12-02,"1,050","40,000",2.6%\n');
+    expect(p.rows).toEqual([
+      { date: '2026-12-01', impressions: 900, clicks: 12, position: null },
+      { date: '2026-12-02', impressions: 40000, clicks: 1050, position: null },
+    ]);
+    expect(p.mapping.ctr).toBe('CTR');
+  });
+
+  it('TR AI raporu: Tarih;Tıklamalar;Gösterimler;TO → kabul', () => {
+    const p = parseGscAiCsv('Tarih;Tıklamalar;Gösterimler;TO\n01.12.2026;7;1.200;%0,6\n');
+    expect(p.rows[0]).toEqual({ date: '2026-12-01', impressions: 1200, clicks: 7, position: null });
+  });
+
+  it('tiklama kolonu var ama hep 0/~ ise kabul', () => {
     const p = parseGscAiCsv('Date,Clicks,Impressions\n2026-08-20,0,50\n2026-08-21,~,60\n');
     expect(p.rows.map((r) => r.clicks)).toEqual([0, 0]);
   });
