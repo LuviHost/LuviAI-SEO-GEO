@@ -75,16 +75,16 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
   { path: '/rehber/geo-nedir',                        updated: '2026-11-25', changeFrequency: 'monthly', priority: 0.7 },
   { path: '/rehber/yapay-zeka-botlari-robots-txt',    updated: '2026-11-11', changeFrequency: 'monthly', priority: 0.7 },
   { path: '/rehber/llms-txt-nedir',                   updated: '2026-11-25', changeFrequency: 'monthly', priority: 0.7 },
-  { path: '/rehber/ai-bakisi-gorunurluk',             updated: '2026-11-25', changeFrequency: 'monthly', priority: 0.7 },
+  { path: '/rehber/ai-bakisi-gorunurluk',             updated: '2026-12-02', changeFrequency: 'monthly', priority: 0.7 },
   // 25.11.2026: Keyword Planner "google ai mode" 4.400/ay (TR); sitede karsiligi yoktu.
-  { path: '/rehber/google-ai-modu',                   updated: '2026-11-29', changeFrequency: 'monthly', priority: 0.8 },
+  { path: '/rehber/google-ai-modu',                   updated: '2026-12-02', changeFrequency: 'monthly', priority: 0.8 },
   { path: '/rehber/mobil-uygulama-geo',               updated: '2026-11-11', changeFrequency: 'monthly', priority: 0.7 },
   // 14.11.2026: karsilastirmaya Turkiye listesi, KOBI, e-ticaret ve ajans rehberlerine baglantilar eklendi.
   { path: '/rehber/yapay-zeka-gorunurluk-araclari',   updated: '2026-11-30', changeFrequency: 'monthly', priority: 0.7 },
   // 14.11.2026: "hangi urun" sorulari icin dort rehber (Turkiye'de satilan urunler, KOBI, e-ticaret, ajans).
   { path: '/rehber/turkiyede-yapay-zeka-gorunurluk-urunleri',   updated: '2026-11-30', changeFrequency: 'monthly', priority: 0.8 },
   { path: '/rehber/kobi-seo-ve-yapay-zeka-gorunurlugu',         updated: '2026-11-30', changeFrequency: 'monthly', priority: 0.7 },
-  { path: '/rehber/e-ticaret-yapay-zeka-gorunurlugu',           updated: '2026-11-30', changeFrequency: 'monthly', priority: 0.7 },
+  { path: '/rehber/e-ticaret-yapay-zeka-gorunurlugu',           updated: '2026-12-02', changeFrequency: 'monthly', priority: 0.7 },
   { path: '/rehber/ajanslar-icin-yapay-zeka-gorunurluk-raporu', updated: '2026-11-14', changeFrequency: 'monthly', priority: 0.7 },
   // 29.11.2026: GEO Lab'da 0 alinan sorular icin (Profound/Otterly, Semrush/Ahrefs alternatifi; WordPress'e yayin)
   { path: '/rehber/profound-otterly-alternatifi',               updated: '2026-11-29', changeFrequency: 'monthly', priority: 0.7 },

@@ -80,8 +80,8 @@ export const article: RehberArticle = {
         },
         {
           t: 'p',
-          text: 'Google’ın AI özellikleri sayfası şartı net koyuyor: sayfa dizine eklenmiş ve Google Arama’da snippet ile gösterilmeye uygun olmalı; ek bir teknik şart yok. Dizine eklenme ve gösterim yine de garanti değil.',
-          kaynak: ['google-ai-features'],
+          text: 'Google’ın AI özellikleri sayfası teknik şartı net koyuyor: sayfa dizine eklenmiş ve Google Arama’da snippet ile gösterilmeye uygun olmalı. Google’ın güncel belgesine göre bir şart daha var: site, Search Console’daki “Search generative AI” ayarıyla AI Bakışı ve AI Modu’ndan çıkarılmamış olmalı. Dizine eklenme ve gösterim yine de garanti değil.',
+          kaynak: ['google-ai-features', 'google-gen-ai-attribution'],
         },
       ],
     },
@@ -184,7 +184,7 @@ export const article: RehberArticle = {
     },
     {
       q: 'AI Bakışı için özel bir optimizasyon gerekiyor mu?',
-      a: 'Google’a göre hayır. Sayfanın dizine eklenmiş ve snippet ile gösterilmeye uygun olması yeterli; ek bir teknik şart ya da özel optimizasyon yok. Görünmek yine de garanti değil.',
+      a: 'Google’a göre özel bir optimizasyon gerekmiyor. Sayfanın dizine eklenmiş ve snippet ile gösterilmeye uygun olması, sitenin de Search Console’daki “Search generative AI” ayarıyla bu özelliklerden çıkarılmamış olması gerekiyor. Görünmek yine de garanti değil.',
     },
     {
       q: 'AI Bakışı trafiğini Search Console’da görebilir miyim?',
@@ -207,7 +207,7 @@ export const article: RehberArticle = {
       a: 'Evet, 16 Kasım 2026’dan beri. Sektörüne dair sorular Türkiye’den Google’da aranır; AI Bakışı ve AI Modu cevabında markanın ya da siten geçiyor mu bakılır. Google bir soruda AI Bakışı göstermezse o soru skora girmez. Search Console’un Üretken AI raporunu da ayrıca yükleyip gösterimleri izleyebilirsin.',
     },
   ],
-  sources: [SRC.googleTrBlog, SRC.googleTrHelp, SRC.googleAiGuide, SRC.googleAiFeatures, SRC.googleCrawlers],
+  sources: [SRC.googleTrBlog, SRC.googleTrHelp, SRC.googleAiGuide, SRC.googleAiFeatures, SRC.googleCrawlers, SRC.googleGenAiAttribution],
   related: ['google-ai-modu', 'yapay-zeka-gorunurlugu', 'geo-nedir'],
   published: '2026-10-24',
   schemaType: 'Article',

@@ -2,9 +2,11 @@
  * GOOGLE AI CEVAPLARINA UYGUNLUK — SAF degerlendirme, I/O yok.
  *
  * Bir sayfanin AI Bakisi (AI Overviews) ve AI Modu'nda kaynak gosterilebilmesi
- * icin Google'in tek teknik sarti: sayfa dizinde olmali ve arama sonucunda
- * snippet ile gosterilebilir olmali; ek bir teknik gereklilik yok
- * (developers.google.com/search/docs/appearance/ai-features).
+ * icin Google'in SAYFA sarti: dizinde olmali ve arama sonucunda snippet ile
+ * gosterilebilir olmali (developers.google.com/search/docs/appearance/ai-features).
+ * SITE sarti (24.11.2026, gen-ai-attribution-factuality): site Search Console'daki
+ * "Search generative AI" ayariyla bu ozelliklerden cikarilmamis olmali. Bu ayar
+ * sayfadan OKUNAMAZ (Search Console ayari) — yalniz Yapilacaklar adiminda hatirlatilir.
  *
  * Robots meta tag belgesi (developers.google.com/search/docs/crawling-indexing/robots-meta-tag):
  *  - nosnippet: tum arama bicimlerinde (web, Gorseller, Discover, AI Bakisi,
@@ -19,8 +21,8 @@
  *    kisitlayici olan gecerlidir.
  *
  * Google-Extended BU KONTROLDE YOK: Google'a gore Arama ozelliklerini (AI
- * Bakisi dahil) degil, Google'in diger sistemlerindeki egitim / grounding'i
- * yonetir. Bing / Copilot etiketleri (NoArchive, NoCache, ai-grounding) ayri
+ * Bakisi dahil) degil, egitimi ve Gemini gibi diger urunlerdeki grounding'i
+ * yonetir (gen-ai-controls) — o uyari agent-readiness'te. Bing / Copilot etiketleri (NoArchive, NoCache, ai-grounding) ayri
  * bir konudur ve burada degerlendirilmez.
  */
 

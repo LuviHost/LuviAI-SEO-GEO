@@ -152,7 +152,7 @@ export const article: RehberArticle = {
       blocks: [
         {
           t: 'p',
-          text: 'Search Console’da AI Modu’ndan gelen trafik, Performans raporunda Web arama türünün içinde sayılıyor; ayrı bir “AI Modu” filtresi yok. Üretken AI performans raporu ise AI Bakışı ve AI Modu’ndaki gösterimleri veriyor. Google’a göre bu rapor 31 Ağustos 2026’dan beri bütün sitelerde açık; yalnız gösterim sayısını gösteriyor, Search Labs deneylerini kapsamıyor.',
+          text: 'Search Console’da AI Modu’ndan gelen trafik, Performans raporunda Web arama türünün içinde sayılıyor; ayrı bir “AI Modu” filtresi yok. Üretken AI performans raporu ise AI Bakışı ve AI Modu’ndaki gösterimleri veriyor. Google’a göre bu rapor 31 Ağustos 2026’dan beri bütün sitelerde açık; 1 Aralık 2026’dan beri gösterimin yanında tıklama ve tıklama oranını da gösteriyor, Search Labs deneylerini kapsamıyor. AI Bakışı ile AI Modu’nu ayrı ayrı göstermiyor.',
           kaynak: ['google-ai-features', 'gsc-genai-report'],
         },
         {
@@ -185,7 +185,7 @@ export const article: RehberArticle = {
           t: 'ul',
           items: [
             'Google, belirli bir sayfanın AI Modu’nda neden kaynak seçildiğini sayfa bazında açıklamıyor.',
-            'Search Console’da AI Modu’na özel tıklama sayısı yok; Üretken AI raporu yalnız gösterim veriyor.',
+            'Search Console’da AI Modu’na özel tıklama sayısı yok; Üretken AI raporu AI Bakışı ve AI Modu’nu birlikte sayıyor ve hangi soruda göründüğünü tek tek göstermiyor.',
             'Türkiye’de AI Modu’nun ne kadar kullanıldığına ve sitelere ne kadar tıklama getirdiğine dair bağımsız, tekrarlanmış bir çalışma görmedik.',
           ],
         },
@@ -215,18 +215,18 @@ export const article: RehberArticle = {
     },
     {
       q: 'AI Modu’nda görünmek için özel bir şey yapmam gerekiyor mu?',
-      a: 'Google’a göre hayır. Sayfanın dizine eklenmiş ve snippet ile gösterilmeye uygun olması yeterli; ek bir teknik şart ya da özel optimizasyon yok. Görünmek yine de garanti değil.',
+      a: 'Google’a göre özel bir optimizasyon gerekmiyor. Sayfanın dizine eklenmiş ve snippet ile gösterilmeye uygun olması gerekiyor; ayrıca sitenin Search Console’daki “Search generative AI” ayarıyla bu özelliklerden çıkarılmamış olması gerekiyor (ayar sitenin sahibinde). Görünmek yine de garanti değil.',
     },
     {
       q: 'AI Modu trafiğini Search Console’da görebilir miyim?',
-      a: 'Evet. AI Modu’ndan gelen trafik Performans raporunda Web arama türünün içinde sayılıyor. Üretken AI performans raporu ise AI Bakışı ve AI Modu’ndaki gösterimleri veriyor.',
+      a: 'Evet. AI Modu’ndan gelen trafik Performans raporunda Web arama türünün içinde sayılıyor. Üretken AI performans raporu ise AI Bakışı ve AI Modu’ndaki gösterimleri, tıklamaları ve tıklama oranını birlikte veriyor.',
     },
     {
       q: 'RanksUp AI Modu’nu ölçüyor mu?',
       a: 'Evet. Sektörüne dair sorular Türkiye’den Google AI Modu’nda sorulur; cevapta markanın ya da siten geçiyor mu, yanında hangi rakipler anılıyor bakılır. Aynı aramada sitenin Google organik sırası da gösterilir. Bu ölçüm her planda var.',
     },
   ],
-  sources: [SRC.googleAiModeHelp, SRC.googleTrBlog, SRC.googleAiFeatures, SRC.googleAiGuide, SRC.gscGenAiReport, SRC.googleCrawlers],
+  sources: [SRC.googleAiModeHelp, SRC.googleTrBlog, SRC.googleAiFeatures, SRC.googleAiGuide, SRC.gscGenAiReport, SRC.googleGenAiControls, SRC.googleCrawlers],
   related: ['ai-bakisi-gorunurluk', 'yapay-zeka-gorunurlugu', 'chatgpt-markam-gorunuyor-mu'],
   published: '2026-11-25',
   schemaType: 'Article',

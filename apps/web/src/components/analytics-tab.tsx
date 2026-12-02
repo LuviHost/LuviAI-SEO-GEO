@@ -402,7 +402,7 @@ export function AnalyticsTab({ siteId, site }: { siteId: string; site?: any }) {
         </Card>
       </TabsContent>
 
-      {/* ── Google AI yüzeyi — AIO/AI Mode gösterimleri (CSV import), AI-Mode-şüpheli sorgular, Preferred Sources ── */}
+      {/* ── Google AI yüzeyi — AIO/AI Mode gösterimleri (CSV import), AI-Mode-şüpheli sorgular, Favoriler (eski Preferred Sources) ── */}
       <TabsContent value="google-ai">
         <GoogleAiSurfaceCard siteId={siteId} site={site} />
       </TabsContent>

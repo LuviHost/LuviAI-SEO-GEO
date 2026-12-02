@@ -35,7 +35,7 @@ export const article: RehberArticle = {
     'OpenAI’a göre ChatGPT’deki ürün sonuçları reklam değildir; seçimde sağlayıcılardan gelen ürün verisi (ör. fiyat, ürün açıklaması) kullanılır.',
     'Shopify mağazalarının ürün verisi ChatGPT’ye Shopify Catalog üzerinden ulaşıyor.',
     'OpenAI’ın doğrudan ürün beslemesi şu an ABD’yi hedefliyor; başka pazarlar OpenAI onayına bağlı.',
-    'Google AI Bakışı için ek teknik şart yok: sayfa dizinde ve snippet ile gösterilmeye uygun olmalı.',
+    'Google AI Bakışı için özel optimizasyon gerekmiyor: sayfa dizinde ve snippet ile gösterilmeye uygun olmalı, site de Search Console’da AI özelliklerinden çıkarılmamış olmalı.',
     'Arama botlarına (OAI-SearchBot, Claude-SearchBot, PerplexityBot) izin ver.',
     'Ölçümde kategori, karşılaştırma ve “nereden alınır” sorularını kullan; marka adını soruya koyma.',
   ],

@@ -274,7 +274,11 @@ export const BULGU_METINLERI: Readonly<Record<string, (b: BulguBaglami) => strin
   },
   robots_ai_training_blocked: (b) => {
     const adlar = Array.isArray(b.details.trainingBlocked) ? b.details.trainingBlocked.filter((x: unknown): x is string => typeof x === 'string') : [];
-    return `Eğitim botları engelli${adlar.length > 0 ? ` (${adlar.slice(0, 5).join(', ')}${adlar.length > 5 ? ' ve diğerleri' : ''})` : ''}. Bu, canlı AI cevaplarını etkilemez; bilinçli bir tercihse sorun değildir.`;
+    const gx = adlar.includes('Google-Extended');
+    return `Eğitim botları engelli${adlar.length > 0 ? ` (${adlar.slice(0, 5).join(', ')}${adlar.length > 5 ? ' ve diğerleri' : ''})` : ''}. `
+      + (gx
+        ? "Bu, canlı AI cevaplarını etkilemez; tek istisna Google-Extended: Google'a göre Gemini gibi Google ürünlerinde sitenin kaynak gösterilmesini de sınırlar, Google AI Bakışı ve AI Modu'nu etkilemez. Bilinçli bir tercihse sorun değildir."
+        : 'Bu, canlı AI cevaplarını etkilemez; bilinçli bir tercihse sorun değildir.');
   },
   llms_missing: () => 'llms.txt dosyası yok. Bu dosya isteğe bağlıdır.',
   schema_low_coverage: (b) => {

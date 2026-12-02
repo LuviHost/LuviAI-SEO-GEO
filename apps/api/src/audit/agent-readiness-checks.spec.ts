@@ -614,7 +614,15 @@ describe('microsoft-ai-preferences — Bing / Copilot AI tercihleri (bilgi, puan
     const robots = ok('User-agent: *\nAllow: /\n\nUser-Agent: __usage_ai-training\nDisallow: /\n');
     const c = run(makeCtx({ robots })).check('microsoft-ai-preferences');
     expect(c.ok).toBe(true);
-    expect(c.statusText).toMatch(/AI eğitimine kapalı, AI cevaplarına açık/);
+    expect(c.statusText).toMatch(/AI eğitimine kapalı, Microsoft AI cevaplarına açık/);
+    // Google 2027 basindan itibaren bu belirteci Google-Extended engeli sayacak (gen-ai-controls)
+    expect(c.statusText).toMatch(/2027 başında desteklemeyi/);
+  });
+
+  it('yalniz sayfa ici egitim etiketi → Google notu yok (Google yalniz robots.txt belirtecini okuyacak)', () => {
+    const c = run(makeCtx({ home: ok('<html><head><meta name="Bingbot" content="ai-training:disallow"></head></html>', 'text/html') })).check('microsoft-ai-preferences');
+    expect(c.statusText).toMatch(/AI eğitimine kapalı/);
+    expect(c.statusText).not.toMatch(/2027/);
   });
 
   it('ana sayfa engelliyse olculemedi (blocked)', () => {

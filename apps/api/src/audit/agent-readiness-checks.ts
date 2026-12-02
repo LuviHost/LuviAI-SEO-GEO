@@ -236,10 +236,17 @@ function msPrefsStatus(p: MicrosoftAiPreferences): string {
       : `Ana sayfada eski etiket var (${p.legacy.join(', ')}) — Microsoft 1 Mart 2027'den sonra bunu AI eğitimi ve AI cevabı tercihi olarak okumayacak; yeni tercih yazılmazsa sayfa AI cevaplarında kullanılmaya açılır`);
   }
   if (parts.length > 0) return parts.join('. ');
+  // Google `__usage_ai-training` belirtecini 2027 basinda desteklemeyi PLANLIYOR (gen-ai-controls,
+  // 24.11.2026: "intends to support ... in early 2027"); Google-Extended ayrica yazilmamissa onu
+  // Google-Extended engeli gibi yorumlamayi planliyor (blog 2026/10/ai-training-control: "Google plans
+  // to interpret that as if the publisher had disallowed Google-Extended").
+  const googleNote = p.robotsTraining
+    ? ". Not: Google, robots.txt'teki __usage_ai-training engelini 2027 başında desteklemeyi ve Google-Extended için ayrı kural yoksa onu Google-Extended engeli gibi yorumlamayı planlıyor — bu, Gemini gibi Google ürünlerinde kaynak gösterilmeyi de sınırlar (AI Bakışı ve AI Modu'nu etkilemez)"
+    : '';
   const training = p.robotsTraining === 'site' || p.pageTraining?.value === 'disallow'
-    ? 'AI eğitimine kapalı, AI cevaplarına açık — bu seçim görünürlüğü etkilemez'
+    ? `AI eğitimine kapalı, Microsoft AI cevaplarına açık — bu seçim Bing / Copilot görünürlüğünü etkilemez${googleNote}`
     : p.robotsTraining === 'paths'
-      ? 'Bazı yollar AI eğitimine kapalı, AI cevaplarına açık — bu seçim görünürlüğü etkilemez'
+      ? `Bazı yollar AI eğitimine kapalı, Microsoft AI cevaplarına açık — bu seçim Bing / Copilot görünürlüğünü etkilemez${googleNote}`
       : null;
   return training ?? 'Microsoft AI tercihi yok — varsayılan: içerik Copilot ve Bing AI cevaplarında kullanılabilir; yapılacak bir şey yok';
 }
@@ -254,7 +261,7 @@ function microsoftAiPreferencesCheck(ctx: ScanContext, rv: RobotsView): Readines
     scoreNote: MS_PREFS_NOTE,
     howTo: [
       "Microsoft, Bing ve Copilot için iki ayrı tercih sunuyor; ikisi de varsayılan olarak açık ve Bing arama sonuçlarını etkilemiyor.",
-      "AI eğitimi: robots.txt'te `User-Agent: __usage_ai-training` + `Disallow: /` ya da sayfada `<meta name=\"Bingbot\" content=\"ai-training:disallow\">`. Eğitimi kapatmak AI cevaplarındaki görünürlüğü etkilemez.",
+      "AI eğitimi: robots.txt'te `User-Agent: __usage_ai-training` + `Disallow: /` ya da sayfada `<meta name=\"Bingbot\" content=\"ai-training:disallow\">`. Eğitimi kapatmak Bing / Copilot cevaplarındaki görünürlüğü etkilemez. Google bu robots.txt belirtecini 2027 başında desteklemeyi planlıyor; Google-Extended için ayrı kural yoksa onu Google-Extended engeli gibi yorumlayacağını yazıyor. Bu, Gemini gibi Google ürünlerinde kaynak gösterilmeyi sınırlar (AI Bakışı ve AI Modu'nu etkilemez).",
       "AI cevabı (grounding): yalnız sayfa düzeyinde, `<meta name=\"Bingbot\" content=\"ai-grounding:disallow\">` ya da `X-Robots-Tag: Bingbot: ai-grounding:disallow`. `disallowextended` yalnız Microsoft'un kendi ürünlerine izin verir. Microsoft'a göre ikisi de AI cevaplarındaki görünürlüğü önemli ölçüde azaltır — AI'da görünmek istiyorsan bu etiketleri kullanma.",
       "Eski NoArchive / NoCache: yeni tercihler 1 Şubat 2027'de devreye giriyor; 1 Mart 2027'den sonra eski etiketler AI tercihi olarak okunmaz. AI'da görünmek istiyorsan eski etiketi kaldırman yeterli. Kısıtlamayı sürdürmek istiyorsan yeni etiketi sayfalara yaz ve 15 Aralık 2026 – 1 Mart 2027 arasında Bing Webmaster Tools'ta geçici grounding tercihini kaydet; kaydetmezsen sayfalar yeniden taranana kadar AI cevaplarına açık sayılır.",
     ].join(' '),
