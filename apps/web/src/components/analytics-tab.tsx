@@ -22,7 +22,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { EmptyState } from '@/components/empty-state';
 import { GoogleAiSurfaceCard } from '@/components/google-ai-surface-card';
 import { YeniRozet } from '@/components/yeni-rozet';
-import { GOOGLE_AI_ARALIK_2026_BITIS } from '@/lib/yeni-rozet';
+import { GOOGLE_AI_ARALIK_2026_BITIS, OCAK_2027_BITIS } from '@/lib/yeni-rozet';
 import { SearchOpportunitiesCard } from '@/components/search-opportunities-card';
 import { GaConversionChecklist } from '@/components/ga-conversion-checklist';
 import { AiTrafficCard } from '@/components/ai-traffic-card';
@@ -211,11 +211,39 @@ export function AnalyticsTab({ siteId, site }: { siteId: string; site?: any }) {
                       }`
                     : 'Search Console’a şu an ulaşılamadı; pay kayıtlı günlerin en çok tıklanan 100 sorgusundan oluşan bir örneklemden hesaplandı.'}
                 </div>
+                {markaGsc && markaPayi.googleClassification && (
+                  <div className="mt-1 flex items-center gap-1.5 flex-wrap">
+                    <span>
+                      Google’ın kendi sınıflandırması: markasız tıklama payı{' '}
+                      <strong>{markaPayi.googleClassification.nonBrandedClickSharePct !== null ? `%${String(markaPayi.googleClassification.nonBrandedClickSharePct).replace('.', ',')}` : '—'}</strong>
+                      {' '}({formatNum(markaPayi.googleClassification.nonBranded.clicks)} markasız · {formatNum(markaPayi.googleClassification.branded.clicks)} markalı tıklama).
+                      Google bu sınıflandırmayı kendi yöntemiyle yapıyor; RanksUp’ın marka adı kuralıyla aynı olmadığı için iki pay farklı çıkabilir.
+                    </span>
+                    <YeniRozet bitis={OCAK_2027_BITIS} />
+                  </div>
+                )}
                 {overview.brandSplit.unbrandedClickSharePct !== null && overview.brandSplit.unbrandedClickSharePct < 20 && (
                   <div className="mt-1 text-warning">
                     Tıklamaların %80&apos;inden fazlası adını bilenlerden — henüz bir SEO keşif kanalın yok; markasız sorulara cevap veren içerik gerekiyor.
                   </div>
                 )}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {overview.multimodal && overview.multimodal.impressions > 0 && (
+          <Card>
+            <CardContent className="p-4 flex items-start gap-4 flex-wrap">
+              <div className="min-w-[120px]">
+                <div className="v-rail mb-3 flex items-center gap-1.5">Görselle arama <YeniRozet bitis={OCAK_2027_BITIS} /></div>
+                <div className="text-metric-lg tabular-nums">{formatNum(overview.multimodal.clicks)}</div>
+              </div>
+              <div className="flex-1 min-w-[240px] text-xs text-muted-foreground leading-relaxed [&_strong]:font-medium [&_strong]:text-foreground">
+                <div><strong>{formatNum(overview.multimodal.clicks)}</strong> tıklama · <strong>{formatNum(overview.multimodal.impressions)}</strong> gösterim ({formatGscRange(overview.multimodal.from, overview.multimodal.to)})</div>
+                <div className="mt-1">
+                  Google Lens, Android’de Circle to Search ve Google’a görsel yükleyerek yapılan aramalardan gelen trafik (Search Console “web multimodal”). Sayfalardaki özgün görseller ve videolar bu aramalarda işe yarar.
+                </div>
               </div>
             </CardContent>
           </Card>

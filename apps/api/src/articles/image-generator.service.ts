@@ -4,6 +4,7 @@ import sharp from 'sharp';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { SettingsService } from '../settings/settings.service.js';
+import { AI_IMAGE_XMP } from './ai-image-metadata.js';
 
 export interface ImageRequest {
   prompt: string;
@@ -153,6 +154,8 @@ export class ImageGeneratorService {
       const webp = await sharp(buffer)
         .resize(req.width, req.height, { fit: 'cover', position: 'center' })
         .webp({ quality: 85 })
+        // AI uretimi oldugu IPTC DigitalSourceType ile bildirilir (ai-image-metadata.ts)
+        .withXmp(AI_IMAGE_XMP)
         .toBuffer();
       await fs.writeFile(req.outputPath, webp);
 
@@ -162,6 +165,7 @@ export class ImageGeneratorService {
         const jpg = await sharp(buffer)
           .resize(req.width, req.height, { fit: 'cover' })
           .jpeg({ quality: 85 })
+          .withXmp(AI_IMAGE_XMP)
           .toBuffer();
         await fs.writeFile(jpgPath, jpg);
       }

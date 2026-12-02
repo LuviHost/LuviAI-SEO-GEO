@@ -16,6 +16,7 @@ import {
   weeklySiteSummary,
   weightedPosition,
   type QueryMetric,
+  googleBrandedFromRows,
 } from './gsc-aggregate.js';
 
 /**
@@ -224,5 +225,19 @@ describe('haftalik e-posta ozeti', () => {
     expect(w.prevCoveredDays).toBe(3);
     expect(w.comparable).toBe(false); // 3 gune karsi 7 gun = sahte buyume
     expect(w.position).toBeCloseTo(7, 6);
+  });
+});
+
+describe('googleBrandedFromRows — Search Analytics brandedClassification (16.11.2026)', () => {
+  it('BRANDED / NON_BRANDED satirlarini toplar, markasiz tiklama payini verir', () => {
+    const r = googleBrandedFromRows([
+      { keys: ['BRANDED'], clicks: 30, impressions: 300 },
+      { keys: ['NON_BRANDED'], clicks: 70, impressions: 2000 },
+    ]);
+    expect(r).toEqual({ branded: { clicks: 30, impressions: 300 }, nonBranded: { clicks: 70, impressions: 2000 }, nonBrandedClickSharePct: 70 });
+  });
+  it('uygun olmayan mulk (satir yok) → null; tiklama yoksa pay null', () => {
+    expect(googleBrandedFromRows([])).toBeNull();
+    expect(googleBrandedFromRows([{ keys: ['NON_BRANDED'], clicks: 0, impressions: 5 }])?.nonBrandedClickSharePct).toBeNull();
   });
 });

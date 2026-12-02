@@ -7,6 +7,8 @@ import {
   dailyTotalsFromRows,
   exactQueryRegexChunks,
   fetchAllRows,
+  googleBrandedFromRows,
+  type GoogleBrandedSplit,
   isoDay,
   latestDateFromRows,
   queryMetricsFromRows,
@@ -135,6 +137,30 @@ export class GscLiveService {
   async periodTotals(h: GscHandle, from: string, to: string): Promise<Metric> {
     const res = await h.api.query(
       { siteUrl: h.siteUrl, requestBody: { startDate: from, endDate: to, rowLimit: 1 } },
+      { timeout: GscLiveService.REQUEST_TIMEOUT_MS },
+    );
+    return toMetric((res?.data?.rows ?? [])[0]);
+  }
+
+  /**
+   * Google'in markali / markasiz sinifi (`dimensions: ['brandedClassification']`). Uygun olmayan
+   * mulkte API satir dondurmez → null. Sorgu filtresiyle birlestirilemez (API belgesi).
+   */
+  async googleBrandedSplit(h: GscHandle, from: string, to: string): Promise<GoogleBrandedSplit | null> {
+    const res = await h.api.query(
+      { siteUrl: h.siteUrl, requestBody: { startDate: from, endDate: to, dimensions: ['brandedClassification'], rowLimit: 10 } },
+      { timeout: GscLiveService.REQUEST_TIMEOUT_MS },
+    );
+    return googleBrandedFromRows(res?.data?.rows ?? []);
+  }
+
+  /**
+   * Gorselle arama donem toplami — `type: 'webMultimodal'`: "Search results from Google Lens,
+   * Circle to Search on Android, and image uploads in Google Search" (API belgesi, 16.11.2026).
+   */
+  async multimodalTotals(h: GscHandle, from: string, to: string): Promise<Metric> {
+    const res = await h.api.query(
+      { siteUrl: h.siteUrl, requestBody: { startDate: from, endDate: to, type: 'webMultimodal', rowLimit: 1 } },
       { timeout: GscLiveService.REQUEST_TIMEOUT_MS },
     );
     return toMetric((res?.data?.rows ?? [])[0]);

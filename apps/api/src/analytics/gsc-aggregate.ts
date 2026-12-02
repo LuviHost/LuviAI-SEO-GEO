@@ -524,3 +524,32 @@ export function weeklySiteSummary(rows: WeeklySnapshotRow[]): WeeklySiteSummary 
     daily: cur.map((r) => ({ date: r.day, clicks: num(r.totalClicks) })),
   };
 }
+
+/**
+ * Google'in kendi markali / markasiz sinifi (Search Analytics API `brandedClassification`,
+ * 16.11.2026). Belge: "Data is available starting February 21, 2026, and only for top-level
+ * properties with sufficient query and impression volume" — uygun olmayan mulkte satir donmez → null.
+ * Degerler: BRANDED, NON_BRANDED.
+ */
+export interface GoogleBrandedSplit {
+  branded: { clicks: number; impressions: number };
+  nonBranded: { clicks: number; impressions: number };
+  /** Markasiz tiklama payi, %; toplam tiklama 0 ise null */
+  nonBrandedClickSharePct: number | null;
+}
+
+export function googleBrandedFromRows(rows: GscRow[]): GoogleBrandedSplit | null {
+  const out = { branded: { clicks: 0, impressions: 0 }, nonBranded: { clicks: 0, impressions: 0 } };
+  let seen = 0;
+  for (const r of rows) {
+    const k = String(r.keys?.[0] ?? '').toUpperCase();
+    const b = k === 'BRANDED' ? out.branded : k === 'NON_BRANDED' ? out.nonBranded : null;
+    if (!b) continue;
+    seen++;
+    b.clicks += Number(r.clicks ?? 0) || 0;
+    b.impressions += Number(r.impressions ?? 0) || 0;
+  }
+  if (seen === 0) return null;
+  const total = out.branded.clicks + out.nonBranded.clicks;
+  return { ...out, nonBrandedClickSharePct: total > 0 ? Math.round((out.nonBranded.clicks / total) * 1000) / 10 : null };
+}
