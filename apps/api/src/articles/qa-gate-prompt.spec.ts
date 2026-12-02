@@ -75,3 +75,13 @@ describe('QaGateService — QA cagrisinin maliyeti site sahibinin AI butcesine y
     }
   });
 });
+
+describe('buildQaSystemPrompt — site sahibinin ozgun bilgisi (first-hand.ts, 02.12.2026)', () => {
+  it('not varsa istem notu kaynakli sayar; yoksa istem notsuz cagriyla ayni', () => {
+    const notsuz = buildQaSystemPrompt({ productMode: false });
+    expect(buildQaSystemPrompt({ productMode: false, firstHandNotes: null })).toBe(notsuz);
+    const notlu = buildQaSystemPrompt({ productMode: false, firstHandNotes: 'Kendi testimiz: 3 ay beton zemin' });
+    expect(notlu).toContain('Kendi testimiz: 3 ay beton zemin');
+    expect(notlu).toContain('unsourced_claim DEGILDIR');
+  });
+});

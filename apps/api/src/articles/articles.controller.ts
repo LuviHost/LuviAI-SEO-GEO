@@ -120,7 +120,7 @@ export class ArticlesController {
   /** POST /sites/:siteId/articles/generate — queue */
   @Post('generate')
   generate(@Param('siteId') siteId: string, @Body() body: GenerateArticleDto) {
-    return this.articles.queueGeneration(siteId, body.topic, body.targetIds, body.contentType);
+    return this.articles.queueGeneration(siteId, body.topic, body.targetIds, body.contentType, body.firstHandNotes);
   }
 
   /** POST /sites/:siteId/articles/run-now — senkron pipeline (quota'li) */

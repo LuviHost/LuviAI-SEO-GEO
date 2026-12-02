@@ -9,6 +9,7 @@ import { loadPlanLockedIds, withPlanLock } from './plan-lock.js';
 import { hasAllowanceCharge, scheduledGenerationJobId, withAllowanceCharge } from './article-scheduler.service.js';
 import { settleUnstartedGeneration } from './allowance-refund.js';
 import { explicitContentPlan, withContentPlan } from './content-plan.js';
+import { normalizeFirstHand, withFirstHand } from './first-hand.js';
 import {
   agentOutputsWithoutLiveWriteBlocked, articleContentHash, liveEntryFor, siteLiveEntries, statusAfterRetirement, withoutManualUpdateFlag,
 } from './republish-policy.js';
@@ -94,7 +95,7 @@ export class ArticlesService {
     return site ? loadPlanLockedIds(this.prisma, this.quota, site.userId) : new Set();
   }
 
-  async queueGeneration(siteId: string, topic: string, targetIds?: string[], contentType?: string) {
+  async queueGeneration(siteId: string, topic: string, targetIds?: string[], contentType?: string, firstHandNotes?: string) {
     const site = await this.prisma.site.findUniqueOrThrow({ where: { id: siteId } });
 
     // Makale hakki uretim baslamadan ONCE, tek kosullu UPDATE ile duser (hak doluysa
@@ -120,7 +121,8 @@ export class ArticlesService {
           status: 'GENERATING' as any,
           language: site.language ?? 'tr',
           // Acik icerik tipi (verildiyse) yer tutucuda tasinir; hat onu kayittan okur (content-plan.ts)
-          agentOutputs: withContentPlan(withAllowanceCharge(null, 'user_start', new Date()), explicitContentPlan(contentType)) as any,
+          // Sahibin ozgun bilgisi (verildiyse) yer tutucuda tasinir; hat ve QA kayittan okur (first-hand.ts)
+          agentOutputs: withFirstHand(withContentPlan(withAllowanceCharge(null, 'user_start', new Date()), explicitContentPlan(contentType)), normalizeFirstHand(firstHandNotes)) as any,
         },
       });
       placeholderId = article.id;

@@ -2043,10 +2043,11 @@ export const api = {
 
   // Async queue (placeholder Article = GENERATING + worker job).
   // F5 yenilense bile Article DB'de inflight kalır → progress UI persist eder.
-  generateArticle: (siteId: string, topic: string) =>
+  generateArticle: (siteId: string, topic: string, firstHandNotes?: string) =>
     request<any>(`/sites/${siteId}/articles/generate`, {
       method: 'POST',
-      body: JSON.stringify({ topic }),
+      // Sahibin ozgun bilgisi bos ise hic gonderilmez (API first-hand.ts)
+      body: JSON.stringify({ topic, ...(firstHandNotes && firstHandNotes.trim() ? { firstHandNotes: firstHandNotes.trim() } : {}) }),
     }),
 
   /**
