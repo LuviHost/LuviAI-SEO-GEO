@@ -57,6 +57,8 @@ export const LIVE_BOT_REGISTRY: Array<{ name: string; re: RegExp }> = [
   { name: 'MistralAI-User', re: /MistralAI-User/i },
   // Crawler'lar
   { name: 'GPTBot', re: /GPTBot/i },
+  // Reklam acilis sayfasi denetimi; canli atif sinyali DEGIL (OpenAI bot sayfasi (developers.openai.com/api/docs/bots, 02.12.2026): "OAI-AdsBot is used to validate the safety of web pages submitted as ads on ChatGPT")
+  { name: 'OAI-AdsBot', re: /OAI-AdsBot/i },
   { name: 'ClaudeBot', re: /ClaudeBot/i },
   { name: 'PerplexityBot', re: /PerplexityBot/i },
   { name: 'GoogleOther', re: /GoogleOther/i },
@@ -80,9 +82,13 @@ export const LIVE_BOT_REGISTRY: Array<{ name: string; re: RegExp }> = [
   { name: 'SemrushBot', re: /SemrushBot/i },
 ];
 
-/** On-demand fetcher = canli cite sinyali */
+/**
+ * On-demand fetcher = canli cite sinyali. OAI-SearchBot BILEREK YOK (02.12.2026):
+ * OpenAI onu arama dizini tarayicisi olarak tanimliyor ("used to surface websites in search
+ * results"), kullanicinin anlik istegi ChatGPT-User. Claude-SearchBot da bu yuzden listede yok.
+ */
 const CITE_FETCH_BOTS = new Set([
-  'ChatGPT-User', 'OAI-SearchBot', 'Perplexity-User',
+  'ChatGPT-User', 'Perplexity-User',
   'Claude-User', 'Claude-Web', 'Meta-ExternalFetcher', 'MistralAI-User',
 ]);
 

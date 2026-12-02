@@ -163,7 +163,7 @@ export interface CrawlerLogEntry {
 
 export interface CrawlerSummary {
   bot: string;
-  category: 'ai-search' | 'training' | 'classic-search' | 'social' | 'unknown';
+  category: 'ai-search' | 'training' | 'classic-search' | 'social' | 'ads' | 'unknown';
   hits: number;
   uniqueUrls: number;
   topUrls: Array<{ url: string; count: number }>;
@@ -284,6 +284,8 @@ export const ROBOTS_ONLY_TOKENS: ReadonlySet<string> = new Set(['Google-Extended
 const BOT_REGISTRY: Record<string, { match: RegExp; category: CrawlerSummary['category']; label: string }> = {
   'GPTBot': { match: /GPTBot/i, category: 'training', label: 'OpenAI GPTBot' },
   'OAI-SearchBot': { match: /OAI-SearchBot/i, category: 'ai-search', label: 'ChatGPT Search' },
+  // OpenAI bot sayfasi (developers.openai.com/api/docs/bots, 02.12.2026): "OAI-AdsBot is used to validate the safety of web pages submitted as ads on ChatGPT" — amac dagiliminda 'diger'e girer, AI gorunurlugu sayilmaz
+  'OAI-AdsBot': { match: /OAI-AdsBot/i, category: 'ads', label: 'ChatGPT reklam doğrulama' },
   'ChatGPT-User': { match: /ChatGPT-User/i, category: 'ai-search', label: 'ChatGPT (user link)' },
   'ClaudeBot': { match: /ClaudeBot/i, category: 'training', label: 'Anthropic ClaudeBot' },
   'Claude-Web': { match: /Claude-Web/i, category: 'ai-search', label: 'Claude.ai' },
@@ -294,7 +296,7 @@ const BOT_REGISTRY: Record<string, { match: RegExp; category: CrawlerSummary['ca
   'Claude-SearchBot': { match: /Claude-SearchBot/i, category: 'ai-search', label: 'Claude Search' },
   'MistralAI-User': { match: /MistralAI-User/i, category: 'ai-search', label: 'Mistral Le Chat (user)' },
   'Meta-ExternalFetcher': { match: /Meta-ExternalFetcher/i, category: 'ai-search', label: 'Meta AI (user)' },
-  'GoogleOther': { match: /GoogleOther/i, category: 'training', label: 'GoogleOther' },
+  'GoogleOther': { match: /GoogleOther/i, category: 'training', label: 'GoogleOther (arama dışı)' },
   'Googlebot': { match: /Googlebot[^-]/i, category: 'classic-search', label: 'Googlebot' },
   'Bingbot': { match: /Bingbot/i, category: 'classic-search', label: 'Bingbot (Copilot)' },
   'Applebot': { match: /Applebot[^-]/i, category: 'classic-search', label: 'Applebot' },
@@ -637,7 +639,7 @@ export class CrawlerAnalyticsService {
       aiSearchPct: pctOf(byCategoryVerified['ai-search'] ?? 0),
       trainingPct: pctOf(byCategoryVerified['training'] ?? 0),
       classicSearchPct: pctOf(byCategoryVerified['classic-search'] ?? 0),
-      otherPct: pctOf(byCategoryVerified['social'] ?? 0),
+      otherPct: pctOf((byCategoryVerified['social'] ?? 0) + (byCategoryVerified['ads'] ?? 0)),
     };
 
     // 2) Sayfa tarama kapsami — |ziyaret edilen ∩ sitemap| / |sitemap|

@@ -244,6 +244,8 @@ export const IP_LIST_SOURCES = {
   'openai-gptbot': { url: 'https://openai.com/gptbot.json', format: 'prefixes-json', minEntries: 1 },
   'openai-chatgpt-user': { url: 'https://openai.com/chatgpt-user.json', format: 'prefixes-json', minEntries: 1 },
   'openai-searchbot': { url: 'https://openai.com/searchbot.json', format: 'prefixes-json', minEntries: 1 },
+  // OAI-AdsBot (OpenAI bot sayfasi, 02.12.2026: "Published IP addresses: https://openai.com/adsbot.json")
+  'openai-adsbot': { url: 'https://openai.com/adsbot.json', format: 'prefixes-json', minEntries: 1 },
   'perplexity-bot': { url: 'https://www.perplexity.ai/perplexitybot.json', format: 'prefixes-json', minEntries: 1 },
   'perplexity-user': { url: 'https://www.perplexity.ai/perplexity-user.json', format: 'prefixes-json', minEntries: 1 },
   'anthropic': { url: 'https://claude.com/crawling/bots.json', format: 'prefixes-json', minEntries: 1 },
@@ -336,6 +338,9 @@ export const BOT_VERIFY_METHODS: Readonly<Record<string, BotVerifyMethod>> = {
   'GPTBot': { lists: OPENAI },
   'ChatGPT-User': { lists: OPENAI },
   'OAI-SearchBot': { lists: OPENAI },
+  // adsbot.json yalniz OAI-AdsBot'a eklenir: ortak OPENAI grubuna girse, liste okunamadiginda
+  // (fail-open) GPTBot / ChatGPT-User dogrulamasi da 'unknown'a duserdi.
+  'OAI-AdsBot': { lists: [...OPENAI, 'openai-adsbot'] },
   'PerplexityBot': { lists: PERPLEXITY },
   'Perplexity-User': { lists: PERPLEXITY },
   'ClaudeBot': { lists: ANTHROPIC },

@@ -298,6 +298,18 @@ describe('POST /api/tracker/events — ingest zinciri (HTTP)', () => {
     expect(written[0]).toMatchObject({ bot: 'ChatGPT-User', path: '/urun/geo', source: 'wp', isCiteFetch: true });
   });
 
+  it('OAI-SearchBot arama dizini tarayicisi: canli atif sinyali DEGIL; OAI-AdsBot taninir ve atif degil (OpenAI bot sayfasi, 02.12.2026)', async () => {
+    const rawBody = JSON.stringify({ events: [
+      { bot: 'OAI-SearchBot', path: '/urun/geo', status: 200 },
+      { ua: 'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; OAI-AdsBot/1.0; +https://openai.com/adsbot', path: '/kampanya', status: 200 },
+    ], source: 'wp', site: SITE_ID });
+    const res = await signedPost(app, rawBody);
+    expect(res.status).toBe(201);
+    const written = prisma.crawlerHitEvent.createMany.mock.calls[0][0].data;
+    expect(written.find((w: any) => w.bot === 'OAI-SearchBot')).toMatchObject({ isCiteFetch: false });
+    expect(written.find((w: any) => w.bot === 'OAI-AdsBot')).toMatchObject({ isCiteFetch: false });
+  });
+
   it('bilinmeyen site 404 doner (imza dogrulamasindan once site lookup)', async () => {
     prisma.site.findUnique.mockResolvedValueOnce(null as any);
     const rawBody = JSON.stringify({ site: 'yok', events: [{ ua: 'GPTBot/1.1' }] });
