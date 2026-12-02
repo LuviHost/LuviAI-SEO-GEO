@@ -5,6 +5,7 @@ import { parseJsonFromLlm } from '../common/safe-json.js';
 import { deterministicQaIssues, type QaIssue } from './qa-deterministic.js';
 import { isProductFactType } from '@luviai/shared';
 import { readStoredContentPlan } from './content-plan.js';
+import { firstHandQaLine, readFirstHand } from './first-hand.js';
 
 /**
  * QA LLM istemi. productMode=false (rehber ve diger her makale) bugunku istemin
@@ -12,7 +13,7 @@ import { readStoredContentPlan } from './content-plan.js';
  * adi gecen urunun fiyati / plan limiti de unsourced_claim sayilir; sitenin
  * kendi urunu blocker sayilmaz.
  */
-export function buildQaSystemPrompt(opts: { productMode: boolean; site?: { name?: string | null; url?: string | null } | null }): string {
+export function buildQaSystemPrompt(opts: { productMode: boolean; site?: { name?: string | null; url?: string | null } | null; firstHandNotes?: string | null }): string {
   const claimLine = opts.productMode
     ? '2. unsourced_claim — spesifik sayisal iddia (yuzde, adet, fiyat araligi, "arastirmalara gore X%") kaynak gosterilmeden verilmis. Adi gecen bir urunun/hizmetin fiyati veya plan limiti ("$29", "1.039 ₺", "aylik 99 TL", "10 kullaniciya kadar") de bu siniftadir: ayni paragrafta resmi fiyat sayfasi linki ya da "Kaynak:" yoksa isaretle.'
     : '2. unsourced_claim — spesifik sayisal iddia (yuzde, adet, fiyat araligi, "arastirmalara gore X%") kaynak gosterilmeden verilmis.';
@@ -26,6 +27,8 @@ export function buildQaSystemPrompt(opts: { productMode: boolean; site?: { name?
     '3. fabricated_entity — var olmayan/uydurma gorunumlu calisma, arac, kurum adi.',
     '',
     ...(ownBrandLine ? [ownBrandLine] : []),
+    // Sahibin verdigi bilgi yoksa istem bugunkuyle birebir ayni (qa-gate-prompt.spec.ts)
+    ...(opts.firstHandNotes ? [firstHandQaLine(opts.firstHandNotes)] : []),
     'Genel bilgiler, yazarin kendi yorumu ve "genellikle/cogu zaman" gibi nitelenmis ifadeler SORUN DEGIL. Asiri hassas olma: yalnizca yayinda utandiracak net vakalari isaretle.',
     '',
     'YANIT FORMATI — yalnizca JSON dizi, baska hicbir sey yazma:',
@@ -159,7 +162,7 @@ export class QaGateService {
         .then(() => this.prisma.site.findUnique({ where: { id: siteId }, select: { name: true, url: true } }))
         .catch(() => null)
       : null;
-    const systemPrompt = buildQaSystemPrompt({ productMode, site });
+    const systemPrompt = buildQaSystemPrompt({ productMode, site, firstHandNotes: readFirstHand(agentOutputs) });
 
     // Maliyet SITE SAHIBININ aylik AI butcesine yazilir (11.11.2026, bagimsiz inceleme): QA
     // kapisi her makalede kosar (60 bin karaktere kadar girdi) ama cagri sahipsizdi; butce

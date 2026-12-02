@@ -40,6 +40,7 @@ import { AI_BUDGET_EXHAUSTED_CODE, QuotaService } from '../billing/quota.service
 // Butce doluyken baslamayan uretimin makale hakki: var olan iade kurallariyla (tek islem, tek iade)
 import { failGenerationWithRefund, refundJobAllowanceCharge } from './allowance-refund.js';
 import { hasAllowanceCharge } from './article-scheduler.service.js';
+import { firstHandPromptNote, readFirstHand } from './first-hand.js';
 
 export interface PipelineResult {
   articleId: string;
@@ -370,6 +371,9 @@ export class PipelineService {
     // sitenin GERÇEK yazarı. İkisi de yoksa ('guide' + yazar yok) ajan girdileri
     // ve kapı bugünküyle birebir aynıdır.
     const contentPlan = await this.resolveContentPlan(opts.siteId, opts.topic, opts.articleId);
+    // Sahibin ozgun bilgisi (Uret penceresinde verildiyse) — taslak ve yazar ajanina (first-hand.ts)
+    const firstHand = await this.readFirstHandNotes(opts.articleId);
+    const firstHandNote = firstHandPromptNote(firstHand);
     const siteAuthor = await readSiteAuthor(this.prisma, opts.siteId);
     const contentType = contentPlan.type;
     const authorNote = siteAuthor ? PipelineService.authorNote(siteAuthor) : '';
@@ -381,7 +385,7 @@ export class PipelineService {
     };
     this.log.log(`[${opts.siteId}] İçerik tipi: ${contentType} (${contentPlan.source})${siteAuthor ? `, yazar: ${siteAuthor.name}` : ''}`);
 
-    const agentOutputs: Record<string, any> = { contentPlan };
+    const agentOutputs: Record<string, any> = { contentPlan, ...(firstHand ? { firstHand: { notes: firstHand } } : {}) };
     let totalCost = 0;
     // Her ajan cagrisi SITE SAHIBININ kimligiyle: maliyet sahibin aylik AI butce sayacina
     // ve site basina harcama dokumune islenir (LLMProviderService.recordUsage). Sahip,
@@ -409,7 +413,7 @@ export class PipelineService {
       agentSystemSuffix: AGENT_02_OUTLINE.systemSuffix,
       brainContext,
       ...usageOwner,
-      input: withContentTemplate(keyword.output, contentType, 'outline'),
+      input: withContentTemplate(keyword.output + firstHandNote, contentType, 'outline'),
     });
     agentOutputs.outline = { output: outline.output, usage: outline.usage };
     totalCost += outline.costUsd;
@@ -421,7 +425,7 @@ export class PipelineService {
       agentSystemSuffix: AGENT_03_WRITER.systemSuffix,
       brainContext,
       ...usageOwner,
-      input: withContentTemplate(outline.output + dateNote + authorNote, contentType, 'writer'),
+      input: withContentTemplate(outline.output + dateNote + authorNote + firstHandNote, contentType, 'writer'),
     });
     agentOutputs.writer = { output: writer.output, usage: writer.usage };
     totalCost += writer.costUsd;
@@ -464,7 +468,7 @@ export class PipelineService {
         // Kapı bulguları editöre madde madde gider — "kaliteyi artır" gibi
         // muğlak bir istek değil, kapatılacak somut liste.
         // Tip şablonu kontrolü ve yazar notu yalnız rehber dışı tipte / yazar kayıtlıysa eklenir.
-        input: withContentTemplate(currentDraft + dateNote + authorNote + (geoGate.pass ? '' : geoGate.feedback), contentType, 'editor'),
+        input: withContentTemplate(currentDraft + dateNote + authorNote + firstHandNote + (geoGate.pass ? '' : geoGate.feedback), contentType, 'editor'),
       });
       agentOutputs[`editor_attempt_${attempt}`] = { output: editor.output, usage: editor.usage };
       totalCost += editor.costUsd;
@@ -962,6 +966,15 @@ export class PipelineService {
    * kuyruğundaki ipucu) > başlık sınıflandırıcı > 'guide'. Okuma hataları
    * üretimi durdurmaz ('guide'a düşer).
    */
+  /** Yer tutucu kayittaki sahip notu; kayit yoksa ya da okunamazsa null (uretim durmaz) */
+  private async readFirstHandNotes(articleId?: string): Promise<string | null> {
+    if (!articleId) return null;
+    const row = await Promise.resolve()
+      .then(() => this.prisma.article.findUnique({ where: { id: articleId }, select: { agentOutputs: true } }))
+      .catch(() => null);
+    return readFirstHand((row as { agentOutputs?: unknown } | null)?.agentOutputs);
+  }
+
   private async resolveContentPlan(siteId: string, topic: string, articleId?: string): Promise<ContentTypeDecision> {
     let stored: ContentTypeDecision | null = null;
     if (articleId) {

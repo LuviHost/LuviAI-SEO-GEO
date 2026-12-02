@@ -15,6 +15,8 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertTriangle, Lightbulb, Loader2, Calendar, ExternalLink, FileCheck2, GripVertical, Send, Sparkles, RefreshCw, Eye, Lock } from 'lucide-react';
 import { PLAN_LOCK_COPY, isPlanLocked } from '@/lib/plan-lock';
 import { LockedGenerateButton, LockedRowPreview, PlanUpgradeButton } from '@/components/locked-article';
@@ -101,6 +103,9 @@ export function ContentFlowTable({
   const [running, setRunning] = useState(false);
   // Birden fazla bağımsız üretim için Set
   const [generatingTopics, setGeneratingTopics] = useState<Set<string>>(new Set());
+  // "Uret" penceresi: konu + sahibin istege bagli ozgun bilgisi (API first-hand.ts)
+  const [uretKonu, setUretKonu] = useState<string | null>(null);
+  const [ozgunBilgi, setOzgunBilgi] = useState('');
   // Yayin sonucu yoklanirken satir mesgul kalir; birden fazla satir ayni anda yayinlanabilir
   const [publishing, setPublishing] = useState<Set<string>>(new Set());
   const confirm = useConfirm();
@@ -164,10 +169,10 @@ export function ContentFlowTable({
     finally { setRunning(false); }
   };
 
-  const generate = async (topic: string) => {
+  const generate = async (topic: string, firstHandNotes?: string) => {
     setGeneratingTopics((prev) => new Set(prev).add(topic));
     try {
-      await api.generateArticle(siteId, topic);
+      await api.generateArticle(siteId, topic, firstHandNotes);
       toast.success(`Üretim kuyruğa eklendi: "${topic.slice(0, 50)}…"`);
       onRefresh();
     } catch (err: any) {
@@ -406,6 +411,39 @@ export function ContentFlowTable({
 
   return (
     <div className="space-y-4">
+      <Dialog open={uretKonu !== null} onOpenChange={(o) => { if (!o) setUretKonu(null); }}>
+        <DialogContent size="md">
+          <DialogHeader>
+            <DialogTitle>Makaleyi üret</DialogTitle>
+            <DialogDescription>{uretKonu}</DialogDescription>
+          </DialogHeader>
+          <DialogBody className="space-y-2">
+            <label htmlFor="ozgun-bilgi" className="text-sm font-medium">Bu konuda size özgü bilgi (isteğe bağlı)</label>
+            <Textarea
+              id="ozgun-bilgi"
+              value={ozgunBilgi}
+              onChange={(e) => setOzgunBilgi(e.target.value.slice(0, 2000))}
+              rows={5}
+              placeholder="Örn. kendi testimizde bu cihaz 3 ay beton zeminde kullanıldı; kurulum ortalama 2 gün sürüyor; fiyatımız 1.200 TL'den başlıyor."
+            />
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Kendi deneyiminiz, test sonucunuz, fiyatınız ya da süreç ayrıntınız. Yazar yalnız burada yazdığınızı sitenize ait gösterir; boş bırakırsanız makale genel bilgiden üretilir. Google, herkesin yazdığı içerik yerine kendi deneyiminizi gösteren içeriği öneriyor. <span className="tabular-nums">{ozgunBilgi.length}/2000</span>
+            </p>
+          </DialogBody>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setUretKonu(null)}>Vazgeç</Button>
+            <Button
+              onClick={() => {
+                const konu = uretKonu;
+                setUretKonu(null);
+                if (konu) void generate(konu, ozgunBilgi);
+              }}
+            >
+              Üret
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       {/* Inflight pipeline gauge — F5 sonrası persistent */}
       {(running || anyInflight) && (() => {
         const firstGen = Array.from(generatingTopics)[0];
@@ -638,7 +676,7 @@ export function ContentFlowTable({
                                     <Button
                                       size="sm"
                                       variant="secondary"
-                                      onClick={() => generate(row.topic)}
+                                      onClick={() => { setOzgunBilgi(''); setUretKonu(row.topic); }}
                                       disabled={isThisGenerating}
                                       title="Şimdi üret (anında pipeline)"
                                     >

@@ -75,6 +75,12 @@ export class GenerateArticleDto {
   @IsOptional()
   @IsIn([...CONTENT_TYPES], { message: CONTENT_TYPE_MESSAGE })
   contentType?: ContentType;
+
+  /** Site sahibinin bu konuya ozgu bilgisi (deneyim, test, fiyat) — istege bagli (first-hand.ts) */
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  firstHandNotes?: string;
 }
 
 export class RunPipelineNowDto {
