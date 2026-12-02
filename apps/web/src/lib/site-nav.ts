@@ -45,6 +45,7 @@ import {
 import type { PlanFeature } from '@/lib/entitlements';
 // Goreli yol: lib testleri (site-nav.spec.mts) '@/' takma adini cozmez
 import { siteHref, type SiteRoute } from './site-routes';
+import { GOOGLE_AI_ARALIK_2026_BITIS, OCAK_2027_BITIS } from './yeni-rozet';
 
 export type SiteNavGroupId = 'main' | 'health' | 'ai' | 'content' | 'growth' | 'mobile' | 'admin';
 
@@ -117,6 +118,11 @@ export type SiteNavItem = {
   /** Palet aramasi icin es anlamlilar (TR + EN) */
   keywords?: string[];
   /**
+   * Menude sureli "Yeni" etiketi: bu tarihe kadar (YYYY-MM-DD, dahil) gorunur (lib/yeni-rozet.ts).
+   * Sayfada yeni ya da yenilenen bir ozellik oldugunda yazilir; tarih gecince kendiliginden kalkar.
+   */
+  yeniBitis?: string;
+  /**
    * Plan kapisi — verilirse menude KILITLI gosterilir (gizlenmez; ayrinti
    * site-sidebar.tsx'te). Sunucudaki @RequiresPlan karsiligi dogrulanmadan
    * yazilmaz.
@@ -154,17 +160,20 @@ export const SITE_NAV_ITEMS: SiteNavItem[] = [
   // ── AI gorunurluk ──
   { route: 'visibility', label: 'AI Görünürlük', icon: Sparkles, group: 'ai', hint: 'AI asistanlarda atıf takibi', keywords: ['ai', 'citation', 'atıf', 'görünürlük', 'chatgpt', 'gemini'] },
   { route: 'geoLab', label: 'GEO Lab', icon: Award, group: 'ai', hint: '6 sütunlu AI arama optimizasyonu', keywords: ['geo', 'pillar', 'optimization', 'lab'] },
-  { route: 'botTakibi', label: 'Bot Takibi', icon: Activity, group: 'ai', roof: 'bots', hint: 'AI botları ve AI’dan gelen ziyaretçiler', keywords: ['bot', 'takip', 'tracker', 'izleme kodu', 'ziyaretçi', 'referrer', 'chatgpt'] },
+  // 02.12.2026: Claude-User / Claude-SearchBot / Meta-ExternalFetcher / OAI-AdsBot ayri sayiliyor (PR #202, #203)
+  { route: 'botTakibi', label: 'Bot Takibi', icon: Activity, group: 'ai', roof: 'bots', yeniBitis: GOOGLE_AI_ARALIK_2026_BITIS, hint: 'AI botları ve AI’dan gelen ziyaretçiler', keywords: ['bot', 'takip', 'tracker', 'izleme kodu', 'ziyaretçi', 'referrer', 'chatgpt'] },
   { route: 'agentReadiness', label: 'Ajan Hazırlığı', icon: Bot, group: 'ai', feature: 'agentReadiness', hint: 'Alan adın AI ajanlarına hazır mı', keywords: ['axo', 'agent', 'ajan', 'readiness', 'robots', 'mcp', 'a2a'] },
   { route: 'productRadar', label: 'Ürün Radarı', icon: Radar, group: 'ai', feature: 'productRadar', hint: 'AI asistanlar kategoride kimi öneriyor', keywords: ['radar', 'product', 'ürün', 'öneri', 'rakip'] },
 
   // ── Icerik ──
-  { route: 'articles', label: 'İçerikler', icon: FileText, group: 'content', roof: 'content', hint: 'Önerilen konular + üretilen yazılar', keywords: ['article', 'makale', 'yazı', 'topic', 'konu', 'takvim', 'içerik'] },
+  // 02.12.2026: "Uret" penceresinde size ozgu bilgi (PR #205)
+  { route: 'articles', label: 'İçerikler', icon: FileText, group: 'content', roof: 'content', yeniBitis: OCAK_2027_BITIS, hint: 'Önerilen konular + üretilen yazılar', keywords: ['article', 'makale', 'yazı', 'topic', 'konu', 'takvim', 'içerik'] },
   { route: 'videos', label: 'Videolar', icon: Clapperboard, group: 'content', feature: 'articleVideo', hint: 'RanksUp Video — makale, site ve ürün tanıtım videoları', keywords: ['video', 'reels', 'shorts', 'tiktok', 'dikey', 'yatay', 'ranksup video', 'kısa video', 'tanıtım videosu', 'site tanıtımı', 'ürün tanıtımı'] },
   { route: 'communities', label: 'Topluluk Ajanı', icon: MessagesSquare, group: 'content', hint: 'Reddit fırsatları + AI taslaklar', keywords: ['reddit', 'quora', 'topluluk', 'community', 'forum'] },
 
   // ── Buyume ──
-  { route: 'analytics', label: 'Analitik', icon: BarChart3, group: 'growth', hint: 'Search Console + GA4', keywords: ['analytics', 'analitik', 'gsc', 'ga4', 'trafik'] },
+  // 02.12.2026: Google AI sekmesi (Favoriler, AI tiklamasi, soru gruplari), Google markali sinifi, gorselle arama (PR #202, #204, #206)
+  { route: 'analytics', label: 'Analitik', icon: BarChart3, group: 'growth', yeniBitis: OCAK_2027_BITIS, hint: 'Search Console + GA4', keywords: ['analytics', 'analitik', 'gsc', 'ga4', 'trafik'] },
   { route: 'ads', label: 'Reklam', icon: TrendingUp, group: 'growth', hint: 'Google + Meta reklam yönetimi', keywords: ['ads', 'reklam', 'google', 'meta', 'roas'] },
   { route: 'adsHealth', label: 'Kampanya Skoru', icon: Target, group: 'growth', hint: 'Reklam hesabı sağlık kontrolü', keywords: ['ads', 'health', 'kampanya', 'skor', 'reklam'] },
   { route: 'report', label: 'Rapor', icon: FileBarChart, group: 'growth', hint: 'Performans özeti ve müşteri raporu', keywords: ['report', 'rapor', 'pdf', 'müşteri raporu', 'site raporu', 'paylaş'] },

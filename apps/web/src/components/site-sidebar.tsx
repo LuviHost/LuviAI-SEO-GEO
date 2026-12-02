@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { BrandWordmark } from '@/components/brand-logo';
 import { Check, ChevronDown, ChevronsUpDown, LayoutGrid, Lock, Plus } from 'lucide-react';
 import { SiteFavicon } from '@/components/site-favicon';
+import { yeniMi } from '@/lib/yeni-rozet';
 import { api } from '@/lib/api';
 import { useEntitlements } from '@/lib/entitlements';
 import { GLOBAL_NAV, isItemActive, isNavActive, siteNavGroups, type ResolvedNavItem } from '@/lib/site-nav';
@@ -214,6 +215,12 @@ function NavLink({
     >
       <Icon className="h-4 w-4 shrink-0" aria-hidden />
       <span className="truncate">{item.label}</span>
+      {!rozet && !locked && item.yeniBitis && yeniMi(item.yeniBitis) && (
+        <span className="ml-auto inline-flex h-[18px] shrink-0 items-center rounded-full bg-brand px-1.5 text-label font-medium text-black">
+          Yeni
+          <span className="sr-only"> özellik</span>
+        </span>
+      )}
       {rozet && !locked && (
         <span className="ml-auto inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-brand px-1.5 font-mono text-label font-medium tabular-nums text-black">
           {rozet}
