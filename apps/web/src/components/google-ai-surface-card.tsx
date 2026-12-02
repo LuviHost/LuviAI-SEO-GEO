@@ -11,7 +11,7 @@ import { api } from '@/lib/api';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { YeniRozet } from '@/components/yeni-rozet';
-import { GOOGLE_AI_ARALIK_2026_BITIS } from '@/lib/yeni-rozet';
+import { GOOGLE_AI_ARALIK_2026_BITIS, OCAK_2027_BITIS } from '@/lib/yeni-rozet';
 import { Badge } from '@/components/ui/badge';
 
 /**
@@ -171,6 +171,16 @@ export function GoogleAiSurfaceCard({ siteId, site }: { siteId: string; site?: a
               Henüz veri yok. Rapor Google tarafında kademeli açılıyor — hesabında henüz görünmüyorsa birkaç hafta sonra tekrar bak.
             </div>
           )}
+
+          {/* Kaynak: Search Central blogu 01.12.2026 (search-generative-ai-insights) — Insights'taki
+              "Generative AI features" karti; Search Analytics API'de karsiligi yok, panele alinamaz. */}
+          <div className="mt-4 rounded-md border p-3 text-xs text-muted-foreground flex items-start gap-1.5 [&_strong]:font-medium [&_strong]:text-foreground">
+            <Info className="h-3.5 w-3.5 mt-0.5 shrink-0" />
+            <span className="flex-1">
+              <strong>Soru grupları ve gösterim payı:</strong> Search Console → Insights raporundaki “Queries leading to your site” bölümüne Google’ın yeni “Generative AI features” kartı kademeli olarak ekleniyor. Kart, AI Bakışı ve AI Modu’nda göründüğün soru gruplarını ve her grup için gösterim payını gösteriyor: o gruptaki AI cevaplarının yüzde kaçında sitene bağlantı olduğu, %0–20 ile %80–100 arası beş aralıktan biri olarak ve yalnız 100’den fazla gösterimi olan gruplarda. Search Console API’sinde bu veri için bir yöntem yok; bu yüzden panele alınamıyor, Search Console’dan bakmalısın.
+            </span>
+            <YeniRozet bitis={OCAK_2027_BITIS} />
+          </div>
         </CardContent>
       </Card>
 

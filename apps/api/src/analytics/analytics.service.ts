@@ -344,6 +344,11 @@ export class AnalyticsService {
     const brandSplit = opts.brandSplit === false
       ? null
       : await this.brandSplitFor(siteId, site, snapshots, windowFrom, windowTo);
+    // Gorselle arama (Lens, Circle to Search) — yalniz canli GSC; marka payi kapaliysa kota harcanmaz
+    const multimodal = opts.brandSplit === false ? null : await this.liveMultimodal(siteId, windowFrom, windowTo).catch((err) => {
+      this.log.warn(`[${siteId}] gorselle arama verisi alinamadi: ${String(err?.message ?? err).slice(0, 200)}`);
+      return null;
+    });
 
     return {
       totals: {
@@ -362,6 +367,7 @@ export class AnalyticsService {
         position: s.avgPosition,
       })),
       brandSplit,
+      multimodal,
       latestSnapshot: snapshots[snapshots.length - 1] ?? null,
     };
   }
@@ -418,13 +424,28 @@ export class AnalyticsService {
       const totals = await this.live.periodTotals(h, from, to);
       const split = splitQueriesByBrand(q.rows, brand, host);
       const queryClicks = split.branded.clicks + split.unbranded.clicks;
+      // Google'in kendi sinifi — ikinci, bagimsiz kaynak. Uygun olmayan mulkte null; hata ana payi dusurmez.
+      const googleClassification = await this.live.googleBrandedSplit(h, from, to).catch((err) => {
+        this.log.warn(`[${siteId}] Google markali sinifi alinamadi: ${String(err?.message ?? err).slice(0, 200)}`);
+        return null;
+      });
       return {
         ...split,
+        googleClassification,
         siteClicks: totals.clicks,
         // GSC gizlilik esigi: nadir sorgular sorgu satirinda yok, toplamda var
         anonymizedClicks: Math.max(0, totals.clicks - queryClicks),
         truncated: q.truncated,
       };
+    });
+  }
+
+  private async liveMultimodal(siteId: string, from: string, to: string) {
+    const h = await this.live.handle(siteId);
+    if (!h) return null;
+    return this.live.cache.get(this.live.key(h, siteId, 'multimodal', from, to), async () => {
+      const m = await this.live.multimodalTotals(h, from, to);
+      return { clicks: m.clicks, impressions: m.impressions, from, to };
     });
   }
 
