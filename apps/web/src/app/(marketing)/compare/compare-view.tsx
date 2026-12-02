@@ -287,7 +287,7 @@ const FEATURE_GROUPS_EN: FeatureGroup[] = [
  *    calistirma tavaninin birimi (plans.ts), ikisi karisiyordu.
  *  - 3: robots.txt duzeltmesi engel KALDIRMAZ; eksik AI botlarini mevcut
  *    kurallari koruyarak, onizleme + onayla ekler (robots-merge.ts,
- *    auto-fix.service.ts). Bot sayisi known-ai-bots.ts (27).
+ *    auto-fix.service.ts). Bot sayisi known-ai-bots.ts (26; GoogleOther 02.12.2026'da cikti).
  *  - 12-15: uretim hatti 5 ajan (pipeline.service.ts), "6 ajan" degil.
  *  - 16 (08.11.2026): Person semasi yalniz site sahibi yazar bilgisini
  *    girdiyse (author-profile.service SiteAuthor); persona icin modelle

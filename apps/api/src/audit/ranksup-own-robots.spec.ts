@@ -29,11 +29,11 @@ describe('ranksup.ai robots.txt', () => {
     for (const stale of ['Claude-Web', 'Mistral', 'DeepSeek']) expect(robots).not.toMatch(new RegExp(`^User-agent: ${stale}$`, 'm'));
   });
 
-  it('kendi robots denetimimizden 100 alir; 21/21 egitim + arama botu isimle anilir, hicbiri engelli degil', () => {
+  it('kendi robots denetimimizden 100 alir; 20/20 egitim + arama botu isimle anilir, hicbiri engelli degil', () => {
     const check = computeRobotsCheck(robots);
     expect(check.score).toBe(100);
     expect(check.issues).toEqual([]);
-    expect(parseRobotsAiStance(robots).scored).toEqual({ allow: 21, block: 0, named: 21, total: 21 });
+    expect(parseRobotsAiStance(robots).scored).toEqual({ allow: 20, block: 0, named: 20, total: 20 });
   });
 
   it('AI botlari "*" grubundaki ozel yol yasaklarini atlayamaz', () => {

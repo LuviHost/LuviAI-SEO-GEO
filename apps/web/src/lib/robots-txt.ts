@@ -25,7 +25,7 @@ export const AI_BOTS = [
   'GPTBot', 'ClaudeBot', 'anthropic-ai', 'Google-Extended', 'Applebot-Extended', 'CCBot',
   'cohere-ai', 'cohere-training-data-crawler', 'Bytespider', 'Meta-ExternalAgent', 'AI2Bot',
   'Timpibot', 'Omgilibot',
-  'OAI-SearchBot', 'Claude-SearchBot', 'PerplexityBot', 'GoogleOther', 'DuckAssistBot', 'YouBot',
+  'OAI-SearchBot', 'Claude-SearchBot', 'PerplexityBot', 'DuckAssistBot', 'YouBot',
   'Amazonbot', 'Diffbot',
   'ChatGPT-User', 'Claude-User', 'Perplexity-User', 'MistralAI-User', 'Meta-ExternalFetcher',
   'Gemini-Deep-Research',
