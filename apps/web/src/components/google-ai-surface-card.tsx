@@ -234,7 +234,7 @@ export function GoogleAiSurfaceCard({ siteId, site }: { siteId: string; site?: a
         <CardContent className="space-y-3">
           <div className="text-xs text-muted-foreground flex items-start gap-1.5">
             <Info className="h-3.5 w-3.5 mt-0.5 shrink-0" />
-            <span>Uygunluk: yalnız alan adı / alt alan adı seviyesinde (alt dizin olmaz), sitenin Google'ın favoriler aracında listelenmiş olması ve AI Overviews / AI Mode için Search Console'da üretken AI özelliklerinden çıkarılmamış olması gerekir. Buton görünmüyorsa siten henüz listelenmemiş olabilir — o zaman alttaki bağlantıyı kullan.</span>
+            <span>Uygunluk: yalnız alan adı / alt alan adı seviyesinde (alt dizin olmaz), sitenin Google'ın favoriler aracında listelenmiş olması ve AI Overviews / AI Mode için Search Console'da üretken AI özelliklerinden çıkarılmamış olması gerekir. Kodu eklemeden önce alttaki bağlantıyı açıp sitenin favoriler aracında çıkıp çıkmadığına bak; çıkmıyorsa Google siteni henüz listelememiş demektir.</span>
           </div>
           <pre className="font-mono text-vitrin-rail rounded-md border bg-muted/40 p-3 overflow-x-auto whitespace-pre">{snippet}</pre>
           <div className="flex items-center gap-2 flex-wrap">
