@@ -50,6 +50,17 @@ const RELEASE_NOTES: Record<string, { title: string; body: string; link: string 
     ].join('\n\n'),
     link: '/sites',
   },
+  // 02.12.2026 — PR #205. Dayanak: Search Central blogu 2026/12/the-ai-search-conversation
+  // ("unique, non-commodity content that demonstrates your expertise ... or shows experience").
+  '2026-12-ozgun-bilgi': {
+    title: 'Makale üretirken kendi deneyiminizi ekleyebilirsiniz',
+    body: [
+      'Makale üretimi olan paketlerde, İçerikler’de “Üret”e bastığınızda artık isteğe bağlı bir “Bu konuda size özgü bilgi” alanı açılıyor. Kendi deneyiminizi, test sonucunuzu, fiyatınızı ya da süreç ayrıntınızı yazabilirsiniz; boş bırakırsanız makale eskisi gibi üretilir.',
+      'Yazar yalnız sizin yazdığınız bilgiyi sitenize ait gösterir; burada olmayan bir deneyim ya da rakam sitenize aitmiş gibi yazılmaz. Verdiğiniz bilgilere dayanan ifadeler kalite kontrolünde kaynaklı sayılır.',
+      'Neden: Google 1 Aralık 2026’da, herkesin yazdığı genel içerik yerine uzmanlığınızı ve deneyiminizi gösteren özgün içeriği önerdi.',
+    ].join('\n\n'),
+    link: '/sites',
+  },
 };
 
 const args = process.argv.slice(2);
