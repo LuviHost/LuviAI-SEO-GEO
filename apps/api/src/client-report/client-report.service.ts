@@ -14,7 +14,8 @@ import {
   PAYLASIM_ONEKI, SITE_BASINA_PAYLASIM, anahtarCoz, gecerliGun, gecerliToken, paylasimAnahtari, snapshotSigdir,
   tokenOneki, yeniToken, type PaylasimKaydi,
 } from './client-report-share.js';
-import type { MusteriRaporu } from './client-report.types.js';
+import type { MusteriRaporu, RaporMarkasi } from './client-report.types.js';
+import { raporMarkasi } from './rapor-markasi.js';
 
 const DAY_MS = 86_400_000;
 export const RAPOR_BULUNAMADI = 'Rapor bulunamadı ya da paylaşım süresi doldu';
@@ -54,7 +55,29 @@ export class ClientReportService {
   ) {}
 
   async build(siteId: string, now = new Date()): Promise<MusteriRaporu> {
-    return buildClientReport(await this.girdi(siteId, now), now);
+    const girdi = await this.girdi(siteId, now);
+    const marka = await this.marka(siteId).catch((err) => {
+      this.log.warn(`Rapor markasi okunamadi (${siteId}): ${err?.message ?? err}`);
+      return null;
+    });
+    return buildClientReport(marka ? { ...girdi, marka } : girdi, now);
+  }
+
+  /** Beyaz etiket markasi: site sahibi, sonra sahibin ajansi (rapor-markasi.ts) */
+  private async marka(siteId: string): Promise<RaporMarkasi | null> {
+    const markaAlanlari = {
+      role: true, whitelabelEnabled: true, whitelabelBrandName: true, whitelabelLogoUrl: true, whitelabelPrimaryColor: true,
+    } as const;
+    const site = await this.prisma.site.findUnique({
+      where: { id: siteId },
+      select: { user: { select: { ...markaAlanlari, parentAgencyId: true } } },
+    });
+    const sahip = site?.user ?? null;
+    if (!sahip) return null;
+    const ajans = sahip.parentAgencyId
+      ? await this.prisma.user.findUnique({ where: { id: sahip.parentAgencyId }, select: markaAlanlari })
+      : null;
+    return raporMarkasi(sahip, ajans);
   }
 
   /** Rapor girdisini toplar. Bir kaynak hata verirse o bolum "olculemedi" olur; rapor dusmez. */

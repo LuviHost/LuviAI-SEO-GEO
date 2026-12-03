@@ -33,7 +33,7 @@ import {
   MUSTERI_RAPORU_SURUM,
   type AiSonuc, type Efor, type Etki, type KontrolDurumu, type MusteriRaporu, type Olculemedi, type Onem,
   type RaporAi, type RaporAiAsistan, type RaporAiSorgu, type RaporAksiyon, type RaporBilgiKontrolu, type RaporGeo,
-  type RaporKontrol, type RaporKpi, type RaporSayfaSorunu, type RaporSeo,
+  type RaporKontrol, type RaporKpi, type RaporMarkasi, type RaporSayfaSorunu, type RaporSeo,
 } from './client-report.types.js';
 
 // ─── Girdi ──────────────────────────────────────────────────────────
@@ -60,6 +60,13 @@ export interface RaporAksiyonPlaniGirdisi {
 
 export interface RaporGirdisi {
   site: { name: string; url: string };
+  /**
+   * Beyaz etiket (rapor-markasi.ts): doluysa rapordaki urun adi "RanksUp" yerine ajansin adidir.
+   * Ad ek almayacak bicimde kullanilir ("X ile", "X içerik takvimi"): Turkce ek (RanksUp'ta /
+   * RanksUp'ın) rastgele bir marka adi icin guvenle uretilemez; ek gereken cumleler marka varken
+   * eksiz yeniden kurulur, marka yokken eski metin aynen kalir.
+   */
+  marka?: RaporMarkasi | null;
   audit: RaporAuditGirdisi | null;
   /** Hic tarama yokken anasayfa okunamadiysa (crawl-access) nedeni */
   erisimEngeli: { reason: string; hint?: string | null } | null;
@@ -1067,10 +1074,11 @@ export function ozetMetni(r: Omit<MusteriRaporu, 'ozet'>): string[] {
   if (out.length < 3) {
     // "N içerik takvimde" tek basina, musterinin istemedigi bir plan varmis gibi
     // okunuyordu: takvimin RanksUp'in icerik takvimi oldugu acik yazilir.
-    const takvim = r.icerik.takvimde > 0 ? `RanksUp içerik takviminde ${r.icerik.takvimde} planlı içerik var` : null;
+    const urun = urunAdi(r.marka);
+    const takvim = r.icerik.takvimde > 0 ? `${urun} içerik takviminde ${r.icerik.takvimde} planlı içerik var` : null;
     out.push(r.icerik.yayinda > 0
-      ? `RanksUp ile ${r.icerik.yayinda} içerik yayınlandı${takvim ? `; ${takvim}` : ''}.`
-      : takvim ? `RanksUp ile henüz içerik yayınlanmadı; ${takvim}.` : 'RanksUp ile henüz içerik yayınlanmadı.');
+      ? `${urun} ile ${r.icerik.yayinda} içerik yayınlandı${takvim ? `; ${takvim}` : ''}.`
+      : takvim ? `${urun} ile henüz içerik yayınlanmadı; ${takvim}.` : `${urun} ile henüz içerik yayınlanmadı.`);
   }
   const cekirdek = out.slice(0, 4);
   // Soru bazinda bulgular yalniz takip (Prompt Lab) sorulari varken: o zaman sorular
@@ -1182,9 +1190,14 @@ function kpileriDerle(r: Omit<MusteriRaporu, 'ozet'>): RaporKpi[] {
       deger: r.icerik.yayinda,
       sonek: null,
       // Takvim sayisi ozet seridinde yok (GEO bolumunde "RanksUp içerik takvimi" diye durur)
-      ipucu: 'RanksUp ile',
+      ipucu: `${urunAdi(r.marka)} ile`,
     },
   ];
+}
+
+/** Rapordaki urun adi: beyaz etiket markasi, yoksa RanksUp (ek almayan kullanimlar icin) */
+function urunAdi(marka: RaporMarkasi | null | undefined): string {
+  return marka?.ad || 'RanksUp';
 }
 
 // ─── Ana derleyici ──────────────────────────────────────────────────
@@ -1198,16 +1211,18 @@ export function buildClientReport(g: RaporGirdisi, now: Date): MusteriRaporu {
       olculemedi: false, son7: g.botlar.son7, son30: g.botlar.son30, botlar: g.botlar.botlar,
       ...(g.botlar.dogrulanamayan30 ? { dogrulanamayan30: g.botlar.dogrulanamayan30 } : {}),
     }
-    : olculemedi('AI bot ziyaretleri ölçülmüyor: siteye RanksUp takip kodu kurulmamış.');
+    : olculemedi(`AI bot ziyaretleri ölçülmüyor: siteye ${urunAdi(g.marka)} takip kodu kurulmamış.`);
   const aksiyonlar = aksiyonlariDerle(g, ai);
 
   const yontem = [
-    'Bu rapor RanksUp’ta kayıtlı en son ölçümlerden derlendi; rapor için yeni bir tarama ya da AI sorgusu çalıştırılmadı. Her bölümün dayandığı verinin tarihi bölüm başlığında yazar.',
+    g.marka
+      ? `Bu rapor, ${g.marka.ad} ile yapılan ve kayıtlı olan en son ölçümlerden derlendi; rapor için yeni bir tarama ya da AI sorgusu çalıştırılmadı. Her bölümün dayandığı verinin tarihi bölüm başlığında yazar.`
+      : 'Bu rapor RanksUp’ta kayıtlı en son ölçümlerden derlendi; rapor için yeni bir tarama ya da AI sorgusu çalıştırılmadı. Her bölümün dayandığı verinin tarihi bölüm başlığında yazar.',
     'Site taraması sunucunun gönderdiği HTML’i okur; JavaScript ile sonradan yüklenen içerik ve görseller görünmeyebilir.',
     AI_SKOR_YONTEMI,
     'AI asistanlarının yanıtları ölçümden ölçüme değişebilir; tek bir ölçüm kesin bir sıralama değildir.',
     'Anılma oranı ve ses payı, son 7 günde marka adı geçmeyen sorularla yapılan takip ölçümlerinden hesaplanır.',
-    'Taramadan türetilen aksiyonların etki ve efor etiketleri kural tabanlıdır: etki çoğunlukla bulgunun önem düzeyinden gelir, görünürlüğe etkisi sınırlı adımlar (ör. robots.txt dosyasının yokluğu) “düşük etki” olarak işaretlenir; efor düzeltme yolundan gelir (RanksUp’ın otomatik düzeltebildiği dosyalar “kolay”).',
+    `Taramadan türetilen aksiyonların etki ve efor etiketleri kural tabanlıdır: etki çoğunlukla bulgunun önem düzeyinden gelir, görünürlüğe etkisi sınırlı adımlar (ör. robots.txt dosyasının yokluğu) “düşük etki” olarak işaretlenir; efor düzeltme yolundan gelir (${g.marka ? `${g.marka.ad} ile otomatik düzeltilebilen` : 'RanksUp’ın otomatik düzeltebildiği'} dosyalar “kolay”).`,
     'Taramadan türetilen aksiyonlardaki “Nasıl yapılır” adımları ve kaynaklar Google Search Central, Bing, OpenAI, Anthropic ve Perplexity’nin resmî belgelerine dayanır; liste sitenizi yöneten ajansa ya da geliştiriciye olduğu gibi iletilebilir.',
     '“Henüz ölçülmedi” yazan alanlarda veri yoktur; bu alanlar sıfır olarak yorumlanmamalıdır.',
   ];
@@ -1244,6 +1259,7 @@ export function buildClientReport(g: RaporGirdisi, now: Date): MusteriRaporu {
     icerik: g.icerik,
     aksiyonlar,
     yontem,
+    ...(g.marka ? { marka: g.marka } : {}),
   };
   return { ...govde, ozet: { kpiler: kpileriDerle(govde), metin: ozetMetni(govde) } };
 }

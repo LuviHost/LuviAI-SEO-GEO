@@ -523,3 +523,25 @@ describe('icerik takvimi: kimin takvimi oldugu acik', () => {
     expect(buildClientReport(g, NOW).ozet.metin.join(' ')).toContain('RanksUp ile henüz içerik yayınlanmadı.');
   });
 });
+
+describe('beyaz etiket: rapor metinlerinde urun adi', () => {
+  const marka = { ad: 'Örnek Ajans', logoUrl: null, renk: null };
+
+  it('marka varken ozet, KPI ipucu ve yontem notlari ajansin adini kullanir; RanksUp gecmez (RanksUpBot haric)', () => {
+    const g = { ...mukellefGirdisi(), marka, icerik: { yayinda: 2, takvimde: 3 } };
+    const r = buildClientReport(g as any, NOW);
+    const metin = JSON.stringify({ ozet: r.ozet, yontem: r.yontem, botlar: r.botlar });
+    expect(metin.replace(/RanksUpBot/g, '')).not.toContain('RanksUp');
+    expect(r.ozet.kpiler.find((k) => k.anahtar === 'yayinda')?.ipucu).toBe('Örnek Ajans ile');
+    expect(r.yontem[0]).toContain('Örnek Ajans ile yapılan');
+    expect(r.marka).toEqual(marka);
+  });
+
+  it('marka yokken metin aynen eskisi gibi ve govdede marka alani yok', () => {
+    const g = { ...mukellefGirdisi(), icerik: { yayinda: 2, takvimde: 0 } };
+    const r = buildClientReport(g as any, NOW);
+    expect(r.ozet.kpiler.find((k) => k.anahtar === 'yayinda')?.ipucu).toBe('RanksUp ile');
+    expect(r.yontem[0]).toContain('RanksUp’ta kayıtlı');
+    expect('marka' in r).toBe(false);
+  });
+});
