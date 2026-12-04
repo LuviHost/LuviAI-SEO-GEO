@@ -2,6 +2,7 @@ import { Injectable, Logger, NotFoundException, Optional } from '@nestjs/common'
 import { AYNI_KAYNAK_BASLANGIC, ayniKaynakSiteleri } from './ayni-kaynak.js';
 import { Prisma } from '@prisma/client';
 import { planAssignmentData, type AssignablePlan } from './plan-assignment.js';
+import { googleBaglantilari } from './google-baglanti.js';
 import { accountLimitsView, normalizeAccountLimits } from './account-limits.js';
 import { attemptEmailHtml, reportOfResult } from '../audit/public-check-report-email.js';
 import { summaryOfResult } from '../audit/public-check-attempt.js';
@@ -158,15 +159,37 @@ export class AdminService {
     });
   }
 
-  listSites() {
-    return this.prisma.site.findMany({
+  /**
+   * Yonetici "Siteler" listesi. Eskiden tum satiri (sifreli GSC/GA anahtarlari, llms-full metni
+   * dahil) tarayiciya gonderiyordu; artik yalniz listede kullanilan alanlar + Google baglanti
+   * durumu (google-baglanti.ts). Intel sayfasi id/name/url okur.
+   */
+  async listSites() {
+    const rows = await this.prisma.site.findMany({
       orderBy: { createdAt: 'desc' },
-      include: {
+      select: {
+        id: true,
+        url: true,
+        name: true,
+        niche: true,
+        language: true,
+        status: true,
+        createdAt: true,
+        gscRefreshToken: true,
+        gscConnectedAt: true,
+        gscPropertyUrl: true,
+        gaRefreshToken: true,
+        gaConnectedAt: true,
+        gaPropertyId: true,
         user: { select: { id: true, email: true, name: true, plan: true } },
         _count: { select: { articles: true } },
       },
       take: 200,
     });
+    return rows.map(({ gscRefreshToken, gscConnectedAt, gscPropertyUrl, gaRefreshToken, gaConnectedAt, gaPropertyId, ...rest }) => ({
+      ...rest,
+      google: googleBaglantilari({ gscRefreshToken, gscConnectedAt, gscPropertyUrl, gaRefreshToken, gaConnectedAt, gaPropertyId }),
+    }));
   }
 
   getFailedJobs() {
