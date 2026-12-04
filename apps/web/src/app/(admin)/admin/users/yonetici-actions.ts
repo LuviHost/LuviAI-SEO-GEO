@@ -2,7 +2,7 @@
 
 import { auth, prisma } from '@/auth';
 import { isAdminUnlocked } from '@/lib/admin-unlock';
-import { kurucuListesi, kurucuMu, yetkiIslemiKontrol, type YetkiIslemi } from '@/lib/admin-yetki';
+import { ajansIslemiKontrol, kurucuListesi, kurucuMu, yetkiIslemiKontrol, type YetkiIslemi } from '@/lib/admin-yetki';
 
 /**
  * Panelden yonetici ekleme / cikarma — YALNIZ KURUCU (bkz. lib/admin-yetki.ts).
@@ -57,4 +57,29 @@ export async function yoneticiYetkisi(
   if (r.count === 0) return { ok: false, neden: 'Hesap bu arada değişti; sayfayı yenileyip tekrar dene' };
   console.warn(`[yonetici] ${islem === 'ver' ? 'yetki verildi' : 'yetki alindi'}: ${hedef!.email} (yapan ${u.email})`);
   return { ok: true, role: veri.role, adminYetkiAt: veri.adminYetkiAt ? veri.adminYetkiAt.toISOString() : null };
+}
+
+/** Panelden ajans yapma / ajanslıktan çıkarma — yalnız kurucu (bkz. lib/admin-yetki.ts ajansIslemiKontrol) */
+export async function ajansYetkisi(
+  userId: string,
+  islem: YetkiIslemi,
+): Promise<{ ok: true; role: string } | { ok: false; neden: string }> {
+  const u = await yapan();
+  if (!u) return { ok: false, neden: 'Oturum ya da admin kilidi geçersiz; sayfayı yenileyip tekrar dene' };
+  const hedef = await prisma.user.findUnique({
+    where: { id: String(userId) },
+    select: { id: true, email: true, role: true, deletionRequestedAt: true, parentAgencyId: true },
+  });
+  const k = ajansIslemiKontrol(islem, u, hedef, kurucuListesi());
+  if (!k.ok) return k;
+
+  const yeniRol = islem === 'ver' ? ('AGENCY_OWNER' as const) : ('USER' as const);
+  // Yaris korumasi: kontrol ile yazim arasinda rol (ya da silme talebi) degistiyse hicbir sey yazilmaz
+  const r = await prisma.user.updateMany({
+    where: { id: hedef!.id, role: hedef!.role, ...(islem === 'ver' ? { deletionRequestedAt: null, parentAgencyId: null } : {}) },
+    data: { role: yeniRol },
+  });
+  if (r.count === 0) return { ok: false, neden: 'Hesap bu arada değişti; sayfayı yenileyip tekrar dene' };
+  console.warn(`[ajans] ${islem === 'ver' ? 'ajans yapildi' : 'ajansliktan cikarildi'}: ${hedef!.email} (yapan ${u.email})`);
+  return { ok: true, role: yeniRol };
 }
