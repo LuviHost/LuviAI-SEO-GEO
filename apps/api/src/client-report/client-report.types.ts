@@ -231,4 +231,17 @@ export interface MusteriRaporu {
   icerik: { yayinda: number; takvimde: number };
   aksiyonlar: RaporAksiyon[];
   yontem: string[];
+  /**
+   * Beyaz etiket: raporu hazirlayan ajansin markasi (rapor-markasi.ts). Yoksa / null ise rapor
+   * RanksUp markasiyla gosterilir. Paylasimda govdeyle birlikte dondurulur.
+   */
+  marka?: RaporMarkasi | null;
+}
+
+export interface RaporMarkasi {
+  ad: string;
+  /** Yalniz https */
+  logoUrl: string | null;
+  /** #rrggbb */
+  renk: string | null;
 }
