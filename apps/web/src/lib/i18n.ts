@@ -665,7 +665,11 @@ function readLocale(): Locale {
   if (typeof window === 'undefined') return 'tr';
   const saved = window.localStorage.getItem(LOCALE_KEY);
   if (saved === 'en' || saved === 'tr') return saved;
-  return navigator.language.startsWith('tr') ? 'tr' : 'en';
+  // Secim yoksa: Turkiye'deki musterinin tarayicisi cogu zaman Ingilizce; yalniz tarayici diline
+  // bakilsaydi panel (07.12.2026'dan beri tam Ingilizce) ona habersiz Ingilizce acilirdi.
+  const diller = navigator.languages?.length ? navigator.languages : [navigator.language];
+  if (diller.some((l) => l.toLowerCase().startsWith('tr'))) return 'tr';
+  return Intl.DateTimeFormat().resolvedOptions().timeZone === 'Europe/Istanbul' ? 'tr' : 'en';
 }
 
 export function getLocale(): Locale {

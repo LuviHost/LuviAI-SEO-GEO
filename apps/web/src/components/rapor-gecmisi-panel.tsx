@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { bicimDili } from '@/lib/ceviri/durum';
 import { useSearchParams } from 'next/navigation';
 import { api, type RaporKaydi } from '@/lib/api';
 import { Card, CardContent } from '@/components/ui/card';
@@ -252,7 +253,7 @@ export function RaporGecmisiPanel({ siteId }: { siteId: string }) {
                       className={`border-b transition-colors last:border-0 hover:bg-muted/50 ${secili?.id === r.id ? 'bg-muted' : ''}`}
                     >
                       <td className="py-2 pr-3 whitespace-nowrap">
-                        {new Date(r.generatedAt).toLocaleString('tr-TR', {
+                        {new Date(r.generatedAt).toLocaleString(bicimDili(), {
                           day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
                         })}
                         {/* Otomatik uretilen raporlar kullanicinin calistirdiklarindan ayirt edilir */}
@@ -266,7 +267,7 @@ export function RaporGecmisiPanel({ siteId }: { siteId: string }) {
                       <td className="py-2 pr-3 text-right"><Skor deger={r.seoScore} /></td>
                       <td className="py-2 pr-3 text-right"><Skor deger={r.geoScore} /></td>
                       <td className="py-2 pr-3 text-right"><Skor deger={r.aiVisibility} /></td>
-                      <td className="py-2 pr-3 text-right tabular-nums">{r.clicks.toLocaleString('tr-TR')}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{r.clicks.toLocaleString(bicimDili())}</td>
                       <td className="py-2 pr-3 text-right tabular-nums">{r.articlesPublished}</td>
                       <td className="py-2">
                         <div className="flex items-center justify-end gap-1">
@@ -303,7 +304,7 @@ export function RaporGecmisiPanel({ siteId }: { siteId: string }) {
             <p className="text-panel-3">
               {donemEtiketi(secili)} raporu
               <span className="ml-2 font-mono text-vitrin-rail text-muted-foreground">
-                {new Date(secili.generatedAt).toLocaleString('tr-TR')} tarihinde oluşturuldu
+                {new Date(secili.generatedAt).toLocaleString(bicimDili())} tarihinde oluşturuldu
               </span>
             </p>
             <Button size="sm" variant="outline" onClick={() => window.print()}>

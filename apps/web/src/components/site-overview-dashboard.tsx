@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { bicimDili } from '@/lib/ceviri/durum';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import type { LucideIcon } from 'lucide-react';
@@ -576,7 +577,7 @@ function buildSteps({ site, audit, articles, publishTargets, stuckCount, onRefre
       tone: 'info',
       icon: CalendarClock,
       title: `Sıradaki yazı: “${next.title?.slice(0, 60) ?? 'Başlıksız'}”`,
-      desc: `${dt.toLocaleString('tr-TR', { weekday: 'long', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} tarihinde otomatik üretilecek.`,
+      desc: `${dt.toLocaleString(bicimDili(), { weekday: 'long', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} tarihinde otomatik üretilecek.`,
       cta: 'Takvimi gör',
       href: href('articles'),
     });
@@ -894,12 +895,12 @@ function UpcomingArticles({ siteId, articles }: { siteId: string; articles: any[
           return (
             <li key={a.id} className="flex items-center gap-3 rounded-md border p-2.5">
               <span className="min-w-[68px] rounded-md bg-muted px-2 py-1.5 text-center font-mono text-muted-foreground">
-                <span className="block text-vitrin-rail">{d.toLocaleDateString('tr-TR', { weekday: 'short' })}</span>
+                <span className="block text-vitrin-rail">{d.toLocaleDateString(bicimDili(), { weekday: 'short' })}</span>
                 <span className="block text-sm font-medium leading-tight tabular-nums text-foreground">
-                  {d.toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit' })}
+                  {d.toLocaleDateString(bicimDili(), { day: '2-digit', month: '2-digit' })}
                 </span>
                 <span className="block text-vitrin-rail tabular-nums">
-                  {d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}
+                  {d.toLocaleTimeString(bicimDili(), { hour: '2-digit', minute: '2-digit' })}
                 </span>
               </span>
               <span className="min-w-0 flex-1 truncate text-sm font-medium">{a.title || a.topic}</span>

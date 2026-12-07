@@ -6,6 +6,7 @@
 import type {
   GaKeyEventSetup, LocalPromptDraft, LocalPromptInput, LocalPromptMeta, LocalRunSummary, SiteNapView,
 } from './local-visibility';
+import { bicimDili } from './ceviri/durum';
 import type { ArticleVideo, VideoBrandPreview, VideoQuota, VideoRequestBody } from './article-video';
 import type { MusteriRaporu, PaylasilanRapor, PaylasimOzeti } from './musteri-raporu';
 import type { CitedSourcesResponse, SourceType } from './cited-sources';
@@ -3403,12 +3404,12 @@ export function aiCardView(audit: any, latestRun: any): AiCardView | null {
   return { source: 'audit', at: auditAt, score: state.score, providers: Array.isArray(e?.providers) ? e.providers : [] };
 }
 
-const AI_SKIP_DATE_FMT = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+const aiSkipDateFmt = () => new Intl.DateTimeFormat(bicimDili(), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 
 /** "28 Ekim 15:35" — AI olcum zamani etiketi */
 export function aiMeasuredAtLabel(iso: string | null | undefined): string | null {
   const t = iso ? Date.parse(iso) : NaN;
-  return Number.isFinite(t) ? AI_SKIP_DATE_FMT.format(new Date(t)) : null;
+  return Number.isFinite(t) ? aiSkipDateFmt().format(new Date(t)) : null;
 }
 
 /**
@@ -3419,7 +3420,7 @@ export function aiCitationSkipLabel(state: AiCitationState | null | undefined): 
   const skip = state?.skipped;
   if (skip?.code === 'WEEKLY_MEASUREMENT_LIMIT') {
     const next = skip.nextAvailableAt ? Date.parse(skip.nextAvailableAt) : NaN;
-    return `Ölçülmedi: haftalık ölçüm hakkı kullanıldı${Number.isFinite(next) ? ` (sonraki: ${AI_SKIP_DATE_FMT.format(new Date(next))})` : ''}`;
+    return `Ölçülmedi: haftalık ölçüm hakkı kullanıldı${Number.isFinite(next) ? ` (sonraki: ${aiSkipDateFmt().format(new Date(next))})` : ''}`;
   }
   if (skip?.message) return `Ölçülmedi: ${skip.message}`;
   return 'Ölçülmedi: bu taramada hiçbir AI asistanından skor alınamadı.';

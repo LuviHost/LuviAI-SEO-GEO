@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { bicimDili } from '@/lib/ceviri/durum';
 import { motion } from 'motion/react';
 import { Activity, FileText, Send, ShieldCheck, Sparkles, Wand2 } from 'lucide-react';
 import { fadeUp, staggerContainer } from '@/lib/motion-presets';
@@ -142,5 +143,5 @@ function timeAgo(ts: number): string {
   if (hours < 24) return `${hours} sa önce`;
   const days = Math.floor(hours / 24);
   if (days < 7) return `${days} g önce`;
-  return new Date(ts).toLocaleDateString('tr-TR', { day: '2-digit', month: 'short' });
+  return new Date(ts).toLocaleDateString(bicimDili(), { day: '2-digit', month: 'short' });
 }

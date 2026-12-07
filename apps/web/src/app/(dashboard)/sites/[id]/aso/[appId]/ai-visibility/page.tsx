@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { bicimDili } from '@/lib/ceviri/durum';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'sonner';
@@ -174,7 +175,7 @@ export default function AppAiVisibilityPage() {
                   <div className="text-sm font-medium">"{p.text}"</div>
                   <div className="text-label text-muted-foreground mt-0.5">
                     {p.lastRunAt
-                      ? <>Son ölçüm: {new Date(p.lastRunAt).toLocaleDateString('tr-TR')} · store linki {p.lastLinkedCount}/{p.lastTotalCount}</>
+                      ? <>Son ölçüm: {new Date(p.lastRunAt).toLocaleDateString(bicimDili())} · store linki {p.lastLinkedCount}/{p.lastTotalCount}</>
                       : 'Henüz ölçülmedi'}
                     {p.source === 'suggested' && <Badge variant="outline" className="ml-2 text-label">AI önerdi</Badge>}
                   </div>

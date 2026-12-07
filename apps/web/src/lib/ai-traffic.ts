@@ -3,6 +3,8 @@
  * Hesap sunucuda (api analytics/ai-traffic.ts); burada metin ve biçim.
  */
 
+import { bicimDili } from './ceviri/durum';
+
 export type AiTrafficReason = 'not_connected' | 'auth_error' | 'permission' | 'api_disabled' | 'unavailable';
 
 export interface AiTrafficMetrics {
@@ -116,14 +118,14 @@ export function barPct(value: number, max: number): number {
 export function shareText(share: number | null | undefined): string {
   if (typeof share !== 'number' || !Number.isFinite(share)) return '—';
   if (share > 0 && share < 0.001) return '%0,1’den az';
-  return new Intl.NumberFormat('tr-TR', { style: 'percent', maximumFractionDigits: 1 }).format(share);
+  return new Intl.NumberFormat(bicimDili(), { style: 'percent', maximumFractionDigits: 1 }).format(share);
 }
 
 /** "2026-10-23" → "23 Eki" (grafik ekseni) */
 export function shortDay(iso: string): string {
   const t = Date.parse(`${iso}T00:00:00Z`);
   return Number.isFinite(t)
-    ? new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(t))
+    ? new Intl.DateTimeFormat(bicimDili(), { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(t))
     : iso;
 }
 
@@ -142,7 +144,7 @@ export const PERIOD_OPTIONS: ReadonlyArray<{ value: AiTrafficPeriod; label: stri
 /** Oran: 340 → "340 : 1"; 10'dan küçükse bir ondalık ("2,5 : 1") */
 export function ratioText(ratio: number | null | undefined): string {
   if (typeof ratio !== 'number' || !Number.isFinite(ratio) || ratio <= 0) return '—';
-  const n = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: ratio < 10 ? 1 : 0 }).format(ratio);
+  const n = new Intl.NumberFormat(bicimDili(), { maximumFractionDigits: ratio < 10 ? 1 : 0 }).format(ratio);
   return `${n} : 1`;
 }
 
@@ -153,7 +155,7 @@ export function ratioText(ratio: number | null | undefined): string {
  */
 export function botRatioNotes(b: AiBotRatio): string[] {
   const out: string[] = [];
-  const nf = (n: number) => new Intl.NumberFormat('tr-TR').format(n);
+  const nf = (n: number) => new Intl.NumberFormat(bicimDili()).format(n);
   if (b.unverified > 0) out.push(`${nf(b.unverified)} istek AI botu adı taşıdığı hâlde IP adresi botun sağlayıcısına ait değildi (taklit olabilir); orana katılmadı.`);
   if (b.unknown > 0) out.push(`${nf(b.unknown)} istek IP bilgisi olmadan geldiği için doğrulanamadı (eski izleme kodu ya da log yükleme); orana katılmadı. İzleme kodunu güncellemek bunu çözer.`);
   if (b.referralSource === 'tracker') out.push('GA4 bağlı olmadığı için ziyaret sayısı RanksUp izleme kodundan.');

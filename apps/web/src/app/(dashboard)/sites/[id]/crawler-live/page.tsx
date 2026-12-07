@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { bicimDili } from '@/lib/ceviri/durum';
 import { toast } from 'sonner';
 import { useSiteContext } from '../site-context';
 import { Card, CardContent } from '@/components/ui/card';
@@ -176,7 +177,7 @@ export default function CrawlerLivePage() {
             </div>
             <div className="text-xs text-muted-foreground">
               {data?.lastEventAt
-                ? `Son kayıt: ${timeAgo(data.lastEventAt)} (${new Date(data.lastEventAt).toLocaleString('tr-TR')})`
+                ? `Son kayıt: ${timeAgo(data.lastEventAt)} (${new Date(data.lastEventAt).toLocaleString(bicimDili())})`
                 : 'Aşağıdaki kurulumlardan birini yap — Cloudflare Worker (önerilen), WordPress eklentisi veya nginx ajanı.'}
             </div>
           </div>
@@ -227,7 +228,7 @@ export default function CrawlerLivePage() {
 
       {citeUnverified > 0 && (
         <p className="text-xs text-muted-foreground">
-          Son 24 saatte {citeUnverified.toLocaleString('tr-TR')} istek kendini ChatGPT-User / Claude-User gibi canlı okuyucu olarak tanıttı
+          Son 24 saatte {citeUnverified.toLocaleString(bicimDili())} istek kendini ChatGPT-User / Claude-User gibi canlı okuyucu olarak tanıttı
           ama IP adresi sağlayıcıya ait değil — taklit olabilir, cite sinyali sayılmadı.
         </p>
       )}

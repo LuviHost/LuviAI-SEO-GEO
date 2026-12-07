@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { bicimDili } from '@/lib/ceviri/durum';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
 import { ChartContainer, ChartTooltip, CHART_AXIS, CHART_GRID } from '@/components/ui/chart-container';
 import { CHART } from '@/lib/chart-colors';
@@ -161,7 +162,7 @@ export function GoogleAiSurfaceCard({ siteId, site }: { siteId: string; site?: a
                 {series.totals.deltaPct !== null && (
                   <Badge variant={series.totals.deltaPct >= 0 ? 'success' : 'warning'}>{series.totals.deltaPct >= 0 ? '+' : ''}{series.totals.deltaPct}% önceki 28 güne göre</Badge>
                 )}
-                {series.lastImportAt && <span className="v-rail">son yükleme {new Date(series.lastImportAt).toLocaleDateString('tr-TR')}</span>}
+                {series.lastImportAt && <span className="v-rail">son yükleme {new Date(series.lastImportAt).toLocaleDateString(bicimDili())}</span>}
               </div>
               <ChartContainer height={208}>
                 <LineChart data={series.series}>

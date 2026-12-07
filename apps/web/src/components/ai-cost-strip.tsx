@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { bicimDili } from '@/lib/ceviri/durum';
 import { ArrowDownUp, Sparkles } from 'lucide-react';
 import { api } from '@/lib/api';
 import { formatNum } from '@/lib/format';
@@ -19,7 +20,7 @@ import { ErrorState } from '@/components/ui/async-state';
 
 /** Token sayisini kisaltir: 1,2 Mn / 34,5 B / 812 */
 function compactTokens(n: number): string {
-  return new Intl.NumberFormat('tr-TR', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+  return new Intl.NumberFormat(bicimDili(), { notation: 'compact', maximumFractionDigits: 1 }).format(n);
 }
 
 export function AiCostStrip({ siteId }: { siteId: string }) {

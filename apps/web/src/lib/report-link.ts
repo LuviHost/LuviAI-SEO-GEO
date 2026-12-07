@@ -7,6 +7,8 @@
  * e-postadaki sayilari gecmis listesinde aramak zorunda kalir.
  */
 
+import { bicimDili } from './ceviri/durum';
+
 /** Adresteki `?rapor=` degeri; yoksa ya da kimlik bicimine uymuyorsa null */
 export function reportIdFromSearch(search: string): string | null {
   const id = new URLSearchParams(search).get('rapor');
@@ -50,7 +52,7 @@ export function periodDayLabel(
   period: string | null | undefined,
   options: Intl.DateTimeFormatOptions = {},
 ): string {
-  return new Date(iso).toLocaleDateString('tr-TR', { ...options, ...(period === 'custom' ? { timeZone: 'UTC' } : {}) });
+  return new Date(iso).toLocaleDateString(bicimDili(), { ...options, ...(period === 'custom' ? { timeZone: 'UTC' } : {}) });
 }
 
 /**

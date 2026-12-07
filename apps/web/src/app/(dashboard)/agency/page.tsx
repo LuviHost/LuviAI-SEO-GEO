@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { bicimDili } from '@/lib/ceviri/durum';
 import { toast } from 'sonner';
 import { Users, Settings, Mail, Globe, Award, FileText, Copy } from 'lucide-react';
 import { api } from '@/lib/api';
@@ -92,7 +93,7 @@ function ClientsTab({ clients, onInvite }: { clients: any[]; onInvite: () => voi
           <div className="flex items-start justify-between gap-3 flex-wrap">
             <div>
               <p className="text-panel-3">{c.name ?? c.email}</p>
-              <p className="text-label text-muted-foreground">{c.email} · {new Date(c.createdAt).toLocaleDateString('tr-TR')}</p>
+              <p className="text-label text-muted-foreground">{c.email} · {new Date(c.createdAt).toLocaleDateString(bicimDili())}</p>
             </div>
             <div className="flex items-center gap-2">
               <Badge variant="outline">{c.plan}</Badge>

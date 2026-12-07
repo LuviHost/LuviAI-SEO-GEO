@@ -1,6 +1,7 @@
 'use client';
 
 import { siteHref } from '@/lib/site-routes';
+import { bicimDili } from '@/lib/ceviri/durum';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Megaphone, Play, Pause, Target, Zap, Link2, Check, X, Loader2, TrendingUp, Trophy, Ban, Camera } from 'lucide-react';
@@ -122,7 +123,7 @@ const DEFAULT_AUTOPILOT_RULES: AdsAutopilotRules = {
   maxMultiplier: 2,
 };
 
-const trNum = (n: number) => n.toLocaleString('tr-TR', { maximumFractionDigits: 2 });
+const trNum = (n: number) => n.toLocaleString(bicimDili(), { maximumFractionDigits: 2 });
 
 /**
  * Otopilotun OTOMATIK yaptiklari — metin koda bakilarak yazildi; davranis
@@ -326,7 +327,7 @@ function AutopilotHistoryTab({ siteId }: { siteId: string }) {
                   <div className="flex-1 min-w-0">
                     <p className="truncate text-sm font-medium">{a.campaignName}</p>
                     <p className="v-rail mt-0.5">
-                      {meta?.label ?? action} · {new Date(a.time).toLocaleString('tr-TR')}
+                      {meta?.label ?? action} · {new Date(a.time).toLocaleString(bicimDili())}
                     </p>
                     {a.reason && (
                       <p className="mt-1 text-xs">{reasonLabel ? `${reasonLabel}: ` : ''}"{a.reason}"</p>
@@ -650,7 +651,7 @@ export function GoogleAdsOAuthCard({ site, connected, onChanged }: { site: any; 
             </p>
             <p className="mt-0.5 text-xs text-muted-foreground">
               {connected
-                ? <>Bağlı{site.googleAdsCustomerId && <> · <span className="font-mono">{site.googleAdsCustomerId}</span></>} · {site.googleAdsConnectedAt && new Date(site.googleAdsConnectedAt).toLocaleDateString('tr-TR')}</>
+                ? <>Bağlı{site.googleAdsCustomerId && <> · <span className="font-mono">{site.googleAdsCustomerId}</span></>} · {site.googleAdsConnectedAt && new Date(site.googleAdsConnectedAt).toLocaleDateString(bicimDili())}</>
                 : 'Tek tık bağlan — Google izin ekranı'}
             </p>
           </div>

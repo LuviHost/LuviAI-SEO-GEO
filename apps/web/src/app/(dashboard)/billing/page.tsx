@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { bicimDili } from '@/lib/ceviri/durum';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { toast } from 'sonner';
@@ -131,10 +132,10 @@ export default function BillingPage() {
   const needsManualRenewal = (isActive || isPastDue) && !autoRenew && !current.renewalExempt && periodEnd !== null
     && periodEnd.getTime() - Date.now() < 3 * 86_400_000;
   const periodEndAnyText = periodEnd
-    ? periodEnd.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })
+    ? periodEnd.toLocaleDateString(bicimDili(), { day: 'numeric', month: 'long', year: 'numeric' })
     : null;
   const periodEndText = periodEndFuture
-    ? periodEnd!.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })
+    ? periodEnd!.toLocaleDateString(bicimDili(), { day: 'numeric', month: 'long', year: 'numeric' })
     : null;
   const usd = Number(plan?.monthly ?? 0);
   // Satin alma acik mi — /current checkout alani (PayTR test modunda yalniz yonetici acik)
@@ -158,7 +159,7 @@ export default function BillingPage() {
                 <StatusBadge status={current.status} />
                 {isTrial && current.trialEndsAt && (
                   <span className="text-label text-muted-foreground">
-                    Deneme {new Date(current.trialEndsAt).toLocaleDateString('tr-TR')} tarihinde bitiyor
+                    Deneme {new Date(current.trialEndsAt).toLocaleDateString(bicimDili())} tarihinde bitiyor
                   </span>
                 )}
                 {isActive && autoRenew && periodEndText && (
@@ -174,7 +175,7 @@ export default function BillingPage() {
           {(legacyTry > 0 || usd > 0) && (
             <div className="sm:text-right">
               <p className="text-metric-lg tabular-nums">
-                {legacyTry > 0 ? `₺${legacyTry.toLocaleString('tr-TR')}` : `$${usd.toLocaleString('en-US')}`}
+                {legacyTry > 0 ? `₺${legacyTry.toLocaleString(bicimDili())}` : `$${usd.toLocaleString('en-US')}`}
                 <span className="ml-1 text-sm font-normal tracking-normal text-muted-foreground">/ ay</span>
               </p>
               <p className="mt-1 text-label font-normal text-muted-foreground">
@@ -290,9 +291,9 @@ export default function BillingPage() {
                 <tbody className="divide-y">
                   {invoices.map((inv) => (
                     <tr key={inv.id}>
-                      <td className="px-5 py-3 tabular-nums text-muted-foreground">{new Date(inv.createdAt).toLocaleDateString('tr-TR')}</td>
+                      <td className="px-5 py-3 tabular-nums text-muted-foreground">{new Date(inv.createdAt).toLocaleDateString(bicimDili())}</td>
                       <td className="px-5 py-3">{inv.description}</td>
-                      <td className="px-5 py-3 text-right font-medium tabular-nums">₺{Number(inv.amount).toLocaleString('tr-TR')}</td>
+                      <td className="px-5 py-3 text-right font-medium tabular-nums">₺{Number(inv.amount).toLocaleString(bicimDili())}</td>
                       <td className="px-5 py-3">
                         <InvoiceStatusBadge
                           status={inv.status === 'PENDING' && Date.now() - new Date(inv.createdAt).getTime() > 86_400_000 ? 'ABANDONED' : inv.status}

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { bicimDili } from '@/lib/ceviri/durum';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { Bot, Upload, RefreshCw, Sparkle, ShieldCheck, ShieldAlert, AlertTriangle } from 'lucide-react';
@@ -191,28 +192,28 @@ export function CrawlerHitsPanel({ siteId }: { siteId: string }) {
                 <p className="v-rail flex items-center gap-1.5">
                   <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-success" aria-hidden /> Doğrulanmış bot ziyareti
                 </p>
-                <p className={TILE_VALUE}>{verification.verified.toLocaleString('tr-TR')}</p>
+                <p className={TILE_VALUE}>{verification.verified.toLocaleString(bicimDili())}</p>
                 <p className={TILE_HINT}>IP adresi sağlayıcının resmi listesinde (son 30 gün)</p>
               </div>
               <div className={TILE}>
                 <p className="v-rail flex items-center gap-1.5">
                   <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-warning" aria-hidden /> Taklit olabilir
                 </p>
-                <p className={TILE_VALUE}>{verification.unverified.toLocaleString('tr-TR')}</p>
+                <p className={TILE_VALUE}>{verification.unverified.toLocaleString(bicimDili())}</p>
                 <p className={TILE_HINT}>Kendini AI botu olarak tanıtıyor, IP adresi sağlayıcıya ait değil</p>
               </div>
               <div className={TILE}>
                 <p className="v-rail">Doğrulanamadı</p>
-                <p className={TILE_VALUE}>{verification.unknown.toLocaleString('tr-TR')}</p>
+                <p className={TILE_VALUE}>{verification.unknown.toLocaleString(bicimDili())}</p>
                 <p className={TILE_HINT}>
                   IP bilgisi yok (eski kurulum kodu ya da eski kayıt) veya bot resmi liste yayımlamıyor
                 </p>
               </div>
             </div>
             <p className="text-label font-normal text-muted-foreground">
-              Toplam {totalHits.toLocaleString('tr-TR')} istek AI botu kullanıcı ajanı taşıyordu; yalnızca IP adresi doğrulananlar
+              Toplam {totalHits.toLocaleString(bicimDili())} istek AI botu kullanıcı ajanı taşıyordu; yalnızca IP adresi doğrulananlar
               gerçek bot ziyareti sayılır.
-              {lastEventAt && <> Son kayıt: {new Date(lastEventAt).toLocaleString('tr-TR')} ({sourceLabel(data.ingestHealth?.lastEventSource)}).</>}
+              {lastEventAt && <> Son kayıt: {new Date(lastEventAt).toLocaleString(bicimDili())} ({sourceLabel(data.ingestHealth?.lastEventSource)}).</>}
             </p>
 
             {verification.verified > 0 && (
@@ -223,7 +224,7 @@ export function CrawlerHitsPanel({ siteId }: { siteId: string }) {
                       <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: CATEGORY_COLOR[cat] ?? CATEGORY_FALLBACK }} aria-hidden />
                       {cat.replace('-', ' ')} · doğrulanmış
                     </p>
-                    <p className="mt-3 text-metric tabular-nums">{(count as number).toLocaleString('tr-TR')}</p>
+                    <p className="mt-3 text-metric tabular-nums">{(count as number).toLocaleString(bicimDili())}</p>
                   </div>
                 ))}
               </div>
@@ -270,9 +271,9 @@ export function CrawlerHitsPanel({ siteId }: { siteId: string }) {
                           <div className="h-full rounded-full bg-foreground" style={{ width: `${data.coverage.pagesCrawledPct}%` }} />
                         </div>
                         <p className="text-label font-normal text-muted-foreground">
-                          Site haritasındaki {data.coverage.sitePagesTotal.toLocaleString('tr-TR')} sayfanın{' '}
+                          Site haritasındaki {data.coverage.sitePagesTotal.toLocaleString(bicimDili())} sayfanın{' '}
                           {/* Eski API (gecis aninda) sitemapPagesVisited dondurmez */}
-                          <strong>{Number(data.coverage.sitemapPagesVisited ?? data.coverage.uniquePathsVisited ?? 0).toLocaleString('tr-TR')}</strong> tanesini en az bir bot ziyaret etti.
+                          <strong>{Number(data.coverage.sitemapPagesVisited ?? data.coverage.uniquePathsVisited ?? 0).toLocaleString(bicimDili())}</strong> tanesini en az bir bot ziyaret etti.
                         </p>
                         {data.coverage.partial && (
                           <p className="text-label font-normal text-muted-foreground mt-1">
@@ -325,7 +326,7 @@ export function CrawlerHitsPanel({ siteId }: { siteId: string }) {
                           )}
                         </div>
                         <span className="font-mono text-vitrin-rail text-muted-foreground shrink-0" title="Doğrulanmış ziyaret">
-                          {row.verified.toLocaleString('tr-TR')} doğrulanmış
+                          {row.verified.toLocaleString(bicimDili())} doğrulanmış
                         </span>
                       </div>
                       <div className="h-1 bg-muted rounded-full overflow-hidden">

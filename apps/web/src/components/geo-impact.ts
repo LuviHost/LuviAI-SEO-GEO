@@ -17,6 +17,7 @@
  */
 // Goreli yol: bu saf modul vitest ile '@/' takma adi olmadan da yuklenir (lib/*.spec.mts)
 import { kararYonu, olcumOf, type AralikKarari } from '../lib/visibility-interval';
+import { bicimDili } from '../lib/ceviri/durum';
 
 export interface GeoTrendLike {
   provider: string;
@@ -163,5 +164,5 @@ export function formatTrDate(iso: string | null): string {
   const d = new Date(`${iso.slice(0, 10)}T00:00:00Z`);
   return Number.isNaN(d.getTime())
     ? iso
-    : d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+    : d.toLocaleDateString(bicimDili(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 }

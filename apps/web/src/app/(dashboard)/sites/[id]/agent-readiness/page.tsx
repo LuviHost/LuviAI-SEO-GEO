@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { bicimDili } from '@/lib/ceviri/durum';
 import { toast } from 'sonner';
 import { useSiteContext } from '../site-context';
 import { Card, CardContent } from '@/components/ui/card';
@@ -269,7 +270,7 @@ export default function AgentReadinessPage() {
                     {STATUS_LABEL[data.status]?.text ?? data.status}
                   </div>
                   <div className="text-label text-muted-foreground mt-0.5">
-                    Son tarama: {data.ranAt ? new Date(data.ranAt).toLocaleString('tr-TR') : '—'}
+                    Son tarama: {data.ranAt ? new Date(data.ranAt).toLocaleString(bicimDili()) : '—'}
                   </div>
                   {method && (
                     <div className="text-label text-muted-foreground mt-0.5" title={method.title}>
