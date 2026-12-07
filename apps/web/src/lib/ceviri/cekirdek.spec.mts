@@ -112,3 +112,14 @@ describe('sozluk (en/*.json) ile', () => {
     for (const s of ['Listede olmayan müşteriler için KOBİ rehberi', 'Esnaf için e-fatura geçiş rehberi: Makale', 'Kadıköy kuaför fiyatları 2026', 'Yeni sezon elbise modelleri']) expect(c.metin(s)).toBeNull();
   });
 });
+
+describe('canlida gorulen birlesik cumleler (07.12.2026)', () => {
+  const c = ceviriciKur(sozluk);
+  it.each([
+    ['Ana sayfa "Hakkımızda" sayfasına bağlanıyor (hakkımızda); bulunan: e-posta, şemada iletişim', 'The homepage links to the "Hakkımızda" page (about us); found: email, contact in schema'],
+    ["Site haritası bulundu: /sitemap.xml (robots.txt'de bildirilmiş, site haritası dizini)", 'Sitemap found: /sitemap.xml (declared in robots.txt, sitemap index)'],
+    ['→ [Otorite Sinyalleri] Rekabet manzarası: 1 rakip tanımlı', '→ [Authority signals] Competitive landscape: 1 competitor defined'],
+    ['App Store için saklanmış yorum yok; Google Play için saklanmış yorum yok', 'No stored reviews for App Store; No stored reviews for Google Play'],
+    ['Düşük — AI görünürlük', 'Low — AI visibility'],
+  ])('%s', (tr, en) => expect(c.metin(tr)?.trim()).toBe(en));
+});
