@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { bicimDili } from '@/lib/ceviri/durum';
 import { toast } from 'sonner';
 import { useSiteContext } from '../site-context';
 import { api } from '@/lib/api';
@@ -252,7 +253,7 @@ export default function AdsHealthPage() {
                       <p className="mt-1 text-sm text-muted-foreground">Skor hesaplanamadı</p>
                     )}
                     <p className="v-rail mt-1">
-                      {audit.ranAt ? new Date(audit.ranAt).toLocaleString('tr-TR') : ''}
+                      {audit.ranAt ? new Date(audit.ranAt).toLocaleString(bicimDili()) : ''}
                     </p>
                   </div>
                 </div>

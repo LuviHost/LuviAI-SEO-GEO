@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { bicimDili } from '@/lib/ceviri/durum';
 import { toast } from 'sonner';
 import {
   History, RefreshCw, TrendingUp, TrendingDown, Minus, AlertTriangle,
@@ -426,7 +427,7 @@ function DeltaRozeti({ view }: { view: HistoryDeltaView }) {
 /** Ayni gun icinde birden fazla tarama olabildigi icin saat de gosterilir */
 function tarihSaat(iso: string) {
   const d = new Date(iso);
-  return d.toLocaleString('tr-TR', {
+  return d.toLocaleString(bicimDili(), {
     day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
   });
 }

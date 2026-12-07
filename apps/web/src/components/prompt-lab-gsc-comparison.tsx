@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { bicimDili } from '@/lib/ceviri/durum';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { Check, Loader2, Plus, Search } from 'lucide-react';
@@ -131,7 +132,7 @@ export function GscComparisonSuggestions({ siteId, onAdded }: { siteId: string; 
                 <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-3">
                   <span className="block text-xs font-medium break-words sm:flex-1">{q.query}</span>
                   <span className="block text-label text-muted-foreground tabular-nums sm:whitespace-nowrap">
-                    {formatNum(q.impressions)} gösterim · {formatNum(q.clicks)} tık{q.position !== null ? ` · sıra ${q.position.toLocaleString('tr-TR')}` : ''}
+                    {formatNum(q.impressions)} gösterim · {formatNum(q.clicks)} tık{q.position !== null ? ` · sıra ${q.position.toLocaleString(bicimDili())}` : ''}
                   </span>
                 </div>
                 {q.tracked ? (

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { bicimDili } from '@/lib/ceviri/durum';
 import { toast } from 'sonner';
 import { Loader2, RotateCcw, Eye, Send } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
@@ -287,7 +288,7 @@ export function AscMetadataPanel({
               <div className="min-w-0 space-y-0.5">
                 <p>
                   <span className="font-medium">{h.detail?.locale}</span> · {Object.keys(h.detail?.fields ?? {}).map((f) => LABEL[f] ?? f).join(', ') || '—'}
-                  <span className="text-muted-foreground"> · {new Date(h.appliedAt).toLocaleString('tr-TR')}</span>
+                  <span className="text-muted-foreground"> · {new Date(h.appliedAt).toLocaleString(bicimDili())}</span>
                 </p>
                 {h.error && <p className="text-danger">{h.error}</p>}
               </div>

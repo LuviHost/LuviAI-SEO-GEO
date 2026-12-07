@@ -6,6 +6,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { VendorLogo } from '@/components/vendor-logo';
 import { cn } from '@/lib/utils';
+import { panelMetni } from '@/lib/ceviri/durum';
 import {
   Bot,
   Copy,
@@ -208,7 +209,7 @@ export function TrackerInstall({ siteId, siteUrl }: { siteId: string; siteUrl?: 
                             </span>
                             <span
                               className="leading-relaxed text-foreground/85"
-                              dangerouslySetInnerHTML={{ __html: step }}
+                              dangerouslySetInnerHTML={{ __html: panelMetni(step) }}
                             />
                           </li>
                         ))}

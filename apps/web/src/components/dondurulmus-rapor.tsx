@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { bicimDili } from '@/lib/ceviri/durum';
 import { Card, CardContent } from '@/components/ui/card';
 import { ArrowDown, ArrowUp, Minus, Search, Sparkles, Smartphone, Megaphone, Wrench } from 'lucide-react';
 import { geoAccessOf, geoSampleNote, type GeoAccessBlock, type GeoSample, type ReportAuditGeo } from '@/lib/api';
@@ -39,7 +40,7 @@ type Bolum<T> = ({ olculemedi: false } & T) | { olculemedi: true; neden: string 
 
 function sayi(n: number | null | undefined, bos = '—') {
   if (n === null || n === undefined || Number.isNaN(n)) return bos;
-  return n.toLocaleString('tr-TR');
+  return n.toLocaleString(bicimDili());
 }
 
 /**
@@ -66,7 +67,7 @@ function Delta({ deger, tersYon = false, sonek = '' }: { deger: number | null; t
     >
       <Ok className="h-3 w-3" />
       {deger > 0 ? '+' : ''}
-      {deger.toLocaleString('tr-TR')}
+      {deger.toLocaleString(bicimDili())}
       {sonek}
     </span>
   );
@@ -197,7 +198,7 @@ export function DondurulmusRapor({ rapor }: { rapor: { data: any; periodStart: s
                 alt={
                   <span className="text-xs text-muted-foreground">
                     {sonBasarili?.ranAt
-                      ? `Son başarılı tarama (${new Date(sonBasarili.ranAt).toLocaleDateString('tr-TR')}): ${sonBasarili.overallScore}/100`
+                      ? `Son başarılı tarama (${new Date(sonBasarili.ranAt).toLocaleDateString(bicimDili())}): ${sonBasarili.overallScore}/100`
                       : 'Puanlanmış tarama yok'}
                   </span>
                 }
@@ -213,7 +214,7 @@ export function DondurulmusRapor({ rapor }: { rapor: { data: any; periodStart: s
               {erisim.state === 'blocked'
                 ? 'Tarayıcı siteyi okuyamadığı için site skoru hesaplanmadı'
                 : 'Tarayıcı siteye ulaşamadığı için site skoru hesaplanmadı'}
-              {Number.isFinite(new Date(erisim.at).getTime()) ? ` (son deneme: ${new Date(erisim.at).toLocaleDateString('tr-TR')}).` : '.'}
+              {Number.isFinite(new Date(erisim.at).getTime()) ? ` (son deneme: ${new Date(erisim.at).toLocaleDateString(bicimDili())}).` : '.'}
             </p>
           )}
 
@@ -605,7 +606,7 @@ export function DondurulmusRapor({ rapor }: { rapor: { data: any; periodStart: s
       </Card>
 
       <p className="text-center text-xs text-muted-foreground print:mt-4">
-        Bu rapor {meta.uretildi ? new Date(meta.uretildi).toLocaleString('tr-TR') : ''} tarihinde üretildi ve o andaki
+        Bu rapor {meta.uretildi ? new Date(meta.uretildi).toLocaleString(bicimDili()) : ''} tarihinde üretildi ve o andaki
         verilerle dondurulmuştur. RanksUp
       </p>
     </div>

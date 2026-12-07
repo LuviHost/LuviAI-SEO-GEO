@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { bicimDili } from '@/lib/ceviri/durum';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import {
@@ -547,7 +548,7 @@ export function CitationHistoryChart({
                   {runs.map((r: any) => (
                     <div key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-xs sm:flex-nowrap">
                       <input type="checkbox" className="h-3.5 w-3.5 shrink-0 cursor-pointer accent-foreground" checked={selectedRuns.includes(r.id)} onChange={() => toggleRun(r.id)} aria-label="karşılaştırmak için seç" />
-                      <span className="tabular-nums sm:w-[120px] shrink-0">{new Date(r.runAt).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' })}</span>
+                      <span className="tabular-nums sm:w-[120px] shrink-0">{new Date(r.runAt).toLocaleString(bicimDili(), { dateStyle: 'short', timeStyle: 'short' })}</span>
                       <span className={`shrink-0 text-label font-normal px-1.5 py-0.5 rounded border ${r.trigger === 'system' ? 'text-muted-foreground' : 'border-foreground/30 text-foreground'}`}>
                         {r.trigger === 'system' ? 'otomatik' : 'senin testin'}
                       </span>
@@ -767,7 +768,7 @@ export function CitationHistoryChart({
                     </div>
                     {lastRunAt && (
                       <p className="text-label font-normal text-muted-foreground">
-                        Son test: {new Date(lastRunAt).toLocaleString('tr-TR')}
+                        Son test: {new Date(lastRunAt).toLocaleString(bicimDili())}
                       </p>
                     )}
                   </div>

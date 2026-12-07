@@ -5,6 +5,8 @@
  * gösterir. Tür adları burada çünkü yalnız Türkçe görünen metin.
  */
 
+import { bicimDili } from './ceviri/durum';
+
 export type SourceType =
   | 'own' | 'competitor' | 'forum' | 'review' | 'social' | 'video' | 'encyclopedia' | 'news' | 'marketplace' | 'docs' | 'other';
 
@@ -103,13 +105,13 @@ export function brandedNote(c: CitedSourcesCoverage | null | undefined): string 
 export const PLACEMENT_NOTE =
   'Markanın bu sitelerde zaten yer alıp almadığını bilmiyoruz; her öneri bir kontrol adımıyla başlar.';
 
-const dayFmt = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const dayFmt = () => new Intl.DateTimeFormat(bicimDili(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 /** "2026-10-24" → "24 Ekim 2026" */
 export function formatDay(iso: string | null | undefined): string {
   if (!iso) return '—';
   const t = Date.parse(`${iso.slice(0, 10)}T00:00:00Z`);
-  return Number.isFinite(t) ? dayFmt.format(new Date(t)) : iso;
+  return Number.isFinite(t) ? dayFmt().format(new Date(t)) : iso;
 }
 
 /** Filtre: 'all' ya da tek tür */

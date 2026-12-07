@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { bicimDili } from '@/lib/ceviri/durum';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
@@ -596,7 +597,7 @@ export function ContentFlowTable({
                                 'mt-0.5 font-mono text-vitrin-rail',
                                 sameMonth ? 'text-muted-foreground' : 'text-warning',
                               )}>
-                                {d.toLocaleString('tr-TR', {
+                                {d.toLocaleString(bicimDili(), {
                                   weekday: 'short',
                                   day: 'numeric',
                                   month: 'short',
@@ -612,7 +613,7 @@ export function ContentFlowTable({
                           })()}
                           {row.publishedAt && row.state === 'published' && (
                             <div className="mt-0.5 font-mono text-vitrin-rail text-muted-foreground">
-                              Yayın: {new Date(row.publishedAt).toLocaleDateString('tr-TR')}
+                              Yayın: {new Date(row.publishedAt).toLocaleDateString(bicimDili())}
                             </div>
                           )}
                         </td>

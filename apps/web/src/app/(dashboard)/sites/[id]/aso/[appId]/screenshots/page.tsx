@@ -1,6 +1,7 @@
 'use client';
 
 import { use, useEffect, useRef, useState } from 'react';
+import { bicimDili } from '@/lib/ceviri/durum';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useSiteContext } from '../../../site-context';
@@ -1059,7 +1060,7 @@ export default function ScreenshotStudioPage({ params }: { params: Promise<{ id:
                             <button
                               onClick={() => applyLibraryItem(item)}
                               className="block w-full aspect-[9/19.5] rounded border border-border hover:border-foreground/50 overflow-hidden bg-muted transition-colors"
-                              title={`${item.type === 'hand' ? 'El fotoğrafı' : 'Arka plan'} — ${new Date(item.timestamp).toLocaleString('tr-TR')}`}
+                              title={`${item.type === 'hand' ? 'El fotoğrafı' : 'Arka plan'} — ${new Date(item.timestamp).toLocaleString(bicimDili())}`}
                             >
                               <img src={fullUrl} alt="" className="w-full h-full object-cover" loading="lazy" />
                               {item.type === 'hand' && (
@@ -1761,7 +1762,7 @@ export default function ScreenshotStudioPage({ params }: { params: Promise<{ id:
                                 <span className="flex items-center gap-1">
                                   <Star className="h-3 w-3 fill-warning text-warning" />
                                   <span className="font-semibold text-foreground">{Number(rating).toFixed(1)}</span>
-                                  {ratingCount && <span>· {Number(ratingCount).toLocaleString('tr-TR')}</span>}
+                                  {ratingCount && <span>· {Number(ratingCount).toLocaleString(bicimDili())}</span>}
                                 </span>
                               ) : 'Yeni'}
                             </div>
@@ -1794,7 +1795,7 @@ export default function ScreenshotStudioPage({ params }: { params: Promise<{ id:
                               <Star className="h-3 w-3 fill-foreground" />
                             </span>
                           )}
-                          {ratingCount && <span className="text-muted-foreground">{Number(ratingCount).toLocaleString('tr-TR')} yorum</span>}
+                          {ratingCount && <span className="text-muted-foreground">{Number(ratingCount).toLocaleString(bicimDili())} yorum</span>}
                           <span className="text-muted-foreground">{category}</span>
                         </div>
                       </div>

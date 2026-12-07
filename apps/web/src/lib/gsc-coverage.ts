@@ -7,6 +7,8 @@
  * API: GET /sites/:id/analytics/overview → coverage (gsc-aggregate.ts snapshotCoverage).
  */
 
+import { bicimDili } from './ceviri/durum';
+
 export interface GscCoverage {
   requestedDays: number;
   coveredDays: number;
@@ -73,6 +75,6 @@ export function coverageRange(coverage: GscCoverage | null | undefined): string 
 export function trendBadgeText(t: { growthPct: number | null | undefined; isNew?: boolean }): string {
   if (t.isNew || t.growthPct === null || t.growthPct === undefined) return 'yeni';
   const n = Math.round(t.growthPct);
-  const abs = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 }).format(Math.abs(n));
+  const abs = new Intl.NumberFormat(bicimDili(), { maximumFractionDigits: 0 }).format(Math.abs(n));
   return `${n > 0 ? '+' : n < 0 ? '−' : ''}%${abs}`;
 }

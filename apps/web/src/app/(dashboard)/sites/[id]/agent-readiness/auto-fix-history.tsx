@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { bicimDili } from '@/lib/ceviri/durum';
 import { toast } from 'sonner';
 import { History, Loader2, RotateCcw } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
@@ -91,7 +92,7 @@ export function AutoFixHistory({ siteId, refreshKey }: { siteId: string; refresh
                     {item.action && ACTION[item.action] && <span className="text-xs text-muted-foreground">{ACTION[item.action]}</span>}
                   </div>
                   <div className="text-xs text-muted-foreground">
-                    {new Date(item.appliedAt).toLocaleString('tr-TR')}
+                    {new Date(item.appliedAt).toLocaleString(bicimDili())}
                     {item.status === 'APPLIED' && item.verified === true && ' · sitede doğrulandı'}
                     {item.status === 'APPLIED' && item.verified === false && ' · sitede henüz görünmedi (önbellek ya da kök dizin)'}
                     {item.status === 'FAILED' && item.error ? ` · ${item.error}` : ''}

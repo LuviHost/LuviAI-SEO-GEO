@@ -1,6 +1,7 @@
 'use client';
 
 import { useContext, useEffect, useState } from 'react';
+import { bicimDili } from '@/lib/ceviri/durum';
 import { toast } from 'sonner';
 import { Download, TrendingUp, BarChart3, FileText, Sparkles } from 'lucide-react';
 import { api, geoAccessOf, geoSampleNote } from '@/lib/api';
@@ -79,7 +80,7 @@ export function SiteReportPanel({ siteId, site }: { siteId: string; site: any })
   // panel ve MCP ile aynı kural); eski değer yalnız tarihiyle sonBasarili'da. Eski API'de yok.
   const erisim = currentCrawlAccess(data.audit.accessBlocked, null);
   const sonBasarili: { ranAt: string; overallScore: number; geoScore: number | null } | null = erisim ? data.audit.sonBasarili ?? null : null;
-  const sonBasariliTarih = sonBasarili?.ranAt ? new Date(sonBasarili.ranAt).toLocaleDateString('tr-TR') : null;
+  const sonBasariliTarih = sonBasarili?.ranAt ? new Date(sonBasarili.ranAt).toLocaleDateString(bicimDili()) : null;
   const olculemeyenSayisi: number = typeof data.audit.olculemeyenSayisi === 'number' ? data.audit.olculemeyenSayisi : 0;
   // Onceki donemde GSC olcumu yoksa API farki null doner (reports.service.ts oncekiDonemVeriVar).
   // Rozet gosterilmez: bos "−" rozeti "degismedi" diye okunurdu, halbuki kiyaslanacak olcum yok.
@@ -94,7 +95,7 @@ export function SiteReportPanel({ siteId, site }: { siteId: string; site: any })
         <div>
           <h3 className="text-panel-3">Performans raporu</h3>
           <p className="v-rail mt-0.5">
-            {siteDisplayName(site)} · son {rangeLabel} · {new Date(data.rangeStart).toLocaleDateString('tr-TR')} — {new Date(data.rangeEnd).toLocaleDateString('tr-TR')}
+            {siteDisplayName(site)} · son {rangeLabel} · {new Date(data.rangeStart).toLocaleDateString(bicimDili())} — {new Date(data.rangeEnd).toLocaleDateString(bicimDili())}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

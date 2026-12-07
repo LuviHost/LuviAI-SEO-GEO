@@ -5,6 +5,8 @@
  * `credentials: 'include'` ile gider; uclar API anahtarini kabul etmez
  * (@SessionOnly), hesap silmek panelde verilen insan karari.
  */
+import { bicimDili } from './ceviri/durum';
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
 /** Sunucu bu degeri acikca bekler (account-deletion.policy.ts DELETE_ACCOUNT_CONFIRMATION) */
@@ -91,5 +93,5 @@ export function appleNeedsManualRemoval(status: AccountDeletionStatus | null, ou
 }
 
 export function formatTrDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Istanbul' });
+  return new Date(iso).toLocaleDateString(bicimDili(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Istanbul' });
 }

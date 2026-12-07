@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { bicimDili } from './ceviri/durum';
 import { useParams } from 'next/navigation';
 import { api, ApiError } from '@/lib/api';
 
@@ -61,7 +62,7 @@ export function isWeeklyMeasurementLimitError(err: unknown): boolean {
   );
 }
 
-const DATE_FMT = new Intl.DateTimeFormat('tr-TR', {
+const dateFmt = () => new Intl.DateTimeFormat(bicimDili(), {
   day: 'numeric',
   month: 'long',
   hour: '2-digit',
@@ -113,6 +114,6 @@ export function useMeasurementAllowance(): UseMeasurementAllowance {
   return {
     allowance,
     blocked,
-    nextLabel: blocked ? DATE_FMT.format(new Date(nextMs)) : null,
+    nextLabel: blocked ? dateFmt().format(new Date(nextMs)) : null,
   };
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { bicimDili } from '@/lib/ceviri/durum';
 import { toast } from 'sonner';
 import {
   Link2, Unlink, RefreshCw, Plus, TrendingUp, Eye, MousePointer,
@@ -167,7 +168,7 @@ export function AsaTab({ siteId, prefillKeyword, onPrefillConsumed }: { siteId: 
                     </div>
                     <div className="text-label text-muted-foreground mt-0.5">
                       {acc._count.campaigns} kampanya · son eşitleme:{' '}
-                      {acc.lastSyncAt ? new Date(acc.lastSyncAt).toLocaleString('tr-TR') : 'henüz yok'}
+                      {acc.lastSyncAt ? new Date(acc.lastSyncAt).toLocaleString(bicimDili()) : 'henüz yok'}
                     </div>
                     {acc.lastError && (
                       <div className="text-label text-danger mt-1 flex items-center gap-1">
@@ -529,7 +530,7 @@ function AutoPilotPanel({ account, onChanged }: { account: Account; onChanged: (
 
           {lastResult && (
             <div className="rounded-md bg-background/60 border p-2 text-label space-y-1">
-              <p className="font-medium">Son çalışma{account.autoPilotLastRunAt ? `: ${new Date(account.autoPilotLastRunAt).toLocaleString('tr-TR')}` : ':'}</p>
+              <p className="font-medium">Son çalışma{account.autoPilotLastRunAt ? `: ${new Date(account.autoPilotLastRunAt).toLocaleString(bicimDili())}` : ':'}</p>
               {lastResult.added.length > 0 && <p className="text-success">+ {lastResult.added.length} keyword: {lastResult.added.slice(0, 3).join(', ')}{lastResult.added.length > 3 ? '…' : ''}</p>}
               {lastResult.paused.length > 0 && <p className="text-warning">{lastResult.paused.length} pause: {lastResult.paused.slice(0, 3).join(', ')}{lastResult.paused.length > 3 ? '…' : ''}</p>}
               {lastResult.reason && <p className="text-danger">{lastResult.reason}</p>}
@@ -1179,7 +1180,7 @@ function NewCampaignModal({
       const finalKeywords = extraKeyword
         ? [extraKeyword, ...s.keywords.filter((k) => k.toLowerCase() !== extraKeyword.toLowerCase())]
         : s.keywords;
-      setName(extraKeyword ? `${s.meta.appName} — "${extraKeyword}" odaklı / ${new Date().toLocaleDateString('tr-TR', { month: 'short', year: 'numeric' })}` : s.name);
+      setName(extraKeyword ? `${s.meta.appName} — "${extraKeyword}" odaklı / ${new Date().toLocaleDateString(bicimDili(), { month: 'short', year: 'numeric' })}` : s.name);
       setDailyBudgetUsd(s.dailyBudgetUsd);
       setCountries(s.countries.join(','));
       setAppleAppId(String(s.appleAppId));
@@ -1422,5 +1423,5 @@ function asaCurrencyLabel(currency?: string | null): string {
 function fmtNum(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
   if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
-  return n.toLocaleString('tr-TR');
+  return n.toLocaleString(bicimDili());
 }
