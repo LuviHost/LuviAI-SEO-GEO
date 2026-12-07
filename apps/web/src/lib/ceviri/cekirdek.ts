@@ -45,7 +45,12 @@ const AYLAR: Record<string, string> = {
 /** Sunucunun ve saf yardimcilarin yazdigi Turkce tarih: "6 Aralık 2026 14:30", "1–5 Ara", "6 Aralık'tan" */
 const TARIH = new RegExp(`^((?:\\d{1,2}[–-])?\\d{1,2}) (${Object.keys(AYLAR).join('|')})( \\d{4})?(?:['’]\\p{L}+)?((?:,? | saat )\\d{2}[:.]\\d{2})?$`, 'u');
 
-const AYRACLAR = [/(\s[·•|]\s|\n)/, /((?<=[.!?…])\s+(?=[\p{Lu}\d"“‘(]))/u, /(;\s|,\s|\s[—–→]\s|:\s)/];
+/**
+ * Kodda birlestirilmis metnin ayraclari, disaridan ice: once "A · B", sonra cumle, ";", "—", ":", en son ",".
+ * Sira onemli: "bulunan: e-posta, telefon — para, sağlık sitelerinde…" once virgulden bolunurse sozlukteki
+ * virgullu cumleler dagilir.
+ */
+const AYRACLAR = [/(\s[·•|]\s|\n|^(?:→ )?\[|\]\s)/, /((?<=[.!?…])\s+(?=[\p{Lu}\d"“‘(]))/u, /(;\s)/, /(\s[—–→]\s)/, /(:\s)/, /(,\s)/];
 const CUMLE = 1;
 
 /** "5g", "12dk" — sablon olamayacak kadar kisa */
@@ -57,7 +62,10 @@ export function ceviriciKur(sozluk: Record<string, string>): Cevirici {
   const gecen = new Map<string, number>();
   const sablonlar: Array<[string, string]> = [];
 
-  for (const [tr, en] of Object.entries(sozluk)) {
+  // Cumleye eklenen parca ("; en büyük kazanç…", ", site haritası dizini") bolununce basindaki isaret ayracta kalir
+  const BAS = /^[;,:—–·]\s+/;
+  const ekler = Object.entries(sozluk).filter(([tr, en]) => en && BAS.test(tr) && !sozluk[tr.replace(BAS, '')]).map(([tr, en]) => [tr.replace(BAS, ''), en.replace(BAS, '')] as const);
+  for (const [tr, en] of [...Object.entries(sozluk), ...ekler]) {
     if (!en) continue;
     if (/\{\d+\}/.test(tr)) {
       sablonlar.push([tr, en]);
@@ -115,7 +123,7 @@ export function ceviriciKur(sozluk: Record<string, string>): Cevirici {
 
   function ara(s: string, derinlik: number): string | null {
     const govde = duz(s);
-    if (!govde || !HARF.test(govde.replace(/[-]/g, '')) || derinlik > 4 || govde.length > 4000) return null;
+    if (!govde || !HARF.test(govde.replace(/[-]/g, '')) || derinlik > 9 || govde.length > 4000) return null;
     let sonuc = onbellek.get(govde);
     if (sonuc === undefined) {
       sonuc = bul(govde, derinlik);
@@ -145,6 +153,14 @@ export function ceviriciKur(sozluk: Record<string, string>): Cevirici {
         if (!m) continue;
         const y = m.slice(1);
         if (d.dar && !y.every((x) => SAYI_YA_DA_OGE.test(x) || ara(x, derinlik + 1) !== null)) continue;
+        // "App Store için kayıtlı yorum yok; Google Play için kayıtlı yorum yok": sablon iki kez geciyor, tek eslesme sayilmaz
+        if (y.some((x) => d.sabitler.some((p) => p.length > 8 && x.includes(p)))) {
+          const bolunmus = parcala(s, derinlik);
+          if (bolunmus !== null) return bolunmus;
+          continue;
+        }
+        // Tekil/cogul yazilan degisken sayidir; onune baska metin yapismissa ("Rekabet: 1 rakip tanımlı") once o ayrilir
+        if ([...d.ceviri.matchAll(/\{(\d+)\|/g)].some((k) => !SAYI_YA_DA_OGE.test(y[Number(k[1])] ?? '') && y[Number(k[1])]!.length > 12)) continue;
         return doldur(d.ceviri, y, derinlik);
       }
     }

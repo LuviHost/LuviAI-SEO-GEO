@@ -648,5 +648,6 @@
 "Makale görsel üreticisi (image-generator.service). Geçerli değerler: gemini-flash, gemini-pro, gpt-image-1, gpt-image-1-mini, flux-pro, ideogram-v3. Birincil üretici başarısız olursa gemini-flash'a düşer.": "",
 "Genel istek sınırının penceresi (ms), IP başına. API açılışında ThrottlerModule'e bir kez okunur; kendi sınırı olan uçlar ayrı sayılır.": "",
 "Genel istek sınırında pencere başına IP başına izin verilen istek sayısı. API açılışında bir kez okunur.": "",
-"{0} yalnız ortam değişkeninden (.env) okunur; panelden değiştirilemez. Değiştirmek için sunucudaki .env dosyasını düzenleyip API ve worker'ı yeniden başlatın.": ""
+"{0} yalnız ortam değişkeninden (.env) okunur; panelden değiştirilemez. Değiştirmek için sunucudaki .env dosyasını düzenleyip API ve worker'ı yeniden başlatın.": "",
+"Center": ""
 }
