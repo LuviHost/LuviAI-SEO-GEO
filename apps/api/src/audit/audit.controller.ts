@@ -181,7 +181,7 @@ export class AuditController {
   ) {}
 
   // ────────────────────────────────────────────────────────────
-  //  LIVE CRAWLER — canli AI bot akisi (liveCrawler = Ajans)
+  //  LIVE CRAWLER — canli AI bot akisi (liveCrawler = Profesyonel ve ustu)
   //  Uc panel ucu da plana bagli. Eskiden akis ve kurulum kodu acikti, kapi
   //  yalniz log yutma ucundaydi (crawler/ingest); edge ingest'i (POST
   //  /tracker/events) da plana bakmadigi icin alt plandaki site snippet'i

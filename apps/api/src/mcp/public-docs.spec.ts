@@ -2389,7 +2389,7 @@ describe('Rehber (/rehber) = ürün', () => {
     expect(mobil).toContain(`ASO metadata optimizasyonu ve günlük anahtar kelime sıra takibi ${findPlan('starter')!.name_tr} plan`);
     const botlar = dosya('yapay-zeka-botlari-robots-txt');
     expect(botlar).toContain(`(${planAdi('agentReadiness')} ve üstü)`);
-    expect(botlar).toContain(`${planAdi('liveCrawler')} planındaki Canlı Tarayıcı`);
+    expect(botlar).toContain(`${planAdi('liveCrawler')} ve üstü planlardaki Canlı Tarayıcı`);
     expect(dosya('geo-nedir')).toContain(`${planAdi('contentOpportunities')} ve üstü planlarda kaybedilen sorudan`);
     expect(mobil).toContain(`${planAdi('ascEnabled')} ve üstü planlarındaki App Store Connect`);
   });

@@ -271,7 +271,7 @@ describe('entitlements — web icin ozellik haklari', () => {
   it('Ajans (satistan kalkan plan) hesabi haklarini korur: kapi FEATURE_MIN_PLAN\'da, kilit yok', async () => {
     const { entitlementsFor } = await import('./entitlements.js');
     const e = entitlementsFor('AGENCY');
-    for (const f of ['productRadar', 'geoHeatmap', 'liveCrawler'] as const) {
+    for (const f of ['productRadar', 'geoHeatmap'] as const) {
       expect(FEATURE_MIN_PLAN[f], f).toBe('agency');
       expect(planHasFeature('agency', f), f).toBe(true);
       expect(e.features[f], f).toBe(true);
@@ -280,6 +280,20 @@ describe('entitlements — web icin ozellik haklari', () => {
       expect(planHasFeature('pro', f), f).toBe(false);
       expect(featureOfferPlan(f).id, f).toBe('enterprise');
     }
+  });
+
+  it('Canli Tarayici Profesyonel ve ustunde acik, altinda kapali (10.12.2026)', async () => {
+    const { entitlementsFor } = await import('./entitlements.js');
+    expect(FEATURE_MIN_PLAN.liveCrawler).toBe('pro');
+    for (const p of ['pro', 'agency', 'enterprise'] as const) {
+      expect(planHasFeature(p, 'liveCrawler'), p).toBe(true);
+    }
+    for (const p of ['trial', 'starter', 'growth'] as const) {
+      expect(planHasFeature(p, 'liveCrawler'), p).toBe(false);
+    }
+    expect(entitlementsFor('PRO').features.liveCrawler).toBe(true);
+    await expect(gate('PRO').enforcePlanFeature('u1', 'liveCrawler')).resolves.toBeUndefined();
+    expect(featureOfferPlan('liveCrawler').id).toBe('pro');
   });
 
   it('ADMIN her ozelligi acik gorur (sunucu kapilariyla ayni kural), plan alani gercek plan', async () => {

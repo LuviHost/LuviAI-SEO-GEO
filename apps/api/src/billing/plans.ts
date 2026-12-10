@@ -70,13 +70,15 @@ export const FEATURE_MIN_PLAN: Record<PlanFeature, PlanId> = {
   // RanksUp Video (makale, site ve urun tanitim videolari; ortak aylik hak) — sahip karari 21.10.2026: Profesyonel ve ustu.
   // Alt planlar kilitli onizleme gorur; render ve LLM maliyeti olusmaz (videos/videos.service.ts).
   articleVideo: 'pro',
+  // Canli Tarayici (AI bot ziyaretlerinin canli akisi) — sahip karari 10.12.2026: Profesyonel ve ustu.
+  // AI cagrisi yok; maliyet yalniz veritabani satiri (gunluk tavan live-crawler.service DAILY_EVENT_CAP).
+  liveCrawler: 'pro',
   // Ajans — portfoy olcegi. Ajans 11.11.2026'da satistan kalkti; kapi burada durur ki mevcut
   // Ajans hesaplari hakkini korusun. Yeni musteride bu ozellikler Kurumsal'dadir ve musteriye
   // soylenen plan adi featureOfferPlan'dan gelir (asagida).
   programmaticSeo: 'agency',
   productRadar: 'agency',
   geoHeatmap: 'agency',
-  liveCrawler: 'agency',
   // Kurumsal — platform erisimi
   costAnalytics: 'enterprise',
   mcpAccess: 'enterprise',
@@ -298,9 +300,9 @@ export interface BasePlan {
  *    modeller (ChatGPT gpt-6-luna, Claude Haiku), makale uretimi YOK (articlesPerMonth 0).
  *  - Profesyonel 349 USD: butun asistanlar (Grok, DeepSeek ve — anahtari
  *    tanimliysa — Muse eklenir), ust seviye modeller (ChatGPT gpt-6-astra, Claude Opus),
- *    makale ve icerik araclari.
+ *    makale ve icerik araclari. Live Crawler 10.12.2026'dan beri burada.
  *  - Kurumsal: teklifle (contactSales). Eski Ajans paketinin ozellikleri
- *    (Product Radar, GEO Heatmap, Live Crawler) artik bu kartta.
+ *    (Product Radar, GEO Heatmap) artik bu kartta.
  *  - Ajans SATISTAN KALKTI ama tanimi durur (`legacy: true`): bu plandaki
  *    hesap limitlerini korur ve kayitli karttan otomatik yenileme calisir
  *    (paytr.service chargeStoredCard). Liste, kart ve yeni satin almada gorunmez
@@ -596,6 +598,7 @@ export const BASE_PLANS: BasePlan[] = [
       'ASO, 3 uygulama — Apple Search Ads ve App Store Connect',
       'App Prompt Lab ve Screenshot Studio',
       `RanksUp Video — ayda ${VIDEOS_PER_MONTH.pro} video`,
+      'Live Crawler — AI botlarının siteye canlı ziyaretleri (Cloudflare Worker, WordPress eklentisi ya da sunucu logu)',
     ],
     features_en: [
       ENGINES_BULLET,
@@ -608,6 +611,7 @@ export const BASE_PLANS: BasePlan[] = [
       'ASO, 3 apps — Apple Search Ads and App Store Connect',
       'App Prompt Lab and Screenshot Studio',
       `RanksUp Video — ${VIDEOS_PER_MONTH.pro} videos/mo`,
+      'Live Crawler — AI bots visiting your site, live (Cloudflare Worker, WordPress plugin or server log)',
     ],
     popular: true,
   },
@@ -672,7 +676,6 @@ export const BASE_PLANS: BasePlan[] = [
       `50 site · site başına ${PROMPTS_PER_SITE.enterprise} soru · 350 makale · ayda en fazla 1.000 çalıştırma (ölçüm yine haftada 1, her site için)`,
       'Product Radar — haftalık rakip ses payı ve kategori sırası',
       'GEO Heatmap — asistan bazında görünürlük ısı haritası',
-      'Live Crawler — AI botlarının canlı akışı, sunucu logu yükleme',
       'BYOK — kendi sağlayıcı anahtarlarınla ölçüm; aylık tavan dolsa da sürer (haftada 1 ölçüm kuralı geçerli)',
       'MCP sunucusu — Claude Code, Cursor ya da özel başlık gönderebilen kendi ajanın',
       'REST API ve API anahtarları — site, makale, denetim, reklam ve analitik uçları',
@@ -683,7 +686,6 @@ export const BASE_PLANS: BasePlan[] = [
       `50 sites · ${PROMPTS_PER_SITE.enterprise} questions per site · 350 articles · up to 1,000 runs/mo (still 1 measurement a week, for each site)`,
       'Product Radar — weekly competitor share-of-voice and category rank',
       'GEO Heatmap — per-assistant visibility heatmap',
-      'Live Crawler — live AI bot stream, server log upload',
       'BYOK — measure with your own provider keys, also past the monthly cap (the weekly measurement rule still applies)',
       'MCP server — Claude Code, Cursor or your own agent that can send a custom header',
       'REST API and API keys — site, article, audit, ads and analytics endpoints',

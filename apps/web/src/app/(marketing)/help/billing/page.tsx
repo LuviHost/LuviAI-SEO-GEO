@@ -52,8 +52,8 @@ export default function Page() {
         <li><strong>Ücretsiz Deneme</strong> — 2 makale + 3 AI görünürlük çalıştırması (haftada en fazla 1 ölçüm) + 4 AI asistanı + 1 site, en fazla 3 soru (kart gerekmez)</li>
         <li><strong>Başlangıç</strong> — makale üretimi yok + 1 site, en fazla 5 soru + ayda en fazla 20 çalıştırma + 4 AI asistanı</li>
         <li><strong>Büyüme</strong> — 15 makale + 1 site, en fazla 10 soru + ayda en fazla 40 çalıştırma + 5 AI asistanı (DeepSeek eklenir; ChatGPT ve Claude orta seviye modellerle)</li>
-        <li><strong>Profesyonel</strong> (en çok tercih edilen) — 40 makale + 2 site, site başına en fazla 10 soru + ayda en fazla 80 çalıştırma + 6 AI asistanı, Apple Search Ads ve App Store Connect dahil</li>
-        <li><strong>Kurumsal</strong> (satış ekibiyle, fiyatı teklifle) — 350 makale + 50 site, site başına en fazla 200 soru + ayda en fazla 1.000 çalıştırma + 6 AI asistanı, Product Radar, GEO Heatmap, Live Crawler, BYOK, MCP, REST API, AI maliyet ve token muhasebesi</li>
+        <li><strong>Profesyonel</strong> (en çok tercih edilen) — 40 makale + 2 site, site başına en fazla 10 soru + ayda en fazla 80 çalıştırma + 6 AI asistanı, Apple Search Ads, App Store Connect ve Live Crawler dahil</li>
+        <li><strong>Kurumsal</strong> (satış ekibiyle, fiyatı teklifle) — 350 makale + 50 site, site başına en fazla 200 soru + ayda en fazla 1.000 çalıştırma + 6 AI asistanı, Product Radar, GEO Heatmap, BYOK, MCP, REST API, AI maliyet ve token muhasebesi</li>
       </ul>
       <p>
         Güncel fiyatlar için <a href="/pricing">fiyatlandırma sayfasına</a> bakın. Fiyatlar ABD doları
