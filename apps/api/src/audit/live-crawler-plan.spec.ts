@@ -53,15 +53,17 @@ function imzali(events: any[], secret = SECRET) {
 describe('Canli Tarayici ingest — sahibin plani', () => {
   const events = [{ ua: GPT, path: '/a', status: 200, ts: Date.now() }, { ua: 'ChatGPT-User/1.0', path: '/b', status: 200, ts: Date.now() }];
 
-  it('Ajans: olaylar kaydedilir', async () => {
-    const { live, createMany } = kur({ plan: 'AGENCY' });
-    const r = await live.ingest(SITE, events, 'worker', imzali(events));
-    expect(r).toEqual({ accepted: 2, skipped: 0 });
-    expect(createMany).toHaveBeenCalledTimes(1);
+  it('Profesyonel ve ustu: olaylar kaydedilir (10.12.2026 sahip karari)', async () => {
+    for (const plan of ['PRO', 'AGENCY', 'ENTERPRISE']) {
+      const { live, createMany } = kur({ plan });
+      const r = await live.ingest(SITE, events, 'worker', imzali(events));
+      expect(r, plan).toEqual({ accepted: 2, skipped: 0 });
+      expect(createMany, plan).toHaveBeenCalledTimes(1);
+    }
   });
 
   it('plani dusen site: 2xx (hata yok) ama HICBIR sey kaydedilmez, bildirim yok', async () => {
-    for (const plan of ['PRO', 'STARTER', 'TRIAL']) {
+    for (const plan of ['GROWTH', 'STARTER', 'TRIAL']) {
       const { live, createMany, count, upsert, notify } = kur({ plan });
       const r = await live.ingest(SITE, events, 'worker', imzali(events));
       expect(r, plan).toEqual({ accepted: 0, skipped: 2, reason: 'plan' });

@@ -1729,6 +1729,7 @@
 "50 site · site başına {0} soru · 350 makale · ayda en fazla 1.000 çalıştırma (ölçüm yine haftada 1, her site için)": "50 sites · {0} {0|question|questions} per site · 350 articles · up to 1,000 runs per month (measurement is still once a week, per site)",
 "GEO Heatmap — asistan bazında görünürlük ısı haritası": "GEO Heatmap — visibility heatmap by assistant",
 "Live Crawler — AI botlarının canlı akışı, sunucu logu yükleme": "Live crawler — live feed of AI bots, server log upload",
+"Live Crawler — AI botlarının siteye canlı ziyaretleri (Cloudflare Worker, WordPress eklentisi ya da sunucu logu)": "Live crawler — AI bots visiting your site, live (Cloudflare Worker, WordPress plugin or server log)",
 "BYOK — kendi sağlayıcı anahtarlarınla ölçüm; aylık tavan dolsa da sürer (haftada 1 ölçüm kuralı geçerli)": "BYOK — measure with your own provider keys; continues even when the monthly cap is reached (the 1-measurement-per-week rule still applies)",
 "MCP sunucusu — Claude Code, Cursor ya da özel başlık gönderebilen kendi ajanın": "MCP server — Claude Code, Cursor, or your own agent that can send custom headers",
 "REST API ve API anahtarları — site, makale, denetim, reklam ve analitik uçları": "REST API and API keys — site, article, audit, ads and analytics endpoints",
