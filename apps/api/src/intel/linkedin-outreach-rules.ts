@@ -11,7 +11,7 @@
  * docs/OPENCLAW-KURULUM.md §11.3.
  */
 
-import { ERKEK_ADLARI, IKI_CINSIYETLI_SADE, KADIN_ADLARI } from './isim-cinsiyet.data.js';
+import { ERKEK_ADLARI, EK_IKI_CINSIYETLI_SADE, IKI_CINSIYETLI_SADE, KADIN_ADLARI } from './isim-cinsiyet.data.js';
 import { BASE_ENGINES, ENGINE_LABELS } from '../billing/plans.js';
 
 // ─── Frenler ────────────────────────────────────────────────────────────────
@@ -598,6 +598,7 @@ function sadeAdlar(): { erkek: Set<string>; kadin: Set<string> } {
 
 /** Tek bir ad: once birebir yazim, yoksa sadelesmis yazim — sadelesmis hali iki listede de varsa tahmin yok */
 function adCinsiyeti(adKucuk: string): 'Bey' | 'Hanım' | null {
+  if (EK_IKI_CINSIYETLI_SADE.has(sadelestir(adKucuk))) return null;
   if (ERKEK_ADLARI.has(adKucuk)) return 'Bey';
   if (KADIN_ADLARI.has(adKucuk)) return 'Hanım';
   const sade = sadelestir(adKucuk);
@@ -668,13 +669,11 @@ export function renderNote(p: ProspectLike): string {
   // olursa short'a duser: 3 referans korunur, firma yerine "kurumunuz".
   const firma = p.firma.trim();
   const soru = `müşterileriniz artık neyi kimden alacaklarını ChatGPT'ye ve Google'ın yapay zekâ cevaplarına soruyor.`;
-  const full = `${hitap(p)}, ${soru} Bunu Avasya, Kent Koleji, Saygılı Holding gibi markalar için ölçüyorum; ${firma} öne mi çıkıyor, yoksa rakipler mi? Sonucu ücretsiz çıkarıp paylaşayım mı?`;
-  if (full.length <= NOTE_MAX_CHARS) return full;
-  const short = `${hitap(p)}, ${soru} Bunu Avasya, Kent Koleji, Saygılı Holding gibi markalar için ölçüyorum; kurumunuz öne mi çıkıyor, yoksa rakipler mi? Sonucu ücretsiz paylaşmak isterim.`;
-  if (short.length <= NOTE_MAX_CHARS) return short;
-  const cut = short.slice(0, NOTE_MAX_CHARS);
-  const sp = cut.lastIndexOf(' ');
-  return (sp > 200 ? cut.slice(0, sp) : cut).trim();
+  // Dil "biz" (13.12.2026, sahip): "ölçüyorum" yerine "çalışma yürütüyoruz" — satis degil is birligi tonu.
+  const metin = (kim: string) =>
+    `${hitap(p)}, ${soru} Bu konuda Avasya, Kent Koleji ve Saygılı Holding gibi markalarla çalışma yürütüyoruz. ` +
+    `${kim} öne mi çıkıyor, yoksa rakipler mi? Sonucu ücretsiz paylaşalım mı?`;
+  return fitNote(metin(firma), metin('Kurumunuz'));
 }
 
 /**

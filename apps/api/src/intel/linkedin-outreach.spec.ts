@@ -291,7 +291,9 @@ describe('sablonlar', () => {
   it('renderNote: tek cinsiyetli adda "Bey/Hanım" (Turkce karaktersiz yazim dahil), iki cinsiyetli adda yalniz ad; soru cumlesi, firma eksiz, <=300', () => {
     const n = renderNote(p);
     expect(n.startsWith('Merhaba Ayşe Hanım,')).toBe(true);
-    expect(n).toContain('Avasya, Kent Koleji, Saygılı Holding gibi markalar için ölçüyorum');
+    expect(n).toContain('Avasya, Kent Koleji ve Saygılı Holding gibi markalarla çalışma yürütüyoruz.');
+    expect(n).not.toContain('ölçüyorum');
+    expect(n.endsWith('Sonucu ücretsiz paylaşalım mı?'), n).toBe(true);
     expect(n).toContain('Trendyol öne mi çıkıyor, yoksa rakipler mi?');
     expect(n).not.toContain('kapsamda');
     expect(n.length).toBeLessThanOrEqual(300);
@@ -331,6 +333,10 @@ describe('sablonlar', () => {
     expect(hitapGerekli({ ad: 'Deniz', hitap: 'AD' })).toBe(false);
     expect(hitapGerekli({ ad: 'Ayşe' })).toBe(false);
     expect(hitapGerekli({ ad: 'Eliza' })).toBe(true);
+    // Kaynakta yalniz erkek, gercekte iki cinsiyetli
+    expect(hitapGerekli({ ad: 'Laçin' })).toBe(true);
+    expect(hitapGerekli({ ad: 'LACIN' })).toBe(true);
+    expect(renderNote({ ...p, ad: 'Laçin', hitap: 'HANIM' }).startsWith('Merhaba Laçin Hanım,')).toBe(true);
   });
 
   it('renderNote: elle hitap (panel) otomatik tahminden once gelir; gecersiz deger yok sayilir (30.11.2026)', () => {
@@ -352,7 +358,9 @@ describe('sablonlar', () => {
     const f160 = renderNote({ ad: 'Ayşe', soyad: 'Kaya', firma: 'F'.repeat(160), sektor: 'finans' });
     expect(f160.length).toBeLessThanOrEqual(300);
     expect(f160).not.toContain('FFFF');
-    expect(f160).toContain('ücretsiz paylaşmak isterim');
+    expect(f160).toContain('Saygılı Holding');
+    expect(f160).toContain('Kurumunuz öne mi çıkıyor');
+    expect(f160.endsWith('Sonucu ücretsiz paylaşalım mı?'), f160).toBe(true);
   });
   it('bos soyad → "Merhaba Ad," cift bosluksuz', () => {
     expect(renderNote({ ad: 'Deniz', soyad: '', firma: 'X', sektor: 'finans' }).startsWith('Merhaba Deniz,')).toBe(true);
