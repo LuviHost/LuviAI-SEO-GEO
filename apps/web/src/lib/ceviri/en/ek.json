@@ -53,5 +53,12 @@
 "{0} marka takibi, duygu, ses payı ve rakip analizi.": "Brand tracking, sentiment, share of voice and competitor analysis across {0}.",
 "{0} AI asistanında": "{0} AI {0|assistant|assistants}",
 "AI asistanlarında": "AI assistants",
-"Bağlantıyı kaldır": "Remove"
+"Bağlantıyı kaldır": "Remove",
+"Orta": "Medium",
+"{0} görsel": "{0} {0|image|images}",
+"Schema kapsama": "Schema coverage",
+"Otorite Sinyalleri": "Authority signals",
+"bulunan: {0}": "found: {0}",
+"e-posta": "email",
+"telefon": "phone"
 }
