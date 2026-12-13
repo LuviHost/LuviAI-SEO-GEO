@@ -291,7 +291,8 @@ describe('sablonlar', () => {
   it('renderNote: tek cinsiyetli adda "Bey/Hanım" (Turkce karaktersiz yazim dahil), iki cinsiyetli adda yalniz ad; soru cumlesi, firma eksiz, <=300', () => {
     const n = renderNote(p);
     expect(n.startsWith('Merhaba Ayşe Hanım,')).toBe(true);
-    expect(n).toContain('Bu cevaplarda Trendyol var mı, yoksa rakipler mi öne çıkıyor?');
+    expect(n).toContain('Avasya, Kent Koleji, Saygılı Holding gibi markalar için ölçüyorum');
+    expect(n).toContain('Trendyol öne mi çıkıyor, yoksa rakipler mi?');
     expect(n).not.toContain('kapsamda');
     expect(n.length).toBeLessThanOrEqual(300);
     expect(renderNote({ ...p, ad: 'Serhat' }).startsWith('Merhaba Serhat Bey,')).toBe(true);

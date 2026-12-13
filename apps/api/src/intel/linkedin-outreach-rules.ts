@@ -660,13 +660,17 @@ export function renderNote(p: ProspectLike): string {
   if (kampanya === 'ISBIRLIGI') return renderNoteIsbirligi(p);
   // NEDEN soru (27.11.2026): "ölçüyorum, bağlantı kurmak isterim" notuna kabul eden de cevap
   // vermiyordu (27.11 mesaj kutusu: sablonlu notlarin hicbirine cevap yok); cevap gelen soguk mesaj somut bir
-  // soru soruyordu. Firma ek almayan konumda ("{firma} var mı") — ek uyumu riski yok.
+  // soru soruyordu. Firma ek almayan konumda ("{firma} öne mi çıkıyor") — ek uyumu riski yok.
   // Sektor metinde yok (26.11: bos sektorde bozuk cumle uretiyordu).
+  // NEDEN referans (13.12.2026, sahip): sosyal kanit icin gercek musteriler aniliyor. Burada YALNIZ gercek
+  // musteri yazilir (Avasya, Kent Koleji, Saygili Holding) — gorusulen/aday firma (Koc/Token/Beko/Arcelik) YAZILMAZ.
+  // 349->249$ isbirligi teklifi NOTA GIRMEZ; o, kabul sonrasi elle gonderilir. Uzun firma adinda full >300
+  // olursa short'a duser: 3 referans korunur, firma yerine "kurumunuz".
   const firma = p.firma.trim();
-  const soru = `müşteriler artık neyi kimden alacaklarını ChatGPT'ye ve Google'ın yapay zekâ cevaplarına soruyor.`;
-  const full = `${hitap(p)}, ${soru} Bu cevaplarda ${firma} var mı, yoksa rakipler mi öne çıkıyor? RanksUp'ta bunu ölçüyorum; sonucu ücretsiz paylaşmak isterim.`;
+  const soru = `müşterileriniz artık neyi kimden alacaklarını ChatGPT'ye ve Google'ın yapay zekâ cevaplarına soruyor.`;
+  const full = `${hitap(p)}, ${soru} Bunu Avasya, Kent Koleji, Saygılı Holding gibi markalar için ölçüyorum; ${firma} öne mi çıkıyor, yoksa rakipler mi? Sonucu ücretsiz çıkarıp paylaşayım mı?`;
   if (full.length <= NOTE_MAX_CHARS) return full;
-  const short = `${hitap(p)}, ${soru} Bu cevaplarda kurumunuz var mı, yoksa rakipler mi öne çıkıyor? Sonucu ücretsiz paylaşmak isterim.`;
+  const short = `${hitap(p)}, ${soru} Bunu Avasya, Kent Koleji, Saygılı Holding gibi markalar için ölçüyorum; kurumunuz öne mi çıkıyor, yoksa rakipler mi? Sonucu ücretsiz paylaşmak isterim.`;
   if (short.length <= NOTE_MAX_CHARS) return short;
   const cut = short.slice(0, NOTE_MAX_CHARS);
   const sp = cut.lastIndexOf(' ');
