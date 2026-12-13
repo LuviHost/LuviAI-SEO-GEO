@@ -41,6 +41,31 @@ function githubCommitMessage(template: unknown, title: string): string {
   return t ? t.split('{title}').join(title) : `Add: ${title}`;
 }
 
+/**
+ * Yayin bicimi: 'commit' (varsayilan, eski davranis) dosyayi dogrudan dala yazar;
+ * 'pull_request' dosyayi ayri bir dala yazip o dal icin PR acar — ekip inceleyip
+ * birlestirmeden yazi depoya (ve siteye) girmez.
+ */
+export type GithubPublishMode = 'commit' | 'pull_request';
+
+export function githubPublishMode(config: Record<string, unknown>): GithubPublishMode {
+  return pickString(config, 'publishMode') === 'pull_request' ? 'pull_request' : 'commit';
+}
+
+/**
+ * PR modunda yazinin dali: her yazi icin SABIT ad ("ranksup/<slug>"). Ayni yazi
+ * yeniden yayinlaninca acik PR'i guncellenir, ikinci bir PR acilmaz. Git ref adinda
+ * gecersiz karakterler (bosluk, ~^:?*[\ ve ardisik nokta) tireye cevrilir.
+ */
+export function githubReviewBranch(slug: string): string {
+  const safe = slug
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]+/g, '-')
+    .replace(/\.{2,}/g, '-')
+    .replace(/^[-.]+|[-.]+$/g, '');
+  return `ranksup/${safe || 'yazi'}`;
+}
+
 export class GithubAdapter extends PublishAdapter {
   /**
    * format=html iken repoya dogrudan servis edilebilir bir .html dosyasi yazar
@@ -60,6 +85,10 @@ export class GithubAdapter extends PublishAdapter {
     const dir = githubContentDir(this.config);
     const filePath = dir ? `${dir}/${payload.slug}.${ext}` : `${payload.slug}.${ext}`;
     const content = format === 'markdown' ? payload.bodyMd : payload.bodyHtml;
+
+    if (githubPublishMode(this.config) === 'pull_request') {
+      return this.publishAsPullRequest(octokit, { owner, repo, base: branch, filePath, content, payload, commitMessage });
+    }
 
     try {
       // Mevcut dosya var mı (sha gerekli update için)?
@@ -87,6 +116,78 @@ export class GithubAdapter extends PublishAdapter {
         externalUrl: res.data.content?.html_url ?? `https://github.com/${owner}/${repo}/blob/${branch}/${filePath}`,
         externalId: res.data.commit.sha,
       };
+    } catch (err: any) {
+      return { ok: false, error: err.message };
+    }
+  }
+
+  /**
+   * PR akisi (GitHub REST API):
+   *  1. Hedef dalin (base) son commit'i okunur.
+   *  2. Yazinin dali yoksa o commit'ten acilir. Dal var ama acik PR'i yoksa (onceki PR
+   *     birlestirildi ya da kapatildi) dal base'in son haline cekilir — eski degisiklikler
+   *     tekrar onerilmez.
+   *  3. Dosya o dala yazilir (dalda varsa sha ile guncellenir).
+   *  4. Acik PR varsa o kullanilir (yeni commit ona eklenir), yoksa yeni PR acilir.
+   * Kayda PR adresi yazilir: yazi birlestirilene kadar sitede degildir. github.com adresi
+   * sitenin alaninda olmadigi icin site haritasina girmez ve canlilik denetimi ona bakmaz.
+   */
+  private async publishAsPullRequest(
+    octokit: Octokit,
+    o: { owner: string; repo: string; base: string; filePath: string; content: string; payload: PublishPayload; commitMessage: unknown },
+  ): Promise<PublishResult> {
+    const { owner, repo, base, filePath, content, payload } = o;
+    const head = githubReviewBranch(payload.slug);
+    try {
+      const baseRef = await octokit.git.getRef({ owner, repo, ref: `heads/${base}` });
+      const baseSha = baseRef.data.object.sha;
+
+      const open = await octokit.pulls.list({ owner, repo, state: 'open', head: `${owner}:${head}`, base, per_page: 1 });
+      const existingPr = open.data[0];
+
+      let branchExists = true;
+      try {
+        await octokit.git.getRef({ owner, repo, ref: `heads/${head}` });
+      } catch (err: any) {
+        if (err?.status !== 404) throw err;
+        branchExists = false;
+      }
+      if (!branchExists) {
+        await octokit.git.createRef({ owner, repo, ref: `refs/heads/${head}`, sha: baseSha });
+      } else if (!existingPr) {
+        await octokit.git.updateRef({ owner, repo, ref: `heads/${head}`, sha: baseSha, force: true });
+      }
+
+      let sha: string | undefined;
+      try {
+        const existing = await octokit.repos.getContent({ owner, repo, path: filePath, ref: head });
+        if ('sha' in existing.data) sha = existing.data.sha;
+      } catch {
+        // dalda dosya yok — yeni create
+      }
+
+      const message = githubCommitMessage(o.commitMessage, payload.title);
+      const res = await octokit.repos.createOrUpdateFileContents({
+        owner,
+        repo,
+        path: filePath,
+        message,
+        content: Buffer.from(content).toString('base64'),
+        branch: head,
+        sha,
+        committer: { name: 'RanksUp', email: 'noreply@ranksup.ai' },
+      });
+
+      const pr = existingPr ?? (await octokit.pulls.create({
+        owner,
+        repo,
+        title: message,
+        head,
+        base,
+        body: `RanksUp'ın hazırladığı yazı: **${payload.title}**\n\nDosya: \`${filePath}\`\n\nBu pull request'i birleştirdiğinizde yazı \`${base}\` dalına girer.`,
+      })).data;
+
+      return { ok: true, externalUrl: pr.html_url, externalId: res.data.commit.sha };
     } catch (err: any) {
       return { ok: false, error: err.message };
     }

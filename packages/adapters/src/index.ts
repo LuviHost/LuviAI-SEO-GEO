@@ -22,7 +22,7 @@ export { WordPressXmlrpcAdapter } from './wordpress-xmlrpc.js';
 export { FtpAdapter } from './ftp.js';
 export { SftpAdapter } from './sftp.js';
 export { CpanelApiAdapter } from './cpanel-api.js';
-export { GithubAdapter } from './github.js';
+export { GithubAdapter, githubPublishMode, githubReviewBranch, type GithubPublishMode } from './github.js';
 export { WebflowAdapter } from './webflow.js';
 export { SanityAdapter } from './sanity.js';
 export { ContentfulAdapter } from './contentful.js';
