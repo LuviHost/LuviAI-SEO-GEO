@@ -121,7 +121,7 @@ export function kontrolMetni(id: string, taramaAdi?: unknown): KontrolMetni {
     ad: typeof taramaAdi === 'string' && taramaAdi ? taramaAdi : id,
     neden: 'Taramanın kontrol ettiği teknik bir SEO sinyalidir.',
     // Bulgu cumlesi olmayabilir (tipin rapor metni yoksa): "bulgudaki adimi uygulayin" denmez
-    oneri: 'Bu kontrolün ayrıntısı RanksUp panelindeki tarama sonucunda yer alır.',
+    oneri: 'Bu kontrolün ayrıntısı paneldeki tarama sonucunda yer alır.',
   };
 }
 

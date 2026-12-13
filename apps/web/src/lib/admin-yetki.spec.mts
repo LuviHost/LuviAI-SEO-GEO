@@ -3,7 +3,7 @@
  * Calistirma: cd apps/web && ../api/node_modules/.bin/vitest run --root . src/lib/admin-yetki.spec.mts
  */
 import { describe, expect, it } from 'vitest';
-import { adminGirisIzni, kurucuListesi, kurucuMu, yetkiIslemiKontrol } from './admin-yetki';
+import { adminGirisIzni, ajansIslemiKontrol, kurucuListesi, kurucuMu, yetkiIslemiKontrol } from './admin-yetki';
 
 const LISTE = kurucuListesi({ ADMIN_EMAILS: ' Kurucu@Kalem.com , ikinci@kalem.com' });
 const kurucu = { email: 'kurucu@kalem.com', role: 'ADMIN' };
@@ -47,5 +47,26 @@ describe('yetkiIslemiKontrol', () => {
     expect(yetkiIslemiKontrol('al', kurucu, { ...kullanici, role: 'ADMIN', adminYetkiAt: '2026-11-23' }, LISTE)).toEqual({ ok: true });
     expect(yetkiIslemiKontrol('al', kurucu, { ...kullanici, role: 'ADMIN', adminYetkiAt: null }, LISTE).ok).toBe(false);
     expect(yetkiIslemiKontrol('al', kurucu, kullanici, LISTE).ok).toBe(false);
+  });
+});
+
+describe('ajansIslemiKontrol', () => {
+  const hedef = { email: 'ajans@kalem.com', role: 'USER' as const, deletionRequestedAt: null, parentAgencyId: null };
+  it('yalniz kurucu ajans yapar; panel yoneticisi yapamaz', () => {
+    expect(ajansIslemiKontrol('ver', kurucu, hedef, LISTE)).toEqual({ ok: true });
+    expect(ajansIslemiKontrol('ver', { email: 'baska@kalem.com', role: 'ADMIN' }, hedef, LISTE).ok).toBe(false);
+  });
+  it('yonetici, zaten ajans, silme talepli, baska ajansin musterisi ve kurucu hesabi ajans yapilmaz', () => {
+    expect(ajansIslemiKontrol('ver', kurucu, { ...hedef, role: 'ADMIN' }, LISTE).ok).toBe(false);
+    expect(ajansIslemiKontrol('ver', kurucu, { ...hedef, role: 'AGENCY_OWNER' }, LISTE).ok).toBe(false);
+    expect(ajansIslemiKontrol('ver', kurucu, { ...hedef, deletionRequestedAt: '2026-12-01' }, LISTE).ok).toBe(false);
+    expect(ajansIslemiKontrol('ver', kurucu, { ...hedef, parentAgencyId: 'u_ajans' }, LISTE).ok).toBe(false);
+    expect(ajansIslemiKontrol('ver', kurucu, { ...hedef, email: 'ikinci@kalem.com' }, LISTE).ok).toBe(false);
+    expect(ajansIslemiKontrol('ver', kurucu, null, LISTE).ok).toBe(false);
+  });
+  it('yalniz ajans hesabi ajansliktan cikarilir', () => {
+    expect(ajansIslemiKontrol('al', kurucu, { ...hedef, role: 'AGENCY_OWNER' }, LISTE)).toEqual({ ok: true });
+    expect(ajansIslemiKontrol('al', kurucu, hedef, LISTE).ok).toBe(false);
+    expect(ajansIslemiKontrol('al', kurucu, { ...hedef, role: 'ADMIN' }, LISTE).ok).toBe(false);
   });
 });

@@ -101,6 +101,36 @@ describe('ClientReportService.build — kayitli olcumden, yeni olcum yok', () =>
     await expect(svc.build('cmyok0000000000000000000x', NOW)).rejects.toBeInstanceOf(NotFoundException);
   });
 
+  it('beyaz etiket: sahibin bagli oldugu ajansin markasi rapora ve paylasima girer; marka yoksa alan da yok', async () => {
+    const { svc, prisma, kv } = setup();
+    const r0 = await svc.build(SITE, NOW);
+    expect(r0.marka).toBeUndefined();
+
+    const sahip = { role: 'USER', whitelabelEnabled: false, whitelabelBrandName: null, whitelabelLogoUrl: null, whitelabelPrimaryColor: null, parentAgencyId: 'ajans1' };
+    const eski = prisma.site.findUnique.getMockImplementation();
+    prisma.site.findUnique.mockImplementation(async (args: any) => (args?.select?.user ? { user: sahip } : eski(args)));
+    prisma.user.findUnique.mockImplementation(async ({ where }: any) => (where.id === 'ajans1'
+      ? { role: 'AGENCY_OWNER', whitelabelEnabled: true, whitelabelBrandName: 'Örnek Ajans', whitelabelLogoUrl: 'https://ajans.com/l.png', whitelabelPrimaryColor: '#112233' }
+      : null));
+
+    const r = await svc.build(SITE, NOW);
+    expect(r.marka).toEqual({ ad: 'Örnek Ajans', logoUrl: 'https://ajans.com/l.png', renk: '#112233' });
+    const p = await svc.createShare(SITE, 'u1', undefined, NOW);
+    expect(JSON.parse(kv.rows.get(paylasimAnahtari(p.token, SITE))!.value).rapor.marka.ad).toBe('Örnek Ajans');
+  });
+
+  it('marka okunamazsa rapor yine RanksUp markasiyla uretilir', async () => {
+    const { svc, prisma } = setup();
+    const eski = prisma.site.findUnique.getMockImplementation();
+    prisma.site.findUnique.mockImplementation(async (args: any) => {
+      if (args?.select?.user) throw new Error('db down');
+      return eski(args);
+    });
+    const r = await svc.build(SITE, NOW);
+    expect(r.marka).toBeUndefined();
+    expect(r.ozet.kpiler[0]).toMatchObject({ deger: 76 });
+  });
+
   it('bir kaynak hata verirse rapor dusmez, o bolum "olculemedi" olur (sifir yazilmaz)', async () => {
     const { svc, audit, kpis } = setup();
     audit.getLatest.mockRejectedValueOnce(new Error('db down'));

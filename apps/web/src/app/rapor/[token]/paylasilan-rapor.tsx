@@ -5,7 +5,7 @@ import { FileDown, Loader2, SearchX } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import type { PaylasilanRapor, RaporGorunumu } from '@/lib/musteri-raporu';
 import { Button } from '@/components/ui/button';
-import { BrandWordmark } from '@/components/brand-logo';
+import { RaporMarkaLogosu } from '@/components/musteri-raporu/rapor-markasi';
 import { RaporBelgesi } from '@/components/musteri-raporu/rapor-belgesi';
 import { RaporBaskiKopyasi, useRaporYazdir } from '@/components/musteri-raporu/rapor-baski';
 
@@ -37,7 +37,11 @@ export function PaylasilanRaporGorunumu({ token, gorunum = 'tam' }: { token: str
     <div className="rapor-kagit dark min-h-screen bg-background">
       <div className="sticky top-0 z-10 border-b border-border bg-background print:hidden">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-3">
-          <BrandWordmark size={18} reversed accent="hsl(var(--brand-vivid))" />
+          {/* Marka rapor gelince belli olur: yuklenirken logo yerine bos alan (once RanksUp gorunup
+              sonra ajansa donmesin) */}
+          {durum.tur === 'hazir' || durum.tur === 'yok' || durum.tur === 'hata'
+            ? <RaporMarkaLogosu marka={durum.tur === 'hazir' ? durum.veri.rapor.marka : null} size={18} />
+            : <span className="h-5" aria-hidden />}
           {durum.tur === 'hazir' && (
             <Button size="sm" onClick={yazdir}>
               <FileDown className="h-4 w-4" aria-hidden /> PDF indir
