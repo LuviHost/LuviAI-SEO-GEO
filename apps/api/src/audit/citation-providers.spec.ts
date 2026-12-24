@@ -259,6 +259,13 @@ describe('aylik en kotu maliyet — satistaki planin geliri en pahali ayi tasir'
   /** KDV fiyata dahil (%20); odeme komisyonu %3 VARSAYIM (maliyet modeli, 11.11.2026) */
   const KDV = 0.2;
   const ODEME_KOMISYONU = 0.03;
+  /**
+   * 24.12.2026: fiyat sabit TL (plans.ts monthly_try), maliyet USD. Gelir bu kurla USD'ye cevrilir:
+   * TCMB USD/TRY, 24.12.2026 (sahibin fiyat kararinda kullanilan kur). Kur yukseldikce USD geliri
+   * DUSER — bu test o zaman kirilir ve fiyat sahiple yeniden konusulur (kur artik fiyati kendiliginden
+   * guncellemiyor).
+   */
+  const KUR_USD_TRY = 51.51;
   /** Site olcumu: runForSite maxProbes (yukaridaki describe servis metninden dogrular) */
   const SITE_SORU = 5;
   const kota = new QuotaService({} as any);
@@ -300,8 +307,9 @@ describe('aylik en kotu maliyet — satistaki planin geliri en pahali ayi tasir'
     return enCok;
   };
 
-  /** Yillik odeyen hesabin bir aylik net geliri (USD) — en dusuk gelir */
-  const netGelir = (planId: PlanId): number => (findPlan(planId)!.annual_usd / 12 / (1 + KDV)) * (1 - ODEME_KOMISYONU);
+  /** Yillik odeyen hesabin bir aylik net geliri (USD, KUR_USD_TRY ile) — en dusuk gelir */
+  const netGelir = (planId: PlanId): number =>
+    ((findPlan(planId)!.annual_try / 12 / (1 + KDV)) * (1 - ODEME_KOMISYONU)) / KUR_USD_TRY;
 
   it('varsayimlar koddan: site basina 7 gunde 1 eylem, ayda en cok 4; Profesyonel 200, Baslangic 20 calistirma; istek basina 50 soru, plan tavani 10 / 5', () => {
     expect(MEASUREMENT_WINDOW_MS).toBe(7 * GUN_MS);
@@ -355,15 +363,16 @@ describe('aylik en kotu maliyet — satistaki planin geliri en pahali ayi tasir'
     expect(enKotuSoru('pro') * soruMaliyeti('pro')).toBeCloseTo(75.4, 0);
     expect(soruMaliyeti('starter')).toBeCloseTo(0.0982, 3);
     expect(enKotuSoru('starter') * soruMaliyeti('starter')).toBeCloseTo(1.96, 1);
-    // Yillik Profesyonel net gelir ≈ 235 USD; en kotu ay olcum (~75) + AI butce tavani (120) ≈ 195 USD →
-    // ≈ 40 USD pay. (5 siteyken ≈ 308 USD, ≈ 73 USD acikti.) Sayi degisirse karar sahiple yeniden verilir.
-    expect(netGelir('pro')).toBeCloseTo(235.1, 0);
-    expect(netGelir('pro') - (enKotuSoru('pro') * soruMaliyeti('pro') + 120)).toBeCloseTo(39.7, 0);
+    // Yillik Profesyonel net gelir ≈ 235 USD (179.990 TL / 12, KDV ve komisyon dusulmus, 51,51 kurla);
+    // en kotu ay olcum (~75) + AI butce tavani (120) ≈ 195 USD → ≈ 40 USD pay. (5 siteyken ≈ 308 USD,
+    // ≈ 73 USD acikti.) Sayi degisirse karar sahiple yeniden verilir.
+    expect(netGelir('pro')).toBeCloseTo(235.4, 0);
+    expect(netGelir('pro') - (enKotuSoru('pro') * soruMaliyeti('pro') + 120)).toBeCloseTo(40.0, 0);
     // Buyume (30.11.2026 ilk gercek olcumle): soru basina tavanla ~0.44 USD (olculen ortalama ~0.21, Gemini
-    // haric), en pahali olcum ayi ~17.5 USD (40 soru); yillik net gelir ~134 USD, olcum + AI butcesi (60)
-    // ~77.5 → ~56 USD pay
+    // haric), en pahali olcum ayi ~17.5 USD (40 soru); yillik net gelir ~131 USD (99.990 TL, 51,51 kurla;
+    // USD fiyatta ~134 idi), olcum + AI butcesi (60) ~77.5 → ~53 USD pay
     expect(soruMaliyeti('growth')).toBeCloseTo(0.4381, 3);
     expect(enKotuSoru('growth') * soruMaliyeti('growth')).toBeCloseTo(17.5, 0);
-    expect(netGelir('growth')).toBeCloseTo(134.0, 0);
+    expect(netGelir('growth')).toBeCloseTo(130.8, 0);
   });
 });

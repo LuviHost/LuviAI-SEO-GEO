@@ -1,6 +1,7 @@
 'use client';
 
 import { CHECKOUT_STORAGE_KEY } from '@/components/direct-checkout-form';
+import { SozlesmeOnayi } from '@/components/sozlesme-onayi';
 import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { toast } from 'sonner';
@@ -9,6 +10,8 @@ import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
+import { formatTry } from '@/lib/plan-price';
+import { bicimDili } from '@/lib/ceviri/durum';
 import { invalidateEntitlements } from '@/lib/entitlements';
 import { PURCHASE_CONTACT_EMAIL, purchaseState } from '@/lib/checkout-availability';
 import { PENDING_MERCHANT_OID_KEY } from '@/lib/payment-status';
@@ -69,6 +72,7 @@ export function UpgradePlanModal({
   const { data: session } = useSession();
   const [cycle, setCycle] = useState<'monthly' | 'annual'>('monthly');
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
+  const [sozlesmeOnayi, setSozlesmeOnayi] = useState(false);
   const [iframeUrl, setIframeUrl] = useState<string | null>(null);
   const [polling, setPolling] = useState(false);
   const [originalPlan, setOriginalPlan] = useState<string | null>(null);
@@ -168,6 +172,10 @@ export function UpgradePlanModal({
 
   const subscribe = async (planId: string) => {
     if (!purchase.open) return; // butonlar zaten kilitli; API de 403 verir
+    if (!sozlesmeOnayi) {
+      toast.error('Önce Ön Bilgilendirme Formu’nu ve Mesafeli Satış Sözleşmesi’ni okuyup onayla.');
+      return;
+    }
     if (!session?.user?.id) {
       toast.error('Oturum süresi dolmuş, lütfen tekrar giriş yap');
       return;
@@ -185,6 +193,7 @@ export function UpgradePlanModal({
           cycle,
           userEmail: session.user.email,
           userName: session.user.name ?? session.user.email,
+          sozlesmeOnayi,
         }),
       });
       const data = await res.json();
@@ -279,7 +288,7 @@ export function UpgradePlanModal({
                     cycle === 'annual' ? 'bg-foreground text-background' : 'text-muted-foreground',
                   )}
                 >
-                  {/* Yillik = 10 ay fiyati (plans.ts annual_usd = monthly_usd * 10), indirim ~%17:
+                  {/* Yillik = 10 ay fiyati (plans.ts annual_try = monthly_try * 10), indirim ~%17:
                       eski "-20%" yanlisti; fiyat sayfasi ve Kullanim Sartlari ile ayni ifade */}
                   Yıllık <span className={cn('font-mono text-vitrin-rail', cycle === 'annual' ? 'opacity-70' : 'text-brand-vivid')}>%17 indirim</span>
                 </button>
@@ -313,7 +322,7 @@ export function UpgradePlanModal({
                 // Musterinin planinin altindaki plan yukseltme degildir: dugmesi kapali
                 const below = !isCurrent && (currentUnlisted || (currentRank >= 0 && planOrder.indexOf(p.id) < currentRank));
                 const notUpgrade = isCurrent || below;
-                // Fiyat USD'de kanonik; yillikta aylik esdeger gosteriliyor.
+                // Fiyat sabit TL, KDV dahil (api plans.ts monthly_try; 24.12.2026); yillikta aylik esdeger
                 const price = cycle === 'monthly' ? p.monthly : Math.round(p.annual / 12);
                 return (
                   <div
@@ -339,11 +348,11 @@ export function UpgradePlanModal({
                     ) : null}
                     <h3 className="text-panel-2">{p.name}</h3>
                     <div className="mt-2">
-                      <span className="text-metric-lg tabular-nums">${price.toLocaleString('en-US')}</span>
+                      <span className="text-metric-lg tabular-nums">{formatTry(price, bicimDili())}</span>
                       <span className="text-sm text-muted-foreground">/ay</span>
                     </div>
                     {cycle === 'annual' && (
-                      <p className="font-mono text-vitrin-rail text-muted-foreground mt-0.5">Yıllık ödeme · ${p.annual.toLocaleString('en-US')}/yıl</p>
+                      <p className="font-mono text-vitrin-rail text-muted-foreground mt-0.5">Yıllık ödeme · {formatTry(p.annual, bicimDili())}/yıl</p>
                     )}
                     <ul className="mt-3 space-y-1.5 text-xs flex-1">
                       {(p.features ?? []).slice(0, 6).map((f, i) => (
@@ -368,9 +377,11 @@ export function UpgradePlanModal({
               })}
             </div>
 
-            {/* "KDV dahil" yazmiyor: fiyat sayfasi boyle bir sey soylemiyor, dogrulanmamis iddia */}
+            {/* "KDV dahil": sahip karari 24.12.2026 (fiyatlar sabit TL, KDV dahil — api plans.ts) */}
+            {/* Odeme oncesi sozlesme onayi (24.12.2026; components/sozlesme-onayi.tsx) */}
+            <SozlesmeOnayi checked={sozlesmeOnayi} onChange={setSozlesmeOnayi} className="mx-auto mt-5 max-w-2xl" />
             <p className="text-center text-xs text-muted-foreground mt-4">
-              Ödeme PayTR ile alınır. Aboneliği istediğin zaman iptal edebilirsin; erişimin dönem sonuna kadar sürer.
+              Fiyatlar Türk lirası, KDV dahil. Kartla ödeme açıkken ödeme lisanslı bir ödeme kuruluşu aracılığıyla alınır. Aboneliği istediğin zaman iptal edebilirsin; erişimin dönem sonuna kadar sürer.
             </p>
           </div>
         )}

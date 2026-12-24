@@ -9,6 +9,7 @@ import { pageUpdated, SITE_URL } from '@/lib/page-updated';
 import { VitrinBand, VitrinHero, VitrinSection, VITRIN_CELL, VITRIN_GRID } from '@/components/vitrin/vitrin-page';
 import { DEFAULT_COMPARE_SCOPE, fillCompareScope, type CompareScope } from './compare-scope';
 import { pickComparePrices, type ComparePlanPrice } from './compare-prices';
+import { formatTry } from '@/lib/plan-price';
 
 /**
  * Hucre degeri: true = var, false = yok, metin = ayrinti, null = bu satirda
@@ -256,7 +257,7 @@ const FEATURE_GROUPS_EN: FeatureGroup[] = [
     icon: <Crown className="h-4 w-4" />,
     rows: [
       { name: 'Full Turkish UI + support', luviai: true, surfer: false, jasper: false, ahrefs: false, frase: false, geon: true, seoyen: 'Turkish UI' },
-      { name: 'Turkish lira payments via PayTR', luviai: true, surfer: false, jasper: false, ahrefs: false, frase: false, seoyen: 'TRY (iyzico)' },
+      { name: 'Turkish lira payments', luviai: true, surfer: false, jasper: false, ahrefs: false, frase: false, seoyen: 'TRY (iyzico)' },
       { name: 'KVKK-compliant + TR data center', luviai: true, surfer: false, jasper: false, ahrefs: false, frase: false, seoyen: 'TR servers' },
     ],
   },
@@ -662,7 +663,8 @@ export function CompareView({ initialPrices, scope = DEFAULT_COMPARE_SCOPE }: { 
               {planPrices.map((p, i) => (
                 <span key={p.id}>
                   {i === 0 ? c.sumLeftNote2 : c.sumLeftNote3}
-                  {p.name}: <strong className="font-medium text-foreground">${p.monthly.toLocaleString('en-US')}/{c.perMonth}</strong>
+                  {/* 24.12.2026: sabit TL, KDV dahil (api plans.ts monthly_try); rakip fiyatlari kendi sayfalarinda */}
+                  {p.name}: <strong className="font-medium text-foreground">{formatTry(p.monthly, locale === 'en' ? 'en' : 'tr')}/{c.perMonth}</strong>
                 </span>
               ))}
               {planPrices.length > 0 && c.sumLeftNoteEnd}

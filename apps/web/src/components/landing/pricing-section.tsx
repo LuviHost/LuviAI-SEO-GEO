@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import type { LandingPlan } from './landing-data';
 import { PlanEngineRow } from '@/components/plan-engine-row';
 import { PlanFeatureList } from '@/components/plan-feature-list';
+import { formatTry } from '@/lib/plan-price';
 
 /**
  * Landing fiyat kartlari. Plan verisi SUNUCUDA (ISR) iki dil icin cekilip prop olarak
@@ -64,7 +65,8 @@ export function PricingSection({ initialPlans }: { initialPlans: Record<Locale, 
               .filter((p) => p.id !== 'trial')
               .map((p) => {
                 const monthlyEq = billing === 'annual' ? Math.round(p.annual / 12) : p.monthly;
-                // TL karsiligi gosterilmez — fiyat USD'de kanonik, TL odeme aninda hesaplanir.
+                // Fiyat sabit TL, KDV dahil (api plans.ts monthly_try; 24.12.2026) — tahsil edilen tutar
+                const fl = locale === 'en' ? 'en' : 'tr';
                 return (
                   <PriceCard
                     key={p.id}
@@ -72,13 +74,13 @@ export function PricingSection({ initialPlans }: { initialPlans: Record<Locale, 
                     tagline={p.tagline}
                     engines={p.engines}
                     enginesLabel={locale === 'en' ? 'AI assistants measured' : 'Ölçülen AI asistanları'}
-                    price={p.contactSales ? t('land.pric.enterprise_label') : `$${monthlyEq.toLocaleString('en-US')}`}
+                    price={p.contactSales ? t('land.pric.enterprise_label') : formatTry(monthlyEq, fl)}
                     period={p.contactSales ? '' : t('land.pric.per_month')}
                     annualNote={
                       p.contactSales
                         ? (locale === 'en' ? 'Scope and price are agreed in a call.' : 'Kapsam ve fiyat görüşmeyle belirlenir.')
                         : billing === 'annual'
-                          ? `${t('land.pric.annual_billed_prefix')} $${p.annual.toLocaleString('en-US')} ${t('land.pric.annual_billed_suffix')}`
+                          ? `${t('land.pric.annual_billed_prefix')} ${formatTry(p.annual, fl)} ${t('land.pric.annual_billed_suffix')}`
                           : t('land.pric.monthly_billed')
                     }
                     bullets={p.features ?? []}

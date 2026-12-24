@@ -48,7 +48,7 @@ function signInErrorText(code: string | undefined): string | null {
 // 11.11.2026). follow kalir: sayfadaki baglantilar taranabilir.
 export const metadata = {
   title: 'Giriş yap veya hesap oluştur — RanksUp panele eriş',
-  description: 'RanksUp hesabınla giriş yap veya yeni hesap aç. 14 gün ücretsiz deneme, kredi kartı gerekmez. PayTR güvenli ödeme, aylık iptal hakkı.',
+  description: 'RanksUp hesabınla giriş yap veya yeni hesap aç. 14 gün ücretsiz deneme, kredi kartı gerekmez. Aylık iptal hakkı, taahhüt yok.',
   alternates: { canonical: 'https://ranksup.ai/signin' },
   robots: { index: false, follow: true },
 };

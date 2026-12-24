@@ -34,7 +34,7 @@ export const MAKALE_PLANI: string = articleOfferPlan().name_tr;
  * Buyume de tek siteli — "makale ve birden cok site Buyume ve uzeri" yanlis olurdu; ikisi ayri yazilir.
  */
 export const COK_SITE_PLANI: string =
-  publicPlans().find((p) => p.monthly_usd > 0 && !p.contactSales && p.sites > 1)?.name_tr ?? MAKALE_PLANI;
+  publicPlans().find((p) => p.monthly_try > 0 && !p.contactSales && p.sites > 1)?.name_tr ?? MAKALE_PLANI;
 
 /** "makale üretimi X ve üzeri, birden çok site Y ve üzeri planlarda" — ayni plansa tek cumle */
 const MAKALE_SITE_NOTU = MAKALE_PLANI === COK_SITE_PLANI
@@ -919,6 +919,20 @@ export class EmailService {
           ]) +
             h(`${String(data.planName ?? 'Planın')} aktif`) +
             p('Aboneliğin başladı.') +
+            // Siparis teyidi (24.12.2026): tutar, siparis no ve onaylanan yasal metinler. Eski
+            // cagrilarda alanlar yoksa bu blok cikmaz.
+            (data.orderNo
+              ? bilgiKutusu(
+                  'Sipariş özeti',
+                  `Sipariş no: ${kacisla(String(data.orderNo))}<br>` +
+                    (Number(data.amountTry) > 0 ? `Ödenen tutar: ${kacisla(Number(data.amountTry).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))} TL<br>` : '') +
+                    `Satıcı: Emirhan Burgazlı (RanksUp)<br>` +
+                    `Onayladığın metinler: <a href="${baseUrl}/on-bilgilendirme-formu">Ön Bilgilendirme Formu</a>, ` +
+                    `<a href="${baseUrl}/mesafeli-satis-sozlesmesi">Mesafeli Satış Sözleşmesi</a>` +
+                    (data.sozlesmeSurumu ? ` (sürüm ${kacisla(String(data.sozlesmeSurumu))})` : '') +
+                    `, <a href="${baseUrl}/iptal-iade">İptal ve iade koşulları</a>`,
+                )
+              : '') +
             dugme('Panele git', `${baseUrl}/dashboard`),
         );
       }
@@ -994,11 +1008,11 @@ export class EmailService {
           `${String(data.expiryDateText ?? 'Yakında')} tarihinde yeni fiyata geçiş yapılacak.`,
           olcuSatiri([
             { etiket: 'Şu anki', deger: `₺${(data.legacyPriceTry ?? 0).toLocaleString('tr-TR')}`, alt: 'aylık' },
-            { etiket: 'Yeni', deger: `$${(data.newPriceUsd ?? 0).toLocaleString('tr-TR')}`, alt: 'aylık' },
+            { etiket: 'Yeni', deger: `₺${(data.newPriceTry ?? 0).toLocaleString('tr-TR')}`, alt: 'aylık' },
           ]) +
             h(adliBaslik`fiyatın 30 gün sonra güncelleniyor`) +
             p(`Yeni fiyatlandırmaya geçişin <strong>${kacisla(String(data.expiryDateText ?? 'yakında'))}</strong> tarihinde yapılacak.`) +
-            p('<span style="font-size:13px;">Yeni fiyat ABD doları üzerindendir; ödeme günü TCMB kuruyla Türk lirasına çevrilerek tahsil edilir.</span>') +
+            p('<span style="font-size:13px;">Yeni fiyat Türk lirası ve KDV dahildir; ödediğin dönem boyunca değişmez.</span>') +
             p(`${data.planName ? `<strong>${kacisla(String(data.planName))}</strong> planına` : 'Planına'} bu dönemde eklenen özellikler:`) +
             liste((Array.isArray(data.features) ? data.features : []).map((x: unknown) => kacisla(String(x)))) +
             dugme('Yeni fiyatları gör', `${baseUrl}/pricing`) +
@@ -1011,11 +1025,11 @@ export class EmailService {
           'Bir sonraki faturan yeni fiyat üzerinden kesilecek.',
           olcuSatiri([
             { etiket: 'Eski (sona erdi)', deger: `₺${(data.legacyPriceTry ?? 0).toLocaleString('tr-TR')}` },
-            { etiket: 'Yeni aylık', deger: `$${(data.newPriceUsd ?? 0).toLocaleString('tr-TR')}` },
+            { etiket: 'Yeni aylık', deger: `₺${(data.newPriceTry ?? 0).toLocaleString('tr-TR')}` },
           ]) +
             h(adliBaslik`yeni fiyatın aktif`) +
             p('Geçiş tamamlandı. Bir sonraki faturan yeni fiyat üzerinden kesilecek.') +
-            p('<span style="font-size:13px;">Tutar ödeme günü TCMB kuruyla Türk lirasına çevrilerek tahsil edilir.</span>') +
+            p('<span style="font-size:13px;">Tutar Türk lirası ve KDV dahildir.</span>') +
             dugme('Panele git', `${baseUrl}/dashboard`) +
             p('<span style="font-size:13px;">Aboneliğini ' + baglanti('abonelik sayfasından', `${baseUrl}/billing`) + ' yönetebilirsin.</span>'),
         );

@@ -2,7 +2,7 @@
 
 > RanksUp; Türkiye'deki KOBİ'ler, e-ticaret siteleri, mobil uygulama sahipleri ve dijital ajanslar için SEO, GEO (ChatGPT, Claude, Gemini gibi yapay zekâ asistanlarında görünürlük) ve ASO (App Store / Google Play) platformudur. Site denetimi, AI görünürlük ölçümü, AI makale üretimi ve yayını, uygulama mağazası optimizasyonu ve Apple Search Ads tek panelde. Ödeme PayTR ile alınır.
 
-Son güncelleme: 14 Kasım 2026 · RanksUp Ekibi
+Son güncelleme: 24 Aralık 2026 · RanksUp Ekibi
 
 Tek sayfalık ürün özeti (planlar, sınırlar, deneme, ölçülen asistanlar, nasıl başlanır; plan verisinden üretilir): https://ranksup.ai/ranksup.md
 
@@ -18,16 +18,16 @@ Tek sayfalık ürün özeti (planlar, sınırlar, deneme, ölçülen asistanlar,
 - **Takılmış sayfa tespiti**: Google Search Console verisiyle takılmış sayfaları bulur, LLM ile kurtarma önerir; RanksUp'ın yayınladığı yazıda uygulanan düzeltme tek tıkla geri alınabilir (Profesyonel ve üstü).
 - **Ajans araçları**: Ürün Radarı (haftalık rakip ses payı ve kategori sırası), GEO ısı haritası, Canlı Tarayıcı (AI botlarının canlı akışı ve sunucu logu) — Kurumsal planda.
 
-## Fiyatlandırma (Kasım 2026)
+## Fiyatlandırma (Aralık 2026)
 
-Fiyatlar USD bazlıdır. TL tutarı sabit değildir: ödeme anında günün TCMB USD/TRY kuruyla hesaplanır.
+Fiyatlar Türk lirası (TL) olarak sabittir ve KDV dahildir; döviz kuruyla değişmez. Ödenen tutar, ödenmiş dönem boyunca aynı kalır.
 
 AI görünürlük ölçümü her planda site başına 7 günde 1'dir ve bir site ayda en fazla 4 kez ölçülür: o sitedeki AI testi, yol haritası, Prompt Lab, panelden başlatılan site taramasındaki AI testi ve diğer ölçümler o sitenin haftalık hakkına sayılır; sonuç vermeyen ölçüm hakkı yakmaz. Ölçümlerde ayrıca plana göre aylık bir görünürlük çalıştırması tavanı vardır: AI testi 1, Prompt Lab'de her soru ve her dal 1 çalıştırma sayılır; tek bir haftalık ölçüm (örneğin Prompt Lab'de tüm soruları çalıştırmak) birden çok çalıştırma kullanır. Çalıştırma sayacı her takvim ayının başında sıfırlanır.
 
-- **Ücretsiz Deneme**: $0 — 2 AI makale, haftada 1 AI ölçümü, 3 görünürlük çalıştırması, 4 AI asistanı, 1 site, 1 izlenen uygulama · destek: e-posta · 14 gün · kredi kartı istemez · makaleleri yayın hedefini bağladıktan sonra sen başlatırsın; takvimin geri kalanı Büyüme ve üstü planlarda yazılır · 14 gün dolunca plan seçene kadar hesap salt okunur olur (satın alma geçici olarak kapalıyken hesap kilitlenmez), veriler silinmez
-- **Başlangıç**: $99/ay, yıllık $990 — makale üretimi yok, haftada 1 AI ölçümü, en fazla 20 görünürlük çalıştırması/ay, 4 AI asistanı, 1 site, 1 izlenen uygulama · destek: e-posta
-- **Büyüme**: $199/ay, yıllık $1.990 — 15 AI makale/ay, haftada 1 AI ölçümü, en fazla 40 görünürlük çalıştırması/ay, 5 AI asistanı, 1 site, 1 izlenen uygulama · destek: e-posta
-- **Profesyonel** (en çok tercih edilen): $349/ay, yıllık $3.490 — 40 AI makale/ay, haftada 1 AI ölçümü, en fazla 80 görünürlük çalıştırması/ay, 6 AI asistanı, 2 site, 3 izlenen uygulama · destek: e-posta
+- **Ücretsiz Deneme**: 0 TL — 2 AI makale, haftada 1 AI ölçümü, 3 görünürlük çalıştırması, 4 AI asistanı, 1 site, 1 izlenen uygulama · destek: e-posta · 14 gün · kredi kartı istemez · makaleleri yayın hedefini bağladıktan sonra sen başlatırsın; takvimin geri kalanı Büyüme ve üstü planlarda yazılır · 14 gün dolunca plan seçene kadar hesap salt okunur olur (satın alma geçici olarak kapalıyken hesap kilitlenmez), veriler silinmez
+- **Başlangıç**: 4.999 TL/ay, yıllık 49.990 TL — makale üretimi yok, haftada 1 AI ölçümü, en fazla 20 görünürlük çalıştırması/ay, 4 AI asistanı, 1 site, 1 izlenen uygulama · destek: e-posta
+- **Büyüme**: 9.999 TL/ay, yıllık 99.990 TL — 15 AI makale/ay, haftada 1 AI ölçümü, en fazla 40 görünürlük çalıştırması/ay, 5 AI asistanı, 1 site, 1 izlenen uygulama · destek: e-posta
+- **Profesyonel** (en çok tercih edilen): 17.999 TL/ay, yıllık 179.990 TL — 40 AI makale/ay, haftada 1 AI ölçümü, en fazla 80 görünürlük çalıştırması/ay, 6 AI asistanı, 2 site, 3 izlenen uygulama · destek: e-posta
 - **Kurumsal** (satış ekibiyle): fiyat teklifle — 350 AI makale/ay, haftada 1 AI ölçümü, en fazla 1.000 görünürlük çalıştırması/ay, 6 AI asistanı, 50 site, 50 izlenen uygulama · destek: e-posta
 
 Plana göre öne çıkanlar:
@@ -103,7 +103,7 @@ Plana göre öne çıkanlar:
 ## Teknik bilgi
 
 - **Arayüz dili**: panel Türkçe; tanıtım sayfaları Türkçe ve İngilizce. Makale dili: Türkçe ya da İngilizce
-- **Fiyat ve ödeme**: Fiyatlar USD; TL tutarı günün TCMB kuruyla hesaplanır; ödeme PayTR ile.
+- **Fiyat ve ödeme**: Fiyatlar sabit TL, KDV dahil; ödeme havale / EFT ile (kartla ödeme yakında). Satıcı bilgileri: https://ranksup.ai/iletisim
 - **Veri konumu** (Gizlilik Politikası): Sunucular LuviHost İstanbul veri merkezinde, yedekler Frankfurt bölgesinde; yapay zekâ çağrıları sağlayıcıların sunucularına gider.
 - **Şifreleme**: Google bağlantı token'ları ve yayın hedefi bilgileri AES-256-GCM ile şifreli saklanır.
 - **Bağlantılar**: Google Search Console, Google Analytics, Apple Search Ads, App Store Connect ve 13 yayın hedefi.

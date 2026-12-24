@@ -271,7 +271,7 @@ export class EmailCron {
       },
     });
 
-    // Yeni fiyat TEK KAYNAKTAN: plans.ts (USD; odeme gunu TCMB kuruyla TL'ye cevrilir).
+    // Yeni fiyat TEK KAYNAKTAN: plans.ts (sabit TL, KDV dahil — 24.12.2026'dan beri kurla cevrilmez).
     // Eskiden sabit TL tablosu vardi (PRO 4999) — gercek fiyatin ~3'te biri. Bkz. grandfathering.ts
     let warnSent = 0;
     for (const u of expiringSoon) {
@@ -289,7 +289,7 @@ export class EmailCron {
               year: 'numeric', month: 'long', day: 'numeric',
             }) ?? '',
             legacyPriceTry: legacyPrice,
-            newPriceUsd: bilgi.yeniFiyatUsd,
+            newPriceTry: bilgi.yeniFiyatTry,
             planName: bilgi.planAdi,
             features: bilgi.ozellikler,
           },
@@ -322,7 +322,7 @@ export class EmailCron {
           data: {
             name: u.name,
             legacyPriceTry: legacyPrice,
-            newPriceUsd: bilgi.yeniFiyatUsd,
+            newPriceTry: bilgi.yeniFiyatTry,
             planName: bilgi.planAdi,
           },
         });

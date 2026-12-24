@@ -14,7 +14,7 @@ import { requireForCache } from '@/lib/isr-guard';
 export type LandingPlan = {
   id: string;
   name: string;
-  /** Kanonik fiyat — USD */
+  /** Kanonik fiyat — sabit TL, KDV dahil (api plans.ts monthly_try; 24.12.2026'ya kadar USD idi) */
   monthly: number;
   annual: number;
   currency: string;
@@ -77,7 +77,7 @@ export async function fetchPlans(locale: 'tr' | 'en'): Promise<LandingPlan[]> {
 }
 
 /**
- * /billing/plans TAM yaniti (plan + gunun kuru + satin alma durumu) — /pricing sunucuda
+ * /billing/plans TAM yaniti (plan + kur bilgisi + satin alma durumu) — /pricing sunucuda
  * ceker. Plan listesi bos ya da istek basarisizsa: uretimde FIRLATIR (ISR son basarili
  * sayfayi korur); build ve gelistirmede null, sayfa istemcide yeniden dener.
  */

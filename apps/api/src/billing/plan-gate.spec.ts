@@ -343,11 +343,11 @@ describe('satistaki planlar — publicPlans, PURCHASABLE_PLAN_IDS, featureOfferP
       expect(p.legacy, `${id} satistan kalkmis`).toBeFalsy();
       expect(p.contactSales, `${id} teklifle satiliyor`).toBeFalsy();
       expect(acik.has(id), `${id} listede yok`).toBe(true);
-      expect(p.monthly_usd, id).toBeGreaterThan(0);
-      expect(p.annual_usd, id).toBeGreaterThan(0);
+      expect(p.monthly_try, id).toBeGreaterThan(0);
+      expect(p.annual_try, id).toBeGreaterThan(0);
     }
     // Tersi: listedeki ucretli, teklifsiz her plan satin alinabilir
-    const beklenen = publicPlans().filter((p) => p.monthly_usd > 0 && !p.contactSales).map((p) => p.id);
+    const beklenen = publicPlans().filter((p) => p.monthly_try > 0 && !p.contactSales).map((p) => p.id);
     expect([...PURCHASABLE_PLAN_IDS].sort()).toEqual(beklenen.sort());
   });
 

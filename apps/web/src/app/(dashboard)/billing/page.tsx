@@ -17,6 +17,7 @@ import { SectionHeader } from '@/components/ui/section-header';
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/empty-state';
 import { cn } from '@/lib/utils';
+import { formatTry } from '@/lib/plan-price';
 import { billingArticleUsage } from '@/lib/article-quota';
 import { PURCHASE_CONTACT_EMAIL, purchaseState } from '@/lib/checkout-availability';
 import { DeleteAccountSection } from './delete-account-section';
@@ -24,10 +25,9 @@ import { DeleteAccountSection } from './delete-account-section';
 /**
  * Abonelik & faturalama — panelin sakin diliyle (Ekim 2026).
  *
- * FIYAT: plan.monthly USD'dir (billing.service toDefinition: monthly = monthly_usd).
- * Eskiden "₺{monthly} KDV dahil" yaziyordu — Pro'da $349, ekranda "₺349" demekti.
- * Artik: eski fiyati korunan kullaniciya legacyMonthlyPriceTry (TL), digerlerine USD +
- * "TL tutari odeme anindaki kurla hesaplanir" (plans.ts sozlesmesi).
+ * FIYAT: plan.monthly sabit TL, KDV dahil (billing.service toDefinition: monthly = monthly_try;
+ * 24.12.2026'ya kadar USD idi ve "TL tutarı ödeme anındaki kurla hesaplanır" yaziyordu).
+ * Eski fiyati korunan kullaniciya legacyMonthlyPriceTry (TL), digerlerine plan fiyati (TL).
  *
  * IPTAL: paytr.cancelSubscription durumu CANCELED yapar; plan odenen donemin sonunda
  * (periodEnd = son odenen fatura + dongu) QuotaService.expireCanceledSubscriptions ile
@@ -137,7 +137,7 @@ export default function BillingPage() {
   const periodEndText = periodEndFuture
     ? periodEnd!.toLocaleDateString(bicimDili(), { day: 'numeric', month: 'long', year: 'numeric' })
     : null;
-  const usd = Number(plan?.monthly ?? 0);
+  const planTry = Number(plan?.monthly ?? 0);
   // Satin alma acik mi — /current checkout alani (PayTR test modunda yalniz yonetici acik)
   const purchase = purchaseState({ account: current.checkout });
 
@@ -172,14 +172,14 @@ export default function BillingPage() {
             </div>
           </div>
 
-          {(legacyTry > 0 || usd > 0) && (
+          {(legacyTry > 0 || planTry > 0) && (
             <div className="sm:text-right">
               <p className="text-metric-lg tabular-nums">
-                {legacyTry > 0 ? `₺${legacyTry.toLocaleString(bicimDili())}` : `$${usd.toLocaleString('en-US')}`}
+                {formatTry(legacyTry > 0 ? legacyTry : planTry, bicimDili())}
                 <span className="ml-1 text-sm font-normal tracking-normal text-muted-foreground">/ ay</span>
               </p>
               <p className="mt-1 text-label font-normal text-muted-foreground">
-                {legacyTry > 0 ? 'Eski fiyatın korunuyor' : 'TL tutarı ödeme anındaki kurla hesaplanır'}
+                {legacyTry > 0 ? 'Eski fiyatın korunuyor' : 'KDV dahil'}
               </p>
             </div>
           )}

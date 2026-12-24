@@ -23,6 +23,9 @@ import { BASE_PLANS, PURCHASABLE_PLAN_IDS, publicPlans } from './plans.js';
  * teklifle satilir (liste fiyati hicbir musteri metninde ve yapisal veride
  * yazilmaz), Ajans satistan kalkti. Fiyat araligi ve Offer listesi bu kuraldan
  * turer; eskiden butun ucretli planlar uzerinden hesaplaniyordu ($149 – $1.499).
+ *
+ * 24.12.2026: fiyatlar SABIT TL, KDV dahil (plans.ts monthly_try). Schema.org para birimi TRY;
+ * metinde "Başlangıç 4.999 TL" bicimi. USD fiyat ($99 vb.) hicbir yerde gecmez.
  */
 
 const SEO_FILE = join(
@@ -30,9 +33,12 @@ const SEO_FILE = join(
 );
 
 /** Musterinin fiyat gordugu planlar: herkese acik, ucretli, teklifle degil */
-const FIYATLI = publicPlans().filter((p) => p.monthly_usd > 0 && !p.contactSales);
+const FIYATLI = publicPlans().filter((p) => p.monthly_try > 0 && !p.contactSales);
 /** Fiyati gosterilmeyen planlar: teklifle satilan (Kurumsal) ve satistan kalkan (Ajans) */
-const FIYATSIZ = BASE_PLANS.filter((p) => p.monthly_usd > 0 && (p.contactSales || p.legacy));
+const FIYATSIZ = BASE_PLANS.filter((p) => p.monthly_try > 0 && !p.manual && (p.contactSales || p.legacy));
+
+/** Turkce binlik ayrimli yazim: 4999 → "4.999" */
+const tl = (n: number) => n.toLocaleString('tr-TR');
 
 /** Yorumlar neyin neden kaldirildigini anlatir (eski fiyatlar dahil); yalniz kod taranir */
 function kod(src: string): string {
@@ -56,13 +62,13 @@ describe('SEO fiyat senkronu', () => {
     expect(FIYATSIZ.map((p) => p.id).sort()).toEqual(['agency', 'enterprise']);
   });
 
-  it.runIf(mevcut)('satin alinabilir her planin USD fiyati metadata da geciyor', () => {
+  it.runIf(mevcut)('satin alinabilir her planin TL fiyati metadata da geciyor', () => {
     const icerik = readFileSync(SEO_FILE, 'utf8');
     for (const id of PURCHASABLE_PLAN_IDS) {
       const plan = BASE_PLANS.find((p) => p.id === id)!;
       expect(
-        icerik.includes(`'${plan.monthly_usd}'`),
-        `${plan.name_tr} fiyati (${plan.monthly_usd}) SEO metadata'sinda yok — plans.ts degisti ama layout.tsx guncellenmedi`,
+        icerik.includes(`'${plan.monthly_try}'`),
+        `${plan.name_tr} fiyati (${plan.monthly_try}) SEO metadata'sinda yok — plans.ts degisti ama layout.tsx guncellenmedi`,
       ).toBe(true);
     }
   });
@@ -70,14 +76,14 @@ describe('SEO fiyat senkronu', () => {
   it.runIf(mevcut)('schema.org Offer listesi: fiyat gosterilen her plan adi ve fiyatiyla, baska plan yok', () => {
     const icerik = kod(readFileSync(SEO_FILE, 'utf8'));
     const offerlar = [...icerik.matchAll(/\{ name: '([^']+)',\s*price: '(\d+)',/g)].map((m) => ({ ad: m[1], fiyat: Number(m[2]) }));
-    expect(offerlar).toEqual(FIYATLI.map((p) => ({ ad: p.name_tr, fiyat: p.monthly_usd })));
+    expect(offerlar).toEqual(FIYATLI.map((p) => ({ ad: p.name_tr, fiyat: p.monthly_try })));
     expect(icerik).toContain('offerCount: PLANS.length,');
   });
 
   it.runIf(mevcut)('schema.org fiyat araligi musterinin fiyat gordugu en dusuk/en yuksek plani gosteriyor', () => {
     const icerik = readFileSync(SEO_FILE, 'utf8');
-    const enDusuk = Math.min(...FIYATLI.map((p) => p.monthly_usd));
-    const enYuksek = Math.max(...FIYATLI.map((p) => p.monthly_usd));
+    const enDusuk = Math.min(...FIYATLI.map((p) => p.monthly_try));
+    const enYuksek = Math.max(...FIYATLI.map((p) => p.monthly_try));
     expect(icerik).toContain(`lowPrice: '${enDusuk}'`);
     expect(icerik).toContain(`highPrice: '${enYuksek}'`);
   });
@@ -87,19 +93,23 @@ describe('SEO fiyat senkronu', () => {
     const baslik = icerik.match(/\n {2}title: '([^']*)',/)?.[1] ?? '';
     const aciklama = icerik.match(/\n {2}description: '([^']*)',/)?.[1] ?? '';
     for (const p of FIYATLI) {
-      expect(baslik, `baslik: ${p.id}`).toContain(`${p.name_tr} $${p.monthly_usd}`);
-      expect(aciklama, `aciklama: ${p.id}`).toContain(`${p.name_tr} $${p.monthly_usd}`);
+      expect(baslik, `baslik: ${p.id}`).toContain(`${p.name_tr} ${tl(p.monthly_try)} TL`);
+      expect(aciklama, `aciklama: ${p.id}`).toContain(`${p.name_tr} ${tl(p.monthly_try)} TL`);
     }
+    // Aciklama KDV'nin dahil oldugunu soyler; kur/dolar cumlesi kalmadi
+    expect(aciklama).toContain('KDV dahil');
+    expect(baslik + aciklama).not.toMatch(/\$\s?\d|USD|TCMB|kuruyla/);
   });
 
   it.runIf(mevcut)('teklifle satilan ve satistan kalkan planin fiyati hicbir bicimde yazilmiyor', () => {
     const icerik = kod(readFileSync(SEO_FILE, 'utf8'));
     for (const p of FIYATSIZ) {
-      for (const n of [p.monthly_usd, p.annual_usd]) {
+      for (const n of [p.monthly_try, p.annual_try]) {
         const yazimlar = [...new Set([String(n), n.toLocaleString('tr-TR'), n.toLocaleString('en-US')])];
         for (const y of yazimlar) {
           expect(icerik.includes(`'${y}'`), `${p.name_tr} fiyati '${y}' yapisal veride`).toBe(false);
-          expect(icerik.includes(`$${y}`), `${p.name_tr} fiyati $${y} metinde`).toBe(false);
+          expect(icerik.includes(`${y} TL`), `${p.name_tr} fiyati ${y} TL metinde`).toBe(false);
+          expect(icerik.includes(`₺${y}`), `${p.name_tr} fiyati ₺${y} metinde`).toBe(false);
         }
       }
     }
@@ -108,16 +118,16 @@ describe('SEO fiyat senkronu', () => {
     // Satistan kalkan plan (Ajans) SEO metinlerinde plan olarak anilmaz
     for (const p of FIYATSIZ.filter((x) => x.legacy)) {
       expect(icerik.includes(`'${p.name_tr}'`), `satistan kalkan ${p.name_tr} Offer listesinde`).toBe(false);
-      expect(new RegExp(`${p.name_tr} (?:\\$|planı|teklifle)`).test(icerik), `satistan kalkan ${p.name_tr} baslik/aciklamada`).toBe(false);
+      expect(new RegExp(`${p.name_tr} (?:\\d|planı|teklifle)`).test(icerik), `satistan kalkan ${p.name_tr} baslik/aciklamada`).toBe(false);
     }
   });
 
-  it.runIf(mevcut)('para birimi USD — TL gunun kuruyla hesaplandigi icin schema ya yazilamaz', () => {
+  it.runIf(mevcut)('para birimi TRY — fiyat sabit TL (24.12.2026), schema da USD yok', () => {
     const icerik = readFileSync(SEO_FILE, 'utf8');
-    expect(icerik).toContain("priceCurrency: 'USD'");
+    expect(icerik).toContain("priceCurrency: 'TRY'");
     expect(
-      icerik.includes("priceCurrency: 'TRY'"),
-      'schema.org fiyati TRY olamaz: TL karsiligi her gun degisir, statik metadata bayatlar',
+      icerik.includes("priceCurrency: 'USD'"),
+      'schema.org fiyati USD olamaz: bedel sabit TL (32 sayili Karar md. 4/g)',
     ).toBe(false);
   });
 

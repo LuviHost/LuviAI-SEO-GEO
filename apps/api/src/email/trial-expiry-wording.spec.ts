@@ -82,12 +82,12 @@ describe('deneme bitisi e-postalari — plan daha sik AI olcumu vaat etmiyor', (
     // yalniz e-postanin COK_SITE_PLANI diye adini verdigi plandan (Profesyonel) itibaren
     expect(findPlan('starter')!.sites).toBe(trial.sites);
     expect(findPlan('growth')!.sites).toBe(trial.sites);
-    const cokSite = publicPlans().find((p) => p.monthly_usd > 0 && !p.contactSales && p.sites > 1)!;
+    const cokSite = publicPlans().find((p) => p.monthly_try > 0 && !p.contactSales && p.sites > 1)!;
     expect(COK_SITE_PLANI).toBe(cokSite.name_tr);
     expect(cokSite.id).toBe('pro');
     for (const p of publicPlans()) {
-      if (p.monthly_usd > 0 && PLAN_RANK[p.id] >= PLAN_RANK[cokSite.id]) expect(p.sites, p.id).toBeGreaterThan(trial.sites);
-      else if (p.monthly_usd > 0) expect(p.sites, p.id).toBe(trial.sites);
+      if (p.monthly_try > 0 && PLAN_RANK[p.id] >= PLAN_RANK[cokSite.id]) expect(p.sites, p.id).toBeGreaterThan(trial.sites);
+      else if (p.monthly_try > 0) expect(p.sites, p.id).toBe(trial.sites);
     }
     // "Daha fazla makale" neden yazilamaz: satin alinabilir planlardan biri (Baslangic) denemeden AZ makale verir
     const makalesiz = PURCHASABLE_PLAN_IDS.filter((id) => findPlan(id)!.articlesPerMonth <= trial.articlesPerMonth);
@@ -95,12 +95,12 @@ describe('deneme bitisi e-postalari — plan daha sik AI olcumu vaat etmiyor', (
     expect(findPlan('starter')!.articlesPerMonth).toBe(0);
     // E-postanin adini verdigi plan = makale ureten en dusuk satistaki ucretli plan; o ve ustundeki
     // satistaki her plan denemeden fazla makale verir, altindaki hicbir ucretli plan vermez
-    const makalePlani = publicPlans().find((p) => p.monthly_usd > 0 && p.articlesPerMonth > 0)!;
+    const makalePlani = publicPlans().find((p) => p.monthly_try > 0 && p.articlesPerMonth > 0)!;
     expect(makalePlani.id).toBe('growth');
     expect(MAKALE_PLANI).toBe(makalePlani.name_tr);
     expect(MAKALE_PLANI).toBe('Büyüme');
     for (const p of publicPlans()) {
-      if (p.monthly_usd <= 0) continue;
+      if (p.monthly_try <= 0) continue;
       if (PLAN_RANK[p.id] >= PLAN_RANK[makalePlani.id]) expect(p.articlesPerMonth, p.id).toBeGreaterThan(trial.articlesPerMonth);
       else expect(p.articlesPerMonth, p.id).toBe(0);
     }

@@ -1070,6 +1070,11 @@ model Invoice {
   storeCard          Boolean       @default(false)
   // Kayitli karttan otomatik yenileme cekimi mi
   isRenewal          Boolean       @default(false)
+  /// Alicinin odeme oncesi On Bilgilendirme Formu + Mesafeli Satis Sozlesmesi onayi (24.12.2026).
+  /// Ispat yuku saticida: onay ani ve onaylanan metnin surumu saklanir. Yenileme faturalarinda bos
+  /// (ilk sipariste verilen onaya dayanir); 24.12.2026 oncesi faturalarda bos.
+  sozlesmeOnayAt     DateTime?
+  sozlesmeSurumu     String?
 
   description String?
   invoiceUrl  String? // E-fatura PDF URL'i

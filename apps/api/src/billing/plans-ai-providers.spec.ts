@@ -227,7 +227,7 @@ describe('GET /billing/plans — engines alani ve madde ayni listeden', () => {
 describe('GET /billing/plans — teklifle satilan planin fiyati yanitta yok', () => {
   const fx = { getRate: async () => ({ rate: 40, fetchedAt: '', source: 'TCMB', stale: false }) };
 
-  it('contactSales planin USD ve TL tutarlari 0; fiyatli planlar plans.ts ile ayni', async () => {
+  it('contactSales planin tutarlari 0; fiyatli planlar plans.ts sabit TL fiyatiyla ayni (kurla carpilmaz)', async () => {
     const { BillingService } = await import('./billing.service.js');
     const { BASE_PLANS: PLANLAR } = await import('./plans.js');
     for (const dil of ['tr', 'en'] as const) {
@@ -239,23 +239,26 @@ describe('GET /billing/plans — teklifle satilan planin fiyati yanitta yok', ()
       }
       for (const p of liste.filter((x) => !x.contactSales && x.id !== 'trial')) {
         const tanim = PLANLAR.find((x) => x.id === p.id)!;
-        expect(p.monthly, `${dil} ${p.id}`).toBe(tanim.monthly_usd);
-        expect(p.annual, `${dil} ${p.id}`).toBe(tanim.annual_usd);
-        expect(p.monthlyTry, `${dil} ${p.id}`).toBe(tanim.monthly_usd * 40);
+        expect(p.currency, `${dil} ${p.id}`).toBe('TRY');
+        expect(p.monthly, `${dil} ${p.id}`).toBe(tanim.monthly_try);
+        expect(p.annual, `${dil} ${p.id}`).toBe(tanim.annual_try);
+        // Geri uyum alanlari ayni TL tutari (kur 40 verilse de carpilmaz)
+        expect(p.monthlyTry, `${dil} ${p.id}`).toBe(tanim.monthly_try);
+        expect(p.annualTry, `${dil} ${p.id}`).toBe(tanim.annual_try);
       }
       // Yanitin hicbir yerinde Kurumsal'in liste tutari gecmez
       const kurumsal = PLANLAR.find((x) => x.id === 'enterprise')!;
       const govde = JSON.stringify(liste);
-      expect(govde).not.toContain(String(kurumsal.monthly_usd));
-      expect(govde).not.toContain(String(kurumsal.annual_usd));
+      expect(govde).not.toContain(String(kurumsal.monthly_try));
+      expect(govde).not.toContain(String(kurumsal.annual_try));
     }
   });
 
   it('sozlesme tabani tanimda durur; hesabin KENDI plan ozeti (PLANS) etkilenmez', async () => {
     const { PLANS } = await import('./billing.service.js');
     const { findPlan: bul } = await import('./plans.js');
-    expect(bul('enterprise')!.monthly_usd).toBeGreaterThan(0);
-    expect(PLANS.find((p) => p.id === 'enterprise')!.monthly).toBe(bul('enterprise')!.monthly_usd);
+    expect(bul('enterprise')!.monthly_try).toBeGreaterThan(0);
+    expect(PLANS.find((p) => p.id === 'enterprise')!.monthly).toBe(bul('enterprise')!.monthly_try);
   });
 });
 

@@ -3,6 +3,8 @@ import { createHmac } from 'node:crypto';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import {
   PaytrService,
+  SOZLESME_ONAYI_GEREKLI,
+  SOZLESME_SURUMU,
   CHECKOUT_TEST_MODE_MESSAGE,
   CHECKOUT_TEST_MODE_MESSAGE_EN,
   TEST_PAYMENT_FAILURE_CODE,
@@ -11,6 +13,8 @@ import {
 import { BillingController } from './billing.controller.js';
 import { measuredEngines } from './measured-engines.js';
 import { PURCHASABLE_PLAN_IDS, findPlan } from './plans.js';
+import { cycleFromDescription } from './subscription-period.js';
+import { invoiceDescription } from './invoice-description.js';
 
 /**
  * PayTR TEST MODU ucretli plan dagitmamali.
@@ -144,7 +148,7 @@ afterEach(() => {
 });
 
 const checkout = (userId: string, planId: 'starter' | 'pro' = 'pro') => ({
-  userId, planId, cycle: 'monthly' as const, userIp: '203.0.113.7', userEmail: `${userId}@ranksup.test`, userName: userId,
+  userId, planId, cycle: 'monthly' as const, userIp: '203.0.113.7', userEmail: `${userId}@ranksup.test`, userName: userId, sozlesmeOnayi: true,
 });
 
 /** Nest istisnasinin istemciye giden govdesi */
@@ -446,10 +450,11 @@ describe('kayitli karttan yenileme cekimi', () => {
     const agency = findPlan('agency')!;
     expect(agency.legacy).toBe(true);
     expect(PURCHASABLE_PLAN_IDS).not.toContain('agency');
-    // Fatura yenileme olarak acildi ve odendi; tutar Ajans'in liste fiyati x kur (40)
+    // Fatura yenileme olarak acildi ve odendi; tutar Ajans'in sabit TL liste fiyati (24.12.2026; kurla carpilmaz)
     expect([...w.invoices.values()]).toEqual([
-      expect.objectContaining({ isRenewal: true, status: 'PAID', amountUsd: agency.monthly_usd, amount: agency.monthly_usd * 40 }),
+      expect.objectContaining({ isRenewal: true, status: 'PAID', amount: agency.monthly_try, currency: 'TRY' }),
     ]);
+    expect([...w.invoices.values()][0].amountUsd).toBeUndefined();
     expect(w.users.get(CUSTOMER)).toMatchObject({ plan: 'AGENCY', subscriptionStatus: 'ACTIVE' });
   });
 
@@ -534,7 +539,7 @@ describe('BillingController — GET alanlari ve odeme ucu gercek servisle', () =
     const w = world('1');
     vi.spyOn((w.svc as any).log, 'warn').mockImplementation(() => undefined);
     const { ctrl } = controller(w);
-    const body = (userId: string) => ({ userId, planId: 'pro' as const, cycle: 'monthly' as const, userEmail: 'a@b.co', userName: 'A' });
+    const body = (userId: string) => ({ userId, planId: 'pro' as const, cycle: 'monthly' as const, userEmail: 'a@b.co', userName: 'A', sozlesmeOnayi: true });
 
     const { body: res } = await rejection(ctrl.subscribe(req(CUSTOMER, 'USER') as never, body(CUSTOMER)));
     expect(res).toMatchObject({ statusCode: 403, message: CHECKOUT_TEST_MODE_MESSAGE });
@@ -542,5 +547,131 @@ describe('BillingController — GET alanlari ve odeme ucu gercek servisle', () =
     expect(err).toBeInstanceOf(ForbiddenException);
     await expect(ctrl.subscribe(req(ADMIN, 'ADMIN') as never, body(ADMIN))).resolves.toMatchObject({ mode: 'iframe' });
     expect([...w.invoices.values()].map((i) => i.userId)).toEqual([ADMIN]);
+  });
+
+  it('sozlesme onayi olmadan odeme baslamaz, fatura acilmaz; onayla acilan faturaya onay ani ve surum yazilir', async () => {
+    const w = world('1');
+    const { body: res } = await rejection(w.svc.createPaymentToken({ ...checkout(ADMIN), sozlesmeOnayi: undefined }));
+    expect(res).toMatchObject({ statusCode: 400, message: SOZLESME_ONAYI_GEREKLI });
+    expect(w.invoices.size).toBe(0);
+
+    await w.svc.createPaymentToken(checkout(ADMIN));
+    const [inv] = [...w.invoices.values()];
+    expect(inv.sozlesmeOnayAt).toBeInstanceOf(Date);
+    expect(inv.sozlesmeSurumu).toBe(SOZLESME_SURUMU);
+  });
+});
+
+/**
+ * SABIT TL TAHSILAT (24.12.2026, sahip karari; 32 sayili Karar md. 4/g + HMB SSS soru 10).
+ *
+ * Eskiden tutar = plans.ts USD x gunun TCMB kuru idi; kur bayatken odeme baslatma reddediliyor
+ * ("Güncel döviz kuru alınamadı") ve yenileme 'skipped' (kur bayat) donuyordu. Artik tutar
+ * plans.ts monthly_try / annual_try'nin kendisi: kur hic okunmaz, bayat ya da degisik kur
+ * tutari degistirmez, faturaya USD / kur yazilmaz.
+ */
+describe('sabit TL tahsilat — tutar plans.ts monthly_try / annual_try, kur tahsilati etkilemez', () => {
+  const bayatKur = () => ({ rate: 99, source: 'fallback', stale: true, fetchedAt: new Date(0).toISOString() });
+
+  it('iFrame: kur bayat olsa da odeme baslar; PayTR tutari ve fatura = monthly_try, USD/kur yazilmaz', async () => {
+    const w = world('0');
+    w.fx.getRate.mockImplementation(async () => bayatKur());
+    const pro = findPlan('pro')!;
+    const r: any = await w.svc.createPaymentToken(checkout(CUSTOMER, 'pro'));
+    expect(r.mode).toBe('iframe');
+    const body = new URLSearchParams(fetchMock.mock.calls[0][1].body);
+    expect(body.get('payment_amount')).toBe(String(pro.monthly_try * 100));
+    expect(body.get('currency')).toBe('TL');
+    expect(JSON.parse(Buffer.from(body.get('user_basket')!, 'base64').toString())).toEqual([
+      ['RanksUp Profesyonel Aylık', pro.monthly_try.toFixed(2), 1],
+    ]);
+    const [inv] = [...w.invoices.values()];
+    expect(inv).toMatchObject({ amount: pro.monthly_try, currency: 'TRY', status: 'PENDING' });
+    expect(inv.amountUsd).toBeUndefined();
+    expect(inv.fxRate).toBeUndefined();
+    expect(inv.description).toBe('RanksUp Profesyonel — monthly (17.999 TL)');
+    expect(inv.description).not.toMatch(/\$|@/);
+    expect(cycleFromDescription(inv.description)).toBe('monthly');
+    // Kur hic okunmadi
+    expect(w.fx.getRate).not.toHaveBeenCalled();
+  });
+
+  it('iFrame yillik: tutar annual_try (10 aylik ucret); donem aciklamadan "annual" okunur', async () => {
+    const w = world('0');
+    const starter = findPlan('starter')!;
+    await w.svc.createPaymentToken({ ...checkout(CUSTOMER, 'starter'), cycle: 'annual' });
+    const body = new URLSearchParams(fetchMock.mock.calls[0][1].body);
+    expect(starter.annual_try).toBe(starter.monthly_try * 10);
+    expect(body.get('payment_amount')).toBe(String(starter.annual_try * 100));
+    const [inv] = [...w.invoices.values()];
+    expect(inv.amount).toBe(starter.annual_try);
+    expect(inv.description).toBe('RanksUp Başlangıç — annual (49.990 TL)');
+    expect(cycleFromDescription(inv.description)).toBe('annual');
+  });
+
+  it('kur degisse de (40 → 60) ayni plan ayni tutari ceker; kur servisi hata verse de odeme acilir', async () => {
+    const tutarlar: string[] = [];
+    for (const kur of [40, 60]) {
+      const w = world('0');
+      w.fx.getRate.mockImplementation(async () => ({ rate: kur, source: 'TCMB', stale: false, fetchedAt: new Date().toISOString() }));
+      fetchMock.mockClear();
+      await w.svc.createPaymentToken(checkout(CUSTOMER, 'pro'));
+      tutarlar.push(new URLSearchParams(fetchMock.mock.calls[0][1].body).get('payment_amount')!);
+    }
+    expect(tutarlar).toEqual([String(findPlan('pro')!.monthly_try * 100), String(findPlan('pro')!.monthly_try * 100)]);
+
+    const w = world('0');
+    w.fx.getRate.mockImplementation(async () => { throw new Error('TCMB erisilemedi'); });
+    await expect(w.svc.createPaymentToken(checkout(CUSTOMER, 'pro'))).resolves.toMatchObject({ mode: 'iframe' });
+  });
+
+  it('Direkt API: kur bayat olsa da imzali form doner; payment_amount ve ekrandaki tutar = monthly_try', async () => {
+    vi.stubEnv('PAYTR_RECURRING_ENABLED', '1');
+    const w = world('0');
+    w.fx.getRate.mockImplementation(async () => bayatKur());
+    const growth = findPlan('growth')!;
+    const r: any = await w.svc.createPaymentToken({ ...checkout(CUSTOMER), planId: 'growth' as never });
+    expect(r.mode).toBe('direct');
+    expect(r.fields.payment_amount).toBe(growth.monthly_try.toFixed(2));
+    expect(r.amountText).toBe('₺9.999,00');
+    const [inv] = [...w.invoices.values()];
+    expect(inv).toMatchObject({ amount: growth.monthly_try, currency: 'TRY', description: 'RanksUp Büyüme — monthly (9.999 TL)' });
+    expect(inv.amountUsd).toBeUndefined();
+    expect(w.fx.getRate).not.toHaveBeenCalled();
+  });
+
+  it('kayitli karttan yenileme: kur bayat olsa da cekim yapilir (eskiden skipped "kur bayat"); tutar monthly_try', async () => {
+    const w = world('0');
+    w.fx.getRate.mockImplementation(async () => bayatKur());
+    Object.assign(w.users.get(CUSTOMER)!, { plan: 'PRO', subscriptionStatus: 'ACTIVE', paytrUtoken: 'ut-1', autoRenew: true });
+    fetchMock.mockImplementation(async (url: string) => (String(url).endsWith('/capi/list')
+      ? { json: async () => [{ ctoken: 'ct-1', last_4: '4242', require_cvv: '0' }] }
+      : { json: async () => ({ status: 'success' }) }));
+    await expect(w.svc.chargeStoredCard(CUSTOMER)).resolves.toEqual({ result: 'success' });
+    const odeme = fetchMock.mock.calls.find((c) => c[0] === 'https://www.paytr.com/odeme')!;
+    expect(new URLSearchParams(odeme[1].body).get('payment_amount')).toBe(findPlan('pro')!.monthly_try.toFixed(2));
+    const [inv] = [...w.invoices.values()];
+    expect(inv).toMatchObject({ isRenewal: true, status: 'PAID', amount: findPlan('pro')!.monthly_try, description: 'RanksUp Profesyonel — monthly yenileme (17.999 TL)' });
+    expect(inv.fxRate).toBeUndefined();
+    expect(w.fx.getRate).not.toHaveBeenCalled();
+  });
+
+  it('eski fiyat korumasi (grandfathering) aynen: legacyMonthlyPriceTry sabit TL, yillikta x10', async () => {
+    const w = world('0');
+    Object.assign(w.users.get(CUSTOMER)!, { grandfatheredUntil: new Date(Date.now() + 86_400_000), legacyMonthlyPriceTry: 2999 });
+    await expect(w.svc.getPlanPriceForUser(CUSTOMER, 'pro', 'monthly')).resolves.toEqual({ name: 'Profesyonel', price: 2999, isGrandfathered: true });
+    await expect(w.svc.getPlanPriceForUser(CUSTOMER, 'pro', 'annual')).resolves.toEqual({ name: 'Profesyonel', price: 29990, isGrandfathered: true });
+    Object.assign(w.users.get(CUSTOMER)!, { grandfatheredUntil: new Date(Date.now() - 1) });
+    await expect(w.svc.getPlanPriceForUser(CUSTOMER, 'pro', 'monthly')).resolves.toEqual({ name: 'Profesyonel', price: findPlan('pro')!.monthly_try, isGrandfathered: false });
+  });
+
+  it('sahip kararindaki fiyat listesi (24.12.2026, KDV dahil)', () => {
+    const fiyat = (id: string) => [findPlan(id)!.monthly_try, findPlan(id)!.annual_try];
+    expect(fiyat('starter')).toEqual([4_999, 49_990]);
+    expect(fiyat('growth')).toEqual([9_999, 99_990]);
+    expect(fiyat('pro')).toEqual([17_999, 179_990]);
+    expect(fiyat('agency')).toEqual([38_999, 389_990]);
+    expect(fiyat('enterprise')).toEqual([76_999, 769_990]);
+    expect(invoiceDescription('Profesyonel', 'annual', 179_990, { renewal: true })).toBe('RanksUp Profesyonel — annual yenileme (179.990 TL)');
   });
 });

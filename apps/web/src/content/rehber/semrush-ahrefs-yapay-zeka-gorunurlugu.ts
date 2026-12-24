@@ -88,7 +88,7 @@ export const article: RehberArticle = {
           caption: 'Yalnız yapay zekâ görünürlüğüne odaklanan ürünler (satıcı sayfaları; RanksUp, Otterly 29.11.2026, Peec AI 24.10.2026)',
           head: ['Ürün', 'En küçük plan', 'Not'],
           rows: [
-            ['RanksUp (bizim ürünümüz)', 'Başlangıç $99/ay, KDV dahil; 1 site, 5 soru', 'Türkçe; ChatGPT, Gemini, Claude, Perplexity, Google AI Modu ve AI Bakışı; site denetimi ve Search Console verisi aynı panelde'],
+            ['RanksUp (bizim ürünümüz)', 'Başlangıç 4.999 TL/ay, KDV dahil; 1 site, 5 soru', 'Türkçe; ChatGPT, Gemini, Claude, Perplexity, Google AI Modu ve AI Bakışı; site denetimi ve Search Console verisi aynı panelde'],
             ['Otterly.AI', 'Lite €29/ay, vergi hariç; 16 soru', 'Dört motor, günlük; Türkiye konumu destekleniyor'],
             ['Peec AI', 'Starter $95/ay; 50 soru, 3 model', 'Her ülke ve dilde ek ücretsiz takip'],
           ],

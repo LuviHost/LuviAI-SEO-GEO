@@ -74,11 +74,13 @@ interface FiyatSatiri {
  * musteri metninde yazilmaz ("fiyat teklifle").
  */
 const SATISTAKI = publicPlans();
-const FIYATLI = SATISTAKI.filter((p) => p.monthly_usd > 0 && !p.contactSales);
+const FIYATLI = SATISTAKI.filter((p) => p.monthly_try > 0 && !p.contactSales);
 /** Musteriye gosterilmeyen tutarlar: teklifle satilan ve satistan kalkan planlarin aylik / yillik fiyati */
-const GIZLI_FIYATLAR = BASE_PLANS.filter((p) => p.monthly_usd > 0 && (p.contactSales || p.legacy))
-  .flatMap((p) => [p.monthly_usd, p.annual_usd]);
+const GIZLI_FIYATLAR = BASE_PLANS.filter((p) => p.monthly_try > 0 && (p.contactSales || p.legacy))
+  .flatMap((p) => [p.monthly_try, p.annual_try]);
 /** 1499 -> "1499", "1.499", "1,499" (ayiricisiz + TR / EN binlik ayirici) */
+/** Turkce binlik ayrimli TL yazimi: 4999 -> "4.999" */
+const tl = (n: number) => n.toLocaleString('tr-TR');
 const yazimlar = (n: number) => [...new Set([String(n), n.toLocaleString('tr-TR'), n.toLocaleString('en-US')])];
 /** Bir planin her kurulumda olctugu asistan sayisi (kosullu Muse haric) — plans.ts planEngines */
 const sabitAsistan = (p: BasePlan) => planEngines(p.id).filter((e) => !CONDITIONAL_ENGINES.includes(e)).length;
@@ -91,7 +93,8 @@ const asistanAdi = (e: MeasurementEngine) => ENGINE_LABELS[e];
 // 11.11.2026 paket yapisi: fiyat yerine "fiyat teklifle" (Kurumsal — liste fiyati yazilmaz),
 // makale sayisi yerine "makale üretimi yok" (Baslangic, articlesPerMonth 0) yazilabilir ve her
 // satir planin olctugu asistan sayisini tasir ("4 AI asistanı" / "6 AI asistanı").
-const SATIR = /^- \*\*(.+?)\*\*[^:\n]*: (?:\$([\d.]+)(?:\/ay, yıllık \$([\d.]+))?|(fiyat teklifle)) — (?:([\d.]+) AI makale(?:\/ay)?|(makale üretimi yok)), haftada 1 AI ölçümü, (en fazla )?([\d.]+) görünürlük çalıştırması(?:\/ay)?, (\d+) AI asistanı, (\d+) site, (\d+) izlenen uygulama · destek: ([^·\n]+)/gm;
+// 24.12.2026: fiyat sabit TL ("4.999 TL/ay, yıllık 49.990 TL"; deneme "0 TL"), dolar yazilmaz.
+const SATIR = /^- \*\*(.+?)\*\*[^:\n]*: (?:([\d.]+) TL(?:\/ay, yıllık ([\d.]+) TL)?|(fiyat teklifle)) — (?:([\d.]+) AI makale(?:\/ay)?|(makale üretimi yok)), haftada 1 AI ölçümü, (en fazla )?([\d.]+) görünürlük çalıştırması(?:\/ay)?, (\d+) AI asistanı, (\d+) site, (\d+) izlenen uygulama · destek: ([^·\n]+)/gm;
 
 function fiyatSatirlari(bolum: string): FiyatSatiri[] {
   return [...bolum.matchAll(SATIR)].map((m) => ({
@@ -124,11 +127,11 @@ describe.each([
       if (p.contactSales) {
         // Kurumsal: "fiyat teklifle" — satirda hicbir tutar yok
         expect(s.teklifle, `${p.id} "fiyat teklifle"`).toBe(true);
-        expect(s.satir, `${p.id} satirinda tutar`).not.toMatch(/\$\s?\d/);
+        expect(s.satir, `${p.id} satirinda tutar`).not.toMatch(/\$\s?\d|\d\s?TL\b/);
       } else {
         expect(s.teklifle, `${p.id} teklifle degil`).toBe(false);
-        expect(s.aylik, `${p.id} aylik`).toBe(p.monthly_usd);
-        expect(s.yillik, `${p.id} yillik`).toBe(p.monthly_usd === 0 ? null : p.annual_usd);
+        expect(s.aylik, `${p.id} aylik`).toBe(p.monthly_try);
+        expect(s.yillik, `${p.id} yillik`).toBe(p.monthly_try === 0 ? null : p.annual_try);
       }
       // Makale uretimi olmayan plan (Baslangic) "0 AI makale" degil "makale üretimi yok" yazar
       expect(s.makale, `${p.id} makale`).toBe(p.articlesPerMonth === 0 ? null : p.articlesPerMonth);
@@ -146,7 +149,7 @@ describe.each([
       if (p.contactSales) expect(s.satir).toContain('satış ekibiyle');
     }
     // Musteriye gosterilmeyen tutarlar (Kurumsal liste fiyati, satistan kalkan Ajans) belgenin hicbir yerinde yok
-    for (const n of GIZLI_FIYATLAR) for (const y of yazimlar(n)) expect(doc, `gizli fiyat ${y}`).not.toContain(`$${y}`);
+    for (const n of GIZLI_FIYATLAR) for (const y of yazimlar(n)) expect(doc, `gizli fiyat ${y}`).not.toContain(`${y} TL`);
     // Hangi plan nasil alinir: PURCHASABLE_PLAN_IDS panelden, contactSales satis ekibiyle
     expect(PURCHASABLE_PLAN_IDS.map((id) => findPlan(id)!.name_tr)).toEqual(FIYATLI.map((p) => p.name_tr));
     // Turkce liste: "A, B ve C" (30.11.2026: Baslangic, Buyume ve Profesyonel)
@@ -198,15 +201,18 @@ describe.each([
     expect(duz).not.toMatch(/ChatGPT, Claude, Gemini, Perplexity, Grok ve DeepSeek(\\'|&apos;)e en fazla 5 soru/);
   });
 
-  it('sabit TL fiyati yok — TL her gun TCMB kuruyla hesaplaniyor (FxService)', () => {
-    expect(bolum).not.toMatch(/₺|\bTL\s*\d|\d\s*TL\b/);
-    expect(bolum).toMatch(/TCMB/);
+  // 24.12.2026 (32 sayili Karar md. 4/g): fiyat sabit TL, KDV dahil. Eski kural tersiydi
+  // ("TL her gun TCMB kuruyla hesaplanir"); dolar fiyat ve kur cumlesi geri gelmesin.
+  it('fiyat sabit TL ve KDV dahil — dolar fiyati ve kur cumlesi yok', () => {
+    expect(bolum).toMatch(/sabittir ve KDV dahildir/);
+    expect(bolum).not.toMatch(/\$\s?\d|\bUSD\b|TCMB|kuruyla hesaplan/);
+    expect(doc).not.toMatch(/TCMB|Fiyatlar USD/);
   });
 
   it('"10 ay fiyatina 12 ay" iddiasi plans.ts ile tutarli', () => {
     expect(doc).toContain('10 ay fiyatına 12 ay');
-    for (const p of BASE_PLANS.filter((x) => x.monthly_usd > 0)) {
-      expect(p.annual_usd, p.id).toBe(p.monthly_usd * 10);
+    for (const p of BASE_PLANS.filter((x) => x.monthly_try > 0)) {
+      expect(p.annual_try, p.id).toBe(p.monthly_try * 10);
     }
   });
 
@@ -295,8 +301,8 @@ describe('llms-full.txt bayat icerik tasimiyor', () => {
     }
   });
 
-  it('sabit TL fiyati yok — TL her gun TCMB kuruyla hesaplaniyor', () => {
-    expect(llmsFull).not.toMatch(/₺/);
+  it('fiyat sabit TL — kur cumlesi ve dolar fiyati yok (₺ isareti yerine "TL" yazilir)', () => {
+    expect(llmsFull).not.toMatch(/₺|TCMB/);
   });
 });
 
@@ -1283,13 +1289,14 @@ describe('Pazarlama sayfaları = ürün', () => {
     // Yorumlar neyin neden kaldirildigini anlatir; yalniz kod taranir
     const lay = stripComments(read(path.join(WEB_SRC, 'app/layout.tsx')));
     expect(lay).not.toMatch(/sosyal medya planlay|otomatik post|Social Media Management|Shopify|1800-2500/i);
-    expect(lay).toContain("priceCurrency: 'USD'");
-    expect(lay).not.toContain("priceCurrency: 'TRY'");
+    // 24.12.2026: fiyat sabit TL (32 sayili Karar md. 4/g); schema'da USD kalmaz
+    expect(lay).toContain("priceCurrency: 'TRY'");
+    expect(lay).not.toContain("priceCurrency: 'USD'");
     // Aralik = musterinin FIYAT gordugu planlar (FIYATLI: herkese acik, ucretli, teklifle degil).
     // Eskiden butun ucretli planlar uzerinden hesaplaniyordu; Kurumsal artik teklifle, Ajans satista degil.
     expect(FIYATLI.map((p) => p.id)).toEqual(['starter', 'growth', 'pro']);
-    expect(lay).toContain(`lowPrice: '${Math.min(...FIYATLI.map((p) => p.monthly_usd))}'`);
-    expect(lay).toContain(`highPrice: '${Math.max(...FIYATLI.map((p) => p.monthly_usd))}'`);
+    expect(lay).toContain(`lowPrice: '${Math.min(...FIYATLI.map((p) => p.monthly_try))}'`);
+    expect(lay).toContain(`highPrice: '${Math.max(...FIYATLI.map((p) => p.monthly_try))}'`);
     expect(lay).toContain(`offerCount: ${FIYATLI.length},`);
     // Gosterilmeyen tutarlar (Kurumsal liste fiyati, Ajans) yapisal veride de yok
     for (const n of GIZLI_FIYATLAR) expect(lay, `gizli fiyat ${n}`).not.toMatch(new RegExp(`['"$]${n}\\b`));
@@ -1301,7 +1308,8 @@ describe('Pazarlama sayfaları = ürün', () => {
   it('musteriye gosterilmeyen fiyatlar (Kurumsal liste fiyati, satistan kalkan Ajans) hicbir musteri metninde yok', () => {
     expect(GIZLI_FIYATLAR.length).toBeGreaterThanOrEqual(4);
     const tutar = GIZLI_FIYATLAR.flatMap(yazimlar).map((y) => y.replace('.', '\\.')).join('|');
-    const re = new RegExp(`\\$\\s?(?:${tutar})(?![\\d.,]*\\d)|(?<![\\d.,])(?:${tutar})\\s?(?:\\$|USD|dolar)`);
+    // 24.12.2026: tutarlar TL — "₺38.999", "38.999 TL" ve "38.999 ₺" bicimleri aranir
+    const re = new RegExp(`₺\\s?(?:${tutar})(?![\\d.,]*\\d)|(?<![\\d.,])(?:${tutar})\\s?(?:₺|TL\\b|TRY\\b)`);
     const kaynaklar = [...webSources, ...docSources, ...mobileSources]
       .filter((s) => !s.rel.startsWith(`app${path.sep}(admin)`) && !/\.spec\.m?tsx?$/.test(s.rel));
     expect(offenders(kaynaklar, re)).toEqual([]);
@@ -1310,7 +1318,7 @@ describe('Pazarlama sayfaları = ürün', () => {
   it('fiyat sayfası yıllık indirimi doğru söylüyor (10 ay fiyatına 12 ay = %17 indirim)', () => {
     const pr = m('pricing/pricing-view.tsx');
     expect(pr).not.toContain('-20%');
-    for (const p of BASE_PLANS.filter((x) => x.monthly_usd > 0)) expect(p.annual_usd).toBe(p.monthly_usd * 10);
+    for (const p of BASE_PLANS.filter((x) => x.monthly_try > 0)) expect(p.annual_try).toBe(p.monthly_try * 10);
     // Sahip karari 12.11.2026: rozet "2 ay bedava" degil "%17 indirim" — ana sayfadaki
     // rozetle AYNI anahtar; yuzde koddan (10 ay odenir, 12 ay kullanilir → %16,7 ≈ %17).
     expect(pr).toContain("{t('land.pric.discount_badge')}");
@@ -1322,12 +1330,25 @@ describe('Pazarlama sayfaları = ürün', () => {
     expect(offenders(kaynaklar, /2 ay bedava|2 months free/i)).toEqual([]);
   });
 
-  it('fiyat sayfasında eski fiyat kutusu ve kur dipnotu yok (sahip kararı 12.11.2026)', () => {
-    // Kartlardaki "≈ ₺" tutari duruyor; kurun nasil hesaplandigi Kullanim Sartlari'nda yazili.
+  it('fiyat sayfasında eski fiyat kutusu ve kur dipnotu yok (sahip kararı 12.11.2026); fiyat sabit TL (24.12.2026)', () => {
     const pr = m('pricing/pricing-view.tsx');
     expect(pr).not.toMatch(/Eski fiyatınızla|grandfather/i);
     expect(pr).not.toMatch(/kuruyla hesaplanmıştır|1 USD =|Tahsilat, ödeme anındaki/);
-    expect(m('terms/page.tsx')).toContain('Türk lirası karşılığı ödeme anındaki TCMB kuruyla hesaplanır');
+    // Kart tutari TL'den yazilir (lib/plan-price.ts); dolar yalniz Ingilizce bilgi notu (≈)
+    expect(pr).toContain('formatTry(');
+    expect(pr).not.toMatch(/\$\{price\.toLocaleString\('en-US'\)\}/);
+    // Kullanim Sartlari: fiyat Turk lirasi, KDV dahil; kur cumlesi kalkti
+    expect(m('terms/page.tsx')).toContain('Fiyatlar Türk lirası, KDV dahil.');
+    expect(m('terms/page.tsx')).not.toContain('Türk lirası karşılığı ödeme anındaki TCMB kuruyla hesaplanır');
+    // SSS'deki elle yazilmis Profesyonel fiyati plans.ts ile ayni (TL, KDV dahil); kur cumlesi yok
+    const pro = findPlan('pro')!;
+    const faq = m('faq/page.tsx');
+    expect(faq).toContain(`Profesyonel plan aylık ${tl(pro.monthly_try)} TL (KDV dahil).`);
+    expect(faq).toContain(`The Professional plan is ₺${pro.monthly_try.toLocaleString('en-US')}/mo (Turkish lira, VAT included).`);
+    expect(faq).not.toMatch(/TCMB kuruyla|CBRT rate/);
+    // Yardim sayfasi: fiyat TL, kur cumlesi yok
+    expect(m('help/billing/page.tsx')).toContain('Fiyatlar Türk lirası (TL)');
+    expect(m('help/billing/page.tsx')).not.toMatch(/ABD doları|TCMB kuruyla yapılır/);
   });
 
   // /billing/failure (PayTR merchant_fail_url, herkese acik donus sayfasi) karanlik temada
@@ -2315,8 +2336,8 @@ describe('Rehber (/rehber) = ürün', () => {
     const turkiye = dosya('turkiyede-yapay-zeka-gorunurluk-urunleri');
 
     // KOBI: iki satistaki planin site sayisi, makale hakki ve deneme
-    expect(kobi).toContain(`**${starter.name_tr} $${starter.monthly_usd}/ay (KDV dahil):** ${starter.sites} site;`);
-    expect(kobi).toContain(`**${pro.name_tr} $${pro.monthly_usd}/ay (KDV dahil):** ${pro.sites} site;`);
+    expect(kobi).toContain(`**${starter.name_tr} ${tl(starter.monthly_try)} TL/ay (KDV dahil):** ${starter.sites} site;`);
+    expect(kobi).toContain(`**${pro.name_tr} ${tl(pro.monthly_try)} TL/ay (KDV dahil):** ${pro.sites} site;`);
     expect(starter.articlesPerMonth).toBe(0);
     expect(kobi).toContain('Bu planda makale üretimi yok.');
     expect(kobi).toContain(`ayda ${pro.articlesPerMonth} makale üretimi`);
@@ -2325,7 +2346,7 @@ describe('Rehber (/rehber) = ürün', () => {
     // Ajans: site sayilari; Kurumsal fiyati yazilmaz (teklifle); olcum hakki site basina (18.11.2026)
     expect(ent.contactSales).toBe(true);
     expect(ajans).toContain(`${pro.name_tr} planda ${pro.sites} site, ${ent.name_tr} planda ${ent.sites} site`);
-    expect(ajans).toContain(`${pro.name_tr} $${pro.monthly_usd}/ay, KDV dahil; ${ent.name_tr} teklifle`);
+    expect(ajans).toContain(`${pro.name_tr} ${tl(pro.monthly_try)} TL/ay, KDV dahil; ${ent.name_tr} teklifle`);
     expect(ajans).toContain(`Her site 7 günde bir, ayda en fazla ${MONTHLY_MEASUREMENTS_PER_SITE} kez ölçülür; çok müşterili bir ajans için belirleyici sınır plandaki site sayısıdır`);
     for (const [slug, metin] of [['kobi', kobi], ['ajans', ajans], ['turkiye', turkiye]] as const) {
       expect(metin, slug).toMatch(new RegExp(`Her site 7 günde bir, ayda en fazla ${MONTHLY_MEASUREMENTS_PER_SITE} kez ölçülür`));
@@ -2356,11 +2377,12 @@ describe('Rehber (/rehber) = ürün', () => {
     // Fiyati yazilabilen planlar: musterinin fiyat gordugu planlar (FIYATLI — Baslangic, Profesyonel)
     const sayi: Record<string, number> = {};
     for (const p of FIYATLI) {
-      const re = new RegExp(`${p.name_tr} \\$([\\d.,]+)\\/ay`, 'g');
+      // 24.12.2026: "Başlangıç 4.999 TL/ay" (sabit TL); eski "$99/ay" bicimi asagida yasak
+      const re = new RegExp(`${p.name_tr} ([\\d.,]+) TL\\/ay`, 'g');
       for (const s of tum) {
         for (const m of s.text.matchAll(re)) {
           sayi[p.id] = (sayi[p.id] ?? 0) + 1;
-          expect(Number(m[1].replace(/[.,]/g, '')), `${s.rel}: ${m[0]}`).toBe(p.monthly_usd);
+          expect(Number(m[1].replace(/[.,]/g, '')), `${s.rel}: ${m[0]}`).toBe(p.monthly_try);
         }
       }
     }
@@ -2370,17 +2392,20 @@ describe('Rehber (/rehber) = ürün', () => {
     expect(sayi[articleOfferPlan().id] ?? 0, 'karsilastirma makalesi makale uretimi olan planin fiyatini yaziyor').toBeGreaterThan(0);
     // Eski plan adi + fiyat, satistan kalkan planin ve teklifle satilan planin fiyati rehberde yok
     for (const s of tum) {
-      // Eski Buyume ($149, 11.11.2026'ya kadar STARTER) — yeni Buyume $199 serbest
+      // Eski Buyume ($149, 11.11.2026'ya kadar STARTER)
       expect(s.text, `${s.rel}: eski plan adi`).not.toMatch(/Büyüme \$149/);
-      for (const p of BASE_PLANS.filter((x) => x.legacy || x.contactSales)) expect(s.text, `${s.rel}: ${p.id} fiyati`).not.toMatch(new RegExp(`${p.name_tr} \\$`));
-      for (const n of GIZLI_FIYATLAR) for (const y of yazimlar(n)) expect(s.text, `${s.rel}: gizli fiyat ${y}`).not.toContain(`$${y}/ay`);
+      // 24.12.2026: hicbir RanksUp plani dolarla yazilmaz (rakip fiyatlari serbest)
+      for (const p of BASE_PLANS) expect(s.text, `${s.rel}: ${p.id} dolar fiyati`).not.toMatch(new RegExp(`${p.name_tr} \\$\\d`));
+      expect(s.text, `${s.rel}: kur cumlesi`).not.toMatch(/ödeme günü kuruyla|TL karşılığıyla/);
+      for (const p of BASE_PLANS.filter((x) => x.legacy || x.contactSales)) expect(s.text, `${s.rel}: ${p.id} fiyati`).not.toMatch(new RegExp(`${p.name_tr} \\d`));
+      for (const n of GIZLI_FIYATLAR) for (const y of yazimlar(n)) expect(s.text, `${s.rel}: gizli fiyat ${y}`).not.toContain(`${y} TL`);
     }
-    expect(dosya('yapay-zeka-gorunurluk-araclari')).toContain(`${findPlan('starter')!.name_tr} $${findPlan('starter')!.monthly_usd}/ay`);
+    expect(dosya('yapay-zeka-gorunurluk-araclari')).toContain(`${findPlan('starter')!.name_tr} ${tl(findPlan('starter')!.monthly_try)} TL/ay`);
     // Baslangic fiyatinin yaninda o planin kapsami da yazili: dort asistan, makale uretimi yok
-    expect(dosya('yapay-zeka-gorunurluk-araclari')).toContain(`makale üretimi ${articleOfferPlan().name_tr} $${articleOfferPlan().monthly_usd}/ay`);
+    expect(dosya('yapay-zeka-gorunurluk-araclari')).toContain(`makale üretimi ${articleOfferPlan().name_tr} ${tl(articleOfferPlan().monthly_try)} TL/ay`);
     // Fiyat notu Kullanim Sartlari ile ayni: "KDV dahil"
-    expect(read(path.join(MARKETING, 'terms/page.tsx'))).toContain('Aylık veya yıllık ödeme. KDV dahil.');
-    expect(dosya('yapay-zeka-gorunurluk-araclari')).toContain(`${findPlan('starter')!.name_tr} $${findPlan('starter')!.monthly_usd}/ay, KDV dahil`);
+    expect(read(path.join(MARKETING, 'terms/page.tsx'))).toContain('Aylık veya yıllık ödeme. Fiyatlar Türk lirası, KDV dahil.');
+    expect(dosya('yapay-zeka-gorunurluk-araclari')).toContain(`${findPlan('starter')!.name_tr} ${tl(findPlan('starter')!.monthly_try)} TL/ay, KDV dahil`);
   });
 
   it('plan kapilari kodla ayni (App Prompt Lab, AXO, Canlı Tarayıcı, kapalı döngü)', () => {
