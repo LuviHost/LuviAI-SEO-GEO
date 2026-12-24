@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { SATICI } from '@/lib/satici';
 
 export default function KvkkPage() {
   return (
@@ -23,9 +24,10 @@ export default function KvkkPage() {
             Islenen Kisisel Veriler bolumune eklendi; gizlilik sayfasiyla ayni gun.
             11 Kasim 2026: Aktarilan Taraflar'a AI olcumu icin Meta (Muse) eklendi; gizlilik sayfasiyla ayni gun. */}
         <p className="text-sm text-muted-foreground mb-1">Yürürlük: 27 Nisan 2026</p>
-        <p className="text-sm text-muted-foreground mb-1">Son güncelleme: 1 Aralık 2026</p>
+        <p className="text-sm text-muted-foreground mb-1">Son güncelleme: 24 Aralık 2026</p>
         <p className="text-sm text-muted-foreground mb-8">
-          Değişiklik (1 Aralık 2026): ücretsiz AI görünürlük testi bölümüne, ölçüm yapılmadan alan adı ve e-posta
+          Değişiklik (24 Aralık 2026): Veri Sorumlusu bölümünde, RanksUp’ı işleten şahıs işletmesinin adı ve adresi
+          yazıldı (önceden yalnız marka adı yazıyordu). Önceki değişiklik (1 Aralık 2026): ücretsiz AI görünürlük testi bölümüne, ölçüm yapılmadan alan adı ve e-posta
           bırakılan ücretsiz analiz talebi eklendi. Önceki değişiklik (30 Kasım 2026): ücretsiz testte IP özetinin amaçlarına, bu tarihten sonraki testler için aynı
           kaynaktan yapılan testleri birlikte görüp uygun dönüş yapmak eklendi. Önceki değişiklik: Aktarılan Taraflar bölümüne yalnız çerez onayınızla yüklenen Google ve Microsoft araçları ile sizi
           davet eden iş ortağının ortaklık panelinde gördüğü bilgiler eklendi. İşlenen Kişisel Veriler bölümüne RanksUp
@@ -46,7 +48,8 @@ export default function KvkkPage() {
           <section>
             <h2 className="text-xl font-bold mb-2">Veri Sorumlusu</h2>
             <p className="text-muted-foreground">
-              LuviHost (RanksUp işleten kuruluş). Veri sorumlu iletişim:{' '}
+              {/* 24.12.2026: veri sorumlusu RanksUp'i isleten sahis isletmesi (LuviHost yalniz marka; lib/satici.ts) */}
+              {SATICI.ad} (RanksUp’ı işleten şahıs işletmesi), {SATICI.adres}. Veri sorumlusu iletişim:{' '}
               <a href="mailto:kvkk@luvihost.com" className="text-brand-vivid underline-offset-2 hover:underline">kvkk@luvihost.com</a>
             </p>
           </section>

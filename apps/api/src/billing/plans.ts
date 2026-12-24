@@ -7,12 +7,21 @@
  * bir fiyat gosterilip kartindan baska tutar cekilirdi. Artik her iki taraf da
  * buradan okur.
  *
- * PARA BIRIMI: USD KANONIKTIR.
- * Maliyetlerimiz (LLM API, video uretimi) USD cinsinden olustugu icin fiyat da
- * USD'de sabitlenir. TL tutari her zaman gunun TCMB kuruyla HESAPLANIR
- * (bkz. FxService) — boylece kur oynadiginda marj erimez.
+ * PARA BIRIMI: SABIT TL (24.12.2026, sahip karari).
+ * Fiyatin kanonik kaynagi monthly_try / annual_try'dir; PayTR'den bu tutar aynen cekilir,
+ * kurla CARPILMAZ. Fiyatlar KDV dahildir. Herkes TL oder (ulke ayrimi yok).
  *
- * TL fiyatini buraya elle yazmayin; FxService.usdToTry() kullanin.
+ * NEDEN: 32 sayili Karar md. 4/g ve Hazine ve Maliye Bakanligi SSS (soru 10): Turkiye'de
+ * uretilen yazilimin Turkiye'de yerlesik musteriye satisinda bedel doviz cinsinden ya da
+ * dovize endeksli belirlenemez ("USD fiyat, odeme gunu TCMB kuruyla TL" duzeni de buna girer).
+ * Onceki duzen (2026-08 ile 24.12.2026 arasi) USD kanonik + gunun kuruyla TL idi.
+ *
+ * USD ALANI YOK (bilincli): eski USD fiyat alanlari kaldirildi. Yaninda bir USD sayisi durdukca
+ * birinin TL'yi yine ondan hesaplamasi (ya da metne dolar fiyati yazmasi) kolaydi. Ingilizce
+ * arayuzdeki "≈ $X" bilgi notu fiyattan TURETILIR (TL / gunun kuru, yalniz gosterim, web
+ * lib/plan-price.ts); tahsilata, faturaya ve sozlesmeye girmez.
+ *
+ * Kur (FxService) fiyatlandirmada artik yalniz o bilgi notu icindir; kur alinamasa da odeme acilir.
  */
 
 /**
@@ -174,10 +183,10 @@ export interface BasePlan {
   id: PlanId;
   name_tr: string;
   name_en: string;
-  /** Aylik fiyat — USD, kanonik */
-  monthly_usd: number;
-  /** Yillik fiyat — USD (10 ay fiyatina 12 ay: 2 ay bedava) */
-  annual_usd: number;
+  /** Aylik fiyat — TL, KDV dahil, KANONIK (tahsilat tutari; kurla degismez) */
+  monthly_try: number;
+  /** Yillik fiyat — TL, KDV dahil (10 aylik ucrete 12 ay: monthly_try x 10) */
+  annual_try: number;
   articlesPerMonth: number;
   sites: number;
   /**
@@ -243,7 +252,8 @@ export interface BasePlan {
 }
 
 /**
- * 2026-08 fiyat guncellemesi — USD bazina gecis.
+ * 2026-08 fiyat guncellemesi — USD bazina gecis. (TARIHCE: 24.12.2026'da sabit TL'ye
+ * donuldu, dosya basindaki PARA BIRIMI notuna bakin; asagidaki gerekce o gunden beri gecersiz.)
  *
  * GEREKCE: Onceki liste TL sabitliydi ve kod icinde 1 USD = 40 TL varsayiliyordu.
  * Kur bu varsayimin uzerine ciktiginda fiyat sessizce dusuyor, maliyet USD
@@ -296,9 +306,10 @@ export interface BasePlan {
  * Kurumsal. Konumlandirma "AI makale araci" degil "yapay zeka gorunurluk
  * platformu": kartlar olcumle baslar, makale yalniz Profesyonel'de tek satirdir.
  *
- *  - Baslangic 99 USD: 4 asistan (ChatGPT, Gemini, Claude, Perplexity), HIZLI
+ *  (Fiyatlar 24.12.2026'dan beri sabit TL: Baslangic 4.999, Buyume 9.999, Profesyonel 17.999 TL/ay.)
+ *  - Baslangic (o gun 99 USD): 4 asistan (ChatGPT, Gemini, Claude, Perplexity), HIZLI
  *    modeller (ChatGPT gpt-6-luna, Claude Haiku), makale uretimi YOK (articlesPerMonth 0).
- *  - Profesyonel 349 USD: butun asistanlar (Grok, DeepSeek ve — anahtari
+ *  - Profesyonel (o gun 349 USD): butun asistanlar (Grok, DeepSeek ve — anahtari
  *    tanimliysa — Muse eklenir), ust seviye modeller (ChatGPT gpt-6-astra, Claude Opus),
  *    makale ve icerik araclari. Live Crawler 10.12.2026'dan beri burada.
  *  - Kurumsal: teklifle (contactSales). Eski Ajans paketinin ozellikleri
@@ -438,8 +449,8 @@ export const BASE_PLANS: BasePlan[] = [
     id: 'trial',
     name_tr: 'Ücretsiz Deneme',
     name_en: 'Free Trial',
-    monthly_usd: 0,
-    annual_usd: 0,
+    monthly_try: 0,
+    annual_try: 0,
     articlesPerMonth: 2,
     sites: 1,
     aiRunsPerMonth: 3,
@@ -475,8 +486,8 @@ export const BASE_PLANS: BasePlan[] = [
     name_en: 'Starter',
     tagline_tr: 'Markan AI cevaplarında nerede duruyor, gör.',
     tagline_en: 'See where your brand stands in AI answers.',
-    monthly_usd: 99,
-    annual_usd: 990,
+    monthly_try: 4_999,
+    annual_try: 49_990,
     // Makale uretimi bu pakette yok (QuotaService.LIMITS.STARTER.articles ile ayni)
     articlesPerMonth: 0,
     // 18.11.2026 sahip: Baslangic 1 site (eskiden 2). Mevcut 2 siteli hesaplar sitelerini korur;
@@ -516,7 +527,7 @@ export const BASE_PLANS: BasePlan[] = [
     ],
   },
   {
-    // BUYUME (30.11.2026, sahip karari): $199, 1 site, 10 soru, ayda 15 makale; orta modeller,
+    // BUYUME (30.11.2026, sahip karari): o gun $199 (24.12.2026'dan beri 9.999 TL), 1 site, 10 soru, ayda 15 makale; orta modeller,
     // Grok yok. Maliyet (29.11 gercek + 11.11 canli deneme): soru basina tum asistanlar ~0.28 USD
     // (terra ~0.025, Sonnet ~0.07, Gemini ~0.026, Perplexity ~0.006, DeepSeek ~0.05, Muse ~0.09,
     // Google ~0.008). Ayda en cok 4 olcum x 10 soru = 40 soru → ~11 USD; Prompt Lab dallariyla en
@@ -526,8 +537,8 @@ export const BASE_PLANS: BasePlan[] = [
     name_en: 'Growth',
     tagline_tr: 'Daha çok asistanda ölç, eksiği içerikle kapat.',
     tagline_en: 'Measure across more assistants, close the gap with content.',
-    monthly_usd: 199,
-    annual_usd: 1990,
+    monthly_try: 9_999,
+    annual_try: 99_990,
     articlesPerMonth: 15,
     sites: 1,
     // 1 site x ayda en fazla 4 olcum x 10 soru = 40: tavan haftalik olcumu hic kesmez
@@ -563,8 +574,8 @@ export const BASE_PLANS: BasePlan[] = [
     name_en: 'Professional',
     tagline_tr: 'Ölç, eksiği içerikle kapat, yeniden ölç.',
     tagline_en: 'Measure, close the gap with content, measure again.',
-    monthly_usd: 349,
-    annual_usd: 3490,
+    monthly_try: 17_999,
+    annual_try: 179_990,
     articlesPerMonth: 40,
     // 18.11.2026 sahip: Profesyonel 2 site (eskiden 5). Mevcut hesaplar sitelerini korur; sinir yalniz
     // yeni site eklerken uygulanir (QuotaService.enforceSiteQuota).
@@ -621,8 +632,9 @@ export const BASE_PLANS: BasePlan[] = [
     id: 'agency',
     name_tr: 'Ajans',
     name_en: 'Agency',
-    monthly_usd: 749,
-    annual_usd: 7490,
+    // Yalniz mevcut hesap yenilemesi (chargeStoredCard); TL tutar sahip karari 24.12.2026
+    monthly_try: 38_999,
+    annual_try: 389_990,
     articlesPerMonth: 100,
     sites: 15,
     aiRunsPerMonth: 300,
@@ -658,8 +670,8 @@ export const BASE_PLANS: BasePlan[] = [
     tagline_tr: 'Çok markalı ekipler için: API, MCP ve kendi anahtarların.',
     tagline_en: 'For multi-brand teams: API, MCP and your own keys.',
     // Liste fiyati kartta GOSTERILMEZ (contactSales: teklifle); sozlesme tabani olarak durur
-    monthly_usd: 1499,
-    annual_usd: 14990,
+    monthly_try: 76_999,
+    annual_try: 769_990,
     articlesPerMonth: 350,
     sites: 50,
     aiRunsPerMonth: 1_000,
@@ -703,8 +715,10 @@ export const BASE_PLANS: BasePlan[] = [
     name_en: 'Partner',
     tagline_tr: 'Ajans müşterisinin markası için ölçüm ve içerik.',
     tagline_en: 'Measurement and content for an agency client’s brand.',
-    monthly_usd: 120,
-    annual_usd: 1200,
+    // TL kayit tutari (24.12.2026): sahip ayrica belirlemedi; eski 120 USD kayit tutarinin yuvarlak
+    // TL karsiligi. Gercek bedel sozlesmede; PayTR yolu bu planda hic acilmaz (manual).
+    monthly_try: 5_999,
+    annual_try: 59_990,
     articlesPerMonth: 6,
     sites: 1,
     aiRunsPerMonth: 50,
@@ -787,7 +801,7 @@ export function planHasArticles(plan: string | null | undefined): boolean {
  * plan adini BURADAN alir (hak mesajlari, deneme bitisi e-postalari, ceviri reddi).
  */
 export function articleOfferPlan(): BasePlan {
-  return publicPlans().find((p) => p.monthly_usd > 0 && p.articlesPerMonth > 0) ?? BASE_PLANS.find((p) => p.id === 'pro')!;
+  return publicPlans().find((p) => p.monthly_try > 0 && p.articlesPerMonth > 0) ?? BASE_PLANS.find((p) => p.id === 'pro')!;
 }
 
 /**

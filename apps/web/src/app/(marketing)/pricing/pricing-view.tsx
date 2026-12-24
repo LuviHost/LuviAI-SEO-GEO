@@ -9,9 +9,11 @@ import { api } from '@/lib/api';
 import { useT, type Locale } from '@/lib/i18n';
 import { PageUpdatedLine } from '@/components/page-updated-line';
 import { PURCHASE_CONTACT_EMAIL, purchaseState } from '@/lib/checkout-availability';
+import { SozlesmeOnayi } from '@/components/sozlesme-onayi';
 import { VitrinBand, VitrinHero, VITRIN_LINK } from '@/components/vitrin/vitrin-page';
 import { PlanEngineRow } from '@/components/plan-engine-row';
 import { PlanFeatureList } from '@/components/plan-feature-list';
+import { approxUsdText, formatTry } from '@/lib/plan-price';
 import { ArrowUpRight, AlertCircle } from 'lucide-react';
 
 /** /billing/plans yaniti — sunucuda (page.tsx) ve istemcide ayni sekil */
@@ -21,8 +23,8 @@ export type PricingData = Awaited<ReturnType<typeof api.getPlans>>;
  * Fiyat sayfasinin etkilesimli kismi. Plan verisi SUNUCUDA (page.tsx, ISR) iki dil
  * icin cekilip `initial` ile gelir: ilk HTML'de fiyat, limit ve maddeler hazir —
  * JS calistirmayan AI tarayicilari fiyati yalniz meta/JSON-LD'den degil sayfadan okur.
- * Istemci yine /billing/plans ister: gunun kuru ve satin alma durumu (checkout)
- * ISR onbelleginden taze olsun diye; gelen veri ayni sekilde ekrana yazilir.
+ * Istemci yine /billing/plans ister: satin alma durumu (checkout) ISR onbelleginden taze
+ * olsun diye; gelen veri ayni sekilde ekrana yazilir. Fiyat sabit TL (lib/plan-price.ts).
  */
 export function PricingView({ initial }: { initial: Record<Locale, PricingData | null> }) {
   const { t, locale } = useT();
@@ -35,6 +37,8 @@ export function PricingView({ initial }: { initial: Record<Locale, PricingData |
   const pageCheckout: unknown = data?.checkout ?? null;
   const [cycle, setCycle] = useState<'monthly' | 'annual'>('monthly');
   const [loading, setLoading] = useState<string | null>(null);
+  // Odeme oncesi sozlesme onayi (components/sozlesme-onayi.tsx); API onaysiz odemeyi reddeder
+  const [sozlesmeOnayi, setSozlesmeOnayi] = useState(false);
   /**
    * Satin alma acik mi — PayTR test modunda kapali (lib/checkout-availability.ts).
    * pageCheckout: /plans (anonim karar, metin sayfanin dilinde; yukarida `data`dan);
@@ -42,7 +46,7 @@ export function PricingView({ initial }: { initial: Record<Locale, PricingData |
    */
   const [accountCheckout, setAccountCheckout] = useState<unknown>(null);
 
-  // Plan listesi + gunun kuru (tazeleme). Sunucu verisi varken hata sessiz gecer —
+  // Plan listesi (tazeleme). Sunucu verisi varken hata sessiz gecer —
   // sayfa zaten dolu; yalniz ikisi de yoksa kullaniciya hata gosterilir.
   // NOT: bu fetch 0db5a1c'de video kredi paketi cagrisiyla ayni useEffect'te
   // oldugu icin yanlislikla silinmisti; sayfa o tarihten beri bos grid basiyordu.
@@ -75,6 +79,14 @@ export function PricingView({ initial }: { initial: Record<Locale, PricingData |
     if (status === 'loading') return;
     if (!purchase.open) return; // butonlar zaten kilitli; API de 403 verir
 
+    if (!sozlesmeOnayi) {
+      toast.error(locale === 'en'
+        ? 'Please read and accept the pre-contract information form and the distance sales contract first.'
+        : 'Önce Ön Bilgilendirme Formu’nu ve Mesafeli Satış Sözleşmesi’ni okuyup onayla.');
+      document.getElementById('sozlesme-onayi')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+
     if (!session?.user?.id) {
       toast.message('Devam etmek için giriş yapın');
       router.push(`/signin?callbackUrl=${encodeURIComponent('/pricing')}`);
@@ -94,6 +106,7 @@ export function PricingView({ initial }: { initial: Record<Locale, PricingData |
           cycle,
           userEmail: session.user.email,
           userName: session.user.name ?? session.user.email,
+          sozlesmeOnayi,
         }),
       });
       const data = await res.json();
@@ -169,7 +182,7 @@ export function PricingView({ initial }: { initial: Record<Locale, PricingData |
               }`}
             >
               {t('pricing.annual')}
-              {/* Yillik = 10 ay fiyatina 12 ay (plans.ts annual_usd = monthly_usd * 10) →
+              {/* Yillik = 10 ay fiyatina 12 ay (plans.ts annual_try = monthly_try * 10) →
                   indirim %16,7, rozette %17. Ana sayfadaki rozetle AYNI anahtar. */}
               <span className={`font-mono text-vitrin-rail ${cycle === 'annual' ? 'opacity-70' : 'text-brand-vivid'}`}>{t('land.pric.discount_badge')}</span>
             </button>
@@ -194,15 +207,21 @@ export function PricingView({ initial }: { initial: Record<Locale, PricingData |
           </div>
         )}
 
+        {/* Odeme oncesi sozlesme onayi (24.12.2026): satin alma kapaliyken de gorunur, alici ne onaylayacagini bilsin */}
+        <div id="sozlesme-onayi" className="mb-8 max-w-3xl scroll-mt-24">
+          <SozlesmeOnayi checked={sozlesmeOnayi} onChange={setSozlesmeOnayi} locale={locale === 'en' ? 'en' : 'tr'} />
+        </div>
+
         {/* Bitisik hucreler: kartlar arasi bosluk yerine tek ince cizgi */}
         {/* 30.11.2026: dort paket (Baslangic, Buyume, Profesyonel, Kurumsal) — tablette iki, genis ekranda dort sutun */}
         <div className="grid border-l border-t border-border md:grid-cols-2 xl:grid-cols-4">
           {realPlans.map((p) => {
-            // Fiyat USD kanonik; TL karsiligi backend'de gunun TCMB kuruyla hesaplandi
+            // Fiyat sabit TL, KDV dahil (api plans.ts monthly_try / annual_try; 24.12.2026).
+            // Tahsil edilen tutar budur; kurla degismez.
             const price = cycle === 'annual' ? p.annual : p.monthly;
-            const priceTry = cycle === 'annual' ? p.annualTry : p.monthlyTry;
             const monthlyEq = cycle === 'annual' ? Math.round(p.annual / 12) : p.monthly;
-            const monthlyEqTry = cycle === 'annual' ? Math.round(p.annualTry / 12) : p.monthlyTry;
+            // Ingilizce sayfada yalniz bilgi amacli "≈ $X" (gunun kuru; kur bayatsa gosterilmez)
+            const usdNote = locale === 'en' ? approxUsdText(price, data?.fx) : null;
             const highlighted = p.popular;
             // Donem kisaltmasi sayfanin dilinde (EN kartta "/ay" yaziyordu)
             const per = locale === 'en' ? (cycle === 'annual' ? 'yr' : 'mo') : (cycle === 'annual' ? 'yıl' : 'ay');
@@ -235,21 +254,18 @@ export function PricingView({ initial }: { initial: Record<Locale, PricingData |
                     <>
                       <div className="flex items-baseline gap-1">
                         <span className="text-5xl font-[450] tracking-[-0.05em] tabular-nums">
-                          ${price.toLocaleString('en-US')}
+                          {formatTry(price, locale === 'en' ? 'en' : 'tr')}
                         </span>
                         <span className="text-sm text-muted-foreground">/{per}</span>
                       </div>
-                      {/* TL karsiligi — gunun TCMB kuruyla hesaplaniyor, bilgi amacli */}
-                      {priceTry > 0 && (
-                        <p className="mt-1 text-sm text-muted-foreground tabular-nums">
-                          ≈ ₺{priceTry.toLocaleString('tr-TR')}
-                          <span className="text-xs"> /{per}</span>
-                        </p>
-                      )}
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        {locale === 'en' ? 'VAT included' : 'KDV dahil'}
+                        {/* Bilgi notu: tahsilat TL; dolar karsiligi yalniz fikir versin diye */}
+                        {usdNote && <span className="tabular-nums"> · {usdNote} for reference, billed in TRY</span>}
+                      </p>
                       {cycle === 'annual' && (
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {locale === 'en' ? 'Monthly average' : 'Aylık ortalama'} ${monthlyEq.toLocaleString('en-US')}
-                          {monthlyEqTry > 0 && ` (≈ ₺${monthlyEqTry.toLocaleString('tr-TR')})`}
+                        <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+                          {locale === 'en' ? 'Monthly average' : 'Aylık ortalama'} {formatTry(monthlyEq, locale === 'en' ? 'en' : 'tr')}
                         </p>
                       )}
                     </>

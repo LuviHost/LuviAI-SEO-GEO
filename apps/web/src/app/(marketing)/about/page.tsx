@@ -19,7 +19,8 @@ const aboutJsonLd = {
       '@type': 'Organization',
       '@id': `${SITE_URL}/#organization-extended`,
       name: 'RanksUp',
-      legalName: 'LuviHost Bilişim Hizmetleri',
+      // 24.12.2026: yasal ad vergi kaydindaki sahis isletmesi (LuviHost ayri sirket degil; lib/satici.ts)
+      legalName: 'Emirhan Burgazlı',
       url: SITE_URL,
       foundingDate: '2026',
       foundingLocation: { '@type': 'Place', name: 'Türkiye' },
@@ -45,11 +46,6 @@ const aboutJsonLd = {
         'Meta Ads Optimization',
       ],
       brand: { '@type': 'Brand', name: 'RanksUp' },
-      parentOrganization: {
-        '@type': 'Organization',
-        name: 'LuviHost',
-        url: 'https://luvihost.com',
-      },
     },
   ],
 };

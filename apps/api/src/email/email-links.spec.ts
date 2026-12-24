@@ -230,7 +230,7 @@ describe('hos geldin ve yenileme e-postalari — deneme ve yenileme kurallariyla
   // "Aylık kotan: N makale, M site" diyordu; Baslangic musterisine "0 makale" yaziyordu.
   it('plan_upgraded: ozet olcumle baslar; makale yalniz hakki olan planda, "0 makale" hic yazilmaz', async () => {
     const { publicPlans } = await import('../billing/plans.js');
-    for (const pl of publicPlans().filter((x) => x.monthly_usd > 0)) {
+    for (const pl of publicPlans().filter((x) => x.monthly_try > 0)) {
       const { html } = render('plan_upgraded', {
         name: 'Test', planName: pl.name_tr,
         articleQuota: pl.articlesPerMonth, siteQuota: pl.sites, runQuota: pl.aiRunsPerMonth,

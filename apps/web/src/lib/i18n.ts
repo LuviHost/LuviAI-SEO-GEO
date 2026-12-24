@@ -52,7 +52,7 @@ const dictionary = {
     // Kart maddeleri burada TUTULMAZ — tek kaynak apps/api/src/billing/plans.ts
     // (features_tr / features_en). API locale'e gore secip yolluyor.
     // Emojiler kaldirildi (koyu vitrin, 11.11.2026); kelimeler ayni
-    'pricing.security_note': 'PayTR güvenli ödeme · İstediğin zaman iptal · KDV dahil',
+    'pricing.security_note': 'Havale / EFT ile ödeme · İstediğin zaman iptal · KDV dahil',
     'pricing.annual_save_badge': '-%17',
     'pricing.contact_sales': 'Bizimle iletişime geç',
     'pricing.free_start': 'Ücretsiz başla',
@@ -183,8 +183,9 @@ const dictionary = {
     'land.pric.discount_badge': '%17 indirim',
     'land.pric.per_month': '/ay',
     'land.pric.annual_billed_prefix': 'Yıllık',
-    'land.pric.annual_billed_suffix': 'faturalandırılır',
-    'land.pric.monthly_billed': 'Aylık faturalandırılır',
+    'land.pric.annual_billed_suffix': 'faturalandırılır · KDV dahil',
+    // 24.12.2026: fiyatlar sabit TL, KDV dahil (api plans.ts monthly_try)
+    'land.pric.monthly_billed': 'Aylık faturalandırılır · KDV dahil',
     // Madde metinleri plans.ts'ten geliyor — buraya ikinci bir kopya yazmayin.
     'land.pric.cta_free': 'Planı seç',
     'land.pric.cta_contact': 'Bizimle iletişime geç',
@@ -225,6 +226,10 @@ const dictionary = {
     'land.footer.privacy': 'Gizlilik',
     'land.footer.terms': 'Kullanım koşulları',
     'land.footer.kvkk': 'KVKK',
+    'land.footer.distance_sales': 'Mesafeli satış sözleşmesi',
+    'land.footer.preinfo': 'Ön bilgilendirme formu',
+    'land.footer.refund': 'İptal, iade ve teslimat',
+    'land.footer.guide': 'İşlem rehberi',
     'land.cmp.yes': 'Var',
     'land.cmp.no': 'Yok',
     'land.footer.made_in': "Türkiye'de geliştirildi",
@@ -245,7 +250,7 @@ const dictionary = {
     'land.res.d2': '30 günlük toplam tıklama',
     'land.res.d3': '30 günlük arama gösterimi',
     'land.res.d4': 'App Store ortalama sırası',
-    'land.res.source': 'Kaynak: Google Search Console (kobipratik.com) ve App Store sıralama ölçümleri (16 Mayıs – 13 Ağustos, 1.264 ölçüm). KobiPratik, RanksUp’ı geliştiren LuviHost grubunun kendi sitesidir.',
+    'land.res.source': 'Kaynak: Google Search Console (kobipratik.com) ve App Store sıralama ölçümleri (16 Mayıs – 13 Ağustos, 1.264 ölçüm). KobiPratik, RanksUp’ı geliştiren ekibin yönettiği sitedir.',
     'land.uc.link': 'Senin iş modeline nasıl uyar? Kullanım senaryolarına bak',
     'land.test.from_reviews': 'yorumdan',
     'land.preview.live': 'ÖRNEK',
@@ -396,7 +401,7 @@ const dictionary = {
     'pricing.popular': 'MOST POPULAR',
     // Card bullets are NOT kept here — single source is apps/api/src/billing/plans.ts
     // (features_tr / features_en). The API picks by locale.
-    'pricing.security_note': 'PayTR secure payment · Cancel anytime · VAT included',
+    'pricing.security_note': 'Bank transfer payment · Cancel anytime · VAT included',
     'pricing.annual_save_badge': '-17%',
     'pricing.contact_sales': 'Contact sales',
     'pricing.free_start': 'Start free',
@@ -494,8 +499,8 @@ const dictionary = {
     'land.pric.discount_badge': '17% off',
     'land.pric.per_month': '/mo',
     'land.pric.annual_billed_prefix': 'Billed',
-    'land.pric.annual_billed_suffix': 'annually',
-    'land.pric.monthly_billed': 'Billed monthly',
+    'land.pric.annual_billed_suffix': 'annually · VAT included',
+    'land.pric.monthly_billed': 'Billed monthly · VAT included',
     // Bullet text comes from plans.ts — do not keep a second copy here.
     'land.pric.cta_free': 'Choose plan',
     'land.pric.cta_contact': 'Contact us',
@@ -530,6 +535,10 @@ const dictionary = {
     'land.footer.privacy': 'Privacy',
     'land.footer.terms': 'Terms',
     'land.footer.kvkk': 'KVKK (TR data law)',
+    'land.footer.distance_sales': 'Distance sales contract (TR)',
+    'land.footer.preinfo': 'Pre-contract information (TR)',
+    'land.footer.refund': 'Cancellation, refunds and delivery (TR)',
+    'land.footer.guide': 'Purchase guide (TR)',
     'land.cmp.yes': 'Yes',
     'land.cmp.no': 'No',
     'land.footer.made_in': 'Made in Türkiye',
@@ -550,7 +559,7 @@ const dictionary = {
     'land.res.d2': 'Total clicks (30 days)',
     'land.res.d3': 'Search impressions (30 days)',
     'land.res.d4': 'Average App Store rank',
-    'land.res.source': 'Source: Google Search Console (kobipratik.com) and App Store ranking measurements (May 16 – Aug 13, 1,264 measurements). KobiPratik is a site owned by the LuviHost group, which builds RanksUp.',
+    'land.res.source': 'Source: Google Search Console (kobipratik.com) and App Store ranking measurements (May 16 – Aug 13, 1,264 measurements). KobiPratik is a site run by the team that builds RanksUp.',
     'land.uc.link': 'How does it fit your business? See use cases',
     'land.test.from_reviews': 'reviews',
     'land.preview.live': 'SAMPLE',

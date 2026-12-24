@@ -32,7 +32,7 @@ export function SiteFooter() {
             </Link>
             <p className="mt-5 max-w-[360px] text-[13px] leading-relaxed text-muted-foreground">
               GEO, SEO, ASO ve Apple Search Ads tek panelden.
-              Türkiye için yapıldı, PayTR ile güvenli ödeme.
+              Türkiye için yapıldı.
             </p>
             <p className="mt-6 text-[11px] text-muted-foreground">
               Senin yerine pazarlama yapan{' '}
@@ -84,7 +84,7 @@ export function SiteFooter() {
               <ul className="space-y-3 text-[13px]">
                 <li><Link href="/about" className="text-muted-foreground hover:text-foreground transition-colors duration-300 ease-apple">Hakkımızda</Link></li>
                 <li><Link href="/bot" className="text-muted-foreground hover:text-foreground transition-colors duration-300 ease-apple">RanksUpBot</Link></li>
-                <li><a href={`mailto:${SUPPORT_EMAIL}`} className="text-muted-foreground hover:text-foreground transition-colors duration-300 ease-apple">İletişim</a></li>
+                <li><Link href="/iletisim" className="text-muted-foreground hover:text-foreground transition-colors duration-300 ease-apple">İletişim</Link></li>
                 <li><a href="https://luvihost.com" target="_blank" rel="noopener" className="text-muted-foreground hover:text-foreground transition-colors duration-300 ease-apple">LuviHost ↗</a></li>
               </ul>
             </div>
@@ -95,6 +95,10 @@ export function SiteFooter() {
                 <li><Link href="/privacy" className="text-muted-foreground hover:text-foreground transition-colors duration-300 ease-apple">Gizlilik</Link></li>
                 <li><Link href="/terms" className="text-muted-foreground hover:text-foreground transition-colors duration-300 ease-apple">Şartlar</Link></li>
                 <li><Link href="/kvkk" className="text-muted-foreground hover:text-foreground transition-colors duration-300 ease-apple">KVKK</Link></li>
+                <li><Link href="/on-bilgilendirme-formu" className="text-muted-foreground hover:text-foreground transition-colors duration-300 ease-apple">{t('land.footer.preinfo')}</Link></li>
+                <li><Link href="/mesafeli-satis-sozlesmesi" className="text-muted-foreground hover:text-foreground transition-colors duration-300 ease-apple">{t('land.footer.distance_sales')}</Link></li>
+                <li><Link href="/iptal-iade" className="text-muted-foreground hover:text-foreground transition-colors duration-300 ease-apple">{t('land.footer.refund')}</Link></li>
+                <li><Link href="/islem-rehberi" className="text-muted-foreground hover:text-foreground transition-colors duration-300 ease-apple">{t('land.footer.guide')}</Link></li>
                 {/* Riza geri alinabilir olmali ve tercih paneline erisim saglanmali (KVKK cerez
                     rehberi 7.3; kaynak listesi lib/consent.ts): yalniz gizlilik sayfasindaki dugme
                     yetmiyordu, cerez bandi artik her pazarlama sayfasinin altindan yeniden acilir
@@ -117,7 +121,7 @@ export function SiteFooter() {
       <div className="border-t border-border/60">
         <div className="container-apple py-6 flex flex-col sm:flex-row justify-between items-center gap-3 text-[12px] text-muted-foreground">
           <div>
-            © {year} <a href="https://luvihost.com" className="hover:text-foreground transition-colors duration-300 ease-apple">LuviHost</a>. Tüm hakları saklıdır.
+            © {year} RanksUp. Tüm hakları saklıdır.
           </div>
           <div className="flex items-center gap-3">
             <span className="inline-flex items-center gap-1.5">
@@ -126,7 +130,7 @@ export function SiteFooter() {
             <span className="text-muted-foreground">·</span>
             <span>TR sunucu</span>
             <span className="text-muted-foreground">·</span>
-            <span>PayTR güvenli ödeme</span>
+            <span>Havale / EFT ile ödeme</span>
           </div>
         </div>
       </div>

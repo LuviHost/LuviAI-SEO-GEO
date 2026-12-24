@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { Check } from 'lucide-react';
 import { Breadcrumbs } from '@/components/breadcrumbs';
 import { VITRIN_WRAP } from '@/lib/vitrin';
@@ -28,12 +29,16 @@ const COPY = {
     misyonBaslik: 'Misyonumuz',
     misyon: 'Saatlerce uğraşan SEO uzmanı, içerik yazarı, ASO uzmanı ve Apple Search Ads danışmanına ihtiyaç duymadan; küçük işletmelerin ve dijital ajansların yapay zeka destekli, kalite ve marka tutarlılığı taviz vermeyen büyüme araçlarına erişebilmesini sağlamak.',
     hikayeBaslik: 'Hikayemiz',
-    hikaye1: ['RanksUp, 2018\'den beri Türkiye\'de hosting ve domain hizmeti veren ', ' grubunun bünyesinde 2026\'da kuruldu. Müşterilerimizin "site açtım ama ne içerik üreteceğim?" sorusu bizi bu platformu inşa etmeye yönlendirdi.'],
+    // 24.12.2026: "LuviHost grubunun bunyesinde" denmez — LuviHost ayri sirket degil, yalniz marka (sahip
+    // karari); RanksUp'i isleten sahis isletmesi, satici bilgileri /iletisim'de (PayTR yeniden basvurusu).
+    hikaye1: ['RanksUp, 2026\'da Bursa\'da kurulan bir şahıs işletmesinin markasıdır; satıcı bilgileri ', ' sayfasında. Müşterilerimizin "site açtım ama ne içerik üreteceğim?" sorusu bizi bu platformu inşa etmeye yönlendirdi.'],
+    hikayeLink: 'İletişim',
     hikaye2: 'Yapay zekanın içerik üretiminde sıradan, klişe ve marka kimliği zayıf çıktılar verdiğini gördük. Bu sorunları çözmek için 5 ajanlı üretim hattını, yayın öncesi kalite kapısını ve her site için ayrı marka beynini kurduk.',
     guvenBaslik: 'Neden bize güvenebilirsin',
     guven: [
       ['Türkiye merkezli ve yerel', 'Sunucular LuviHost İstanbul veri merkezinde, yedekler Frankfurt bölgesinde. Bağlantı bilgileri AES-256-GCM ile şifrelenir.'],
-      ['PayTR güvenli ödeme', "Türkiye'nin TCMB lisanslı ödeme sağlayıcısı. Aylık iptal hakkı, taahhüt yok."],
+      // 24.12.2026: PayTR uye isyeri onayi yokken "PayTR guvenli odeme" denmez (yaniltici onay izlenimi)
+      ['Taahhütsüz abonelik', 'Ödeme havale / EFT ile alınır; kartla ödeme yakında. Aylık iptal hakkı, taahhüt yok.'],
       ['Güçlü modeller', 'Makaleler Anthropic Claude ile yazılır, görseller Google Gemini ile üretilir; AI görünürlük ChatGPT, Claude, Gemini, Perplexity, Grok ve DeepSeek’te ölçülür.'],
       ['Kalite kapısı', 'Her makale yayına çıkmadan AI editör ajanından ve kalite kapısından geçer: klişeler temizlenir, kaynaksız sayılar ve uydurma iç bağlantılar yakalanır. Yine de yayından önce gözden geçirmeni öneririz.'],
       ['14 gün ücretsiz deneme', 'Kart bilgisi gerekmez; siteni bağlar, markanın AI cevaplarındaki yerini ölçersin, beğenmezsen ödeme yapmazsın. Önce dene, sonra karar ver.'],
@@ -61,12 +66,13 @@ const COPY = {
     misyonBaslik: 'Our mission',
     misyon: 'To give small businesses and digital agencies access to AI-powered growth tools that do not compromise on quality or brand consistency, without needing an SEO specialist, content writer, ASO specialist and Apple Search Ads consultant working for hours.',
     hikayeBaslik: 'Our story',
-    hikaye1: ['RanksUp was founded in 2026 within the ', ' group, which has provided hosting and domain services in Türkiye since 2018. Our customers’ question, "I launched a site, but what content should I produce?", led us to build this platform.'],
+    hikaye1: ['RanksUp is the brand of a sole proprietorship founded in 2026 in Bursa, Türkiye; seller details are on the ', ' page. Our customers’ question, "I launched a site, but what content should I produce?", led us to build this platform.'],
+    hikayeLink: 'Contact',
     hikaye2: 'We saw that AI produced ordinary, clichéd content with a weak brand identity. To solve this we built a 5-agent production pipeline, a pre-publish quality gate and a separate brand brain for every site.',
     guvenBaslik: 'Why you can trust us',
     guven: [
       ['Based and hosted in Türkiye', 'Servers are in the LuviHost Istanbul data centre, backups in the Frankfurt region. Connection credentials are encrypted with AES-256-GCM.'],
-      ['Secure payment with PayTR', 'A payment provider licensed by the Central Bank of the Republic of Türkiye. Cancel monthly, no commitment.'],
+      ['No-commitment subscription', 'Payment by bank transfer; card payments are coming soon. Cancel monthly, no commitment.'],
       ['Strong models', 'Articles are written with Anthropic Claude and images are generated with Google Gemini; AI visibility is measured in ChatGPT, Claude, Gemini, Perplexity, Grok and DeepSeek.'],
       ['Quality gate', 'Every article passes an AI editor agent and a quality gate before publishing: clichés are removed, unsourced numbers and made-up internal links are caught. We still recommend reviewing before you publish.'],
       ['14-day free trial', 'No card needed; connect your site, measure where your brand stands in AI answers, and pay nothing if you don’t like it. Try first, decide later.'],
@@ -133,7 +139,7 @@ export function AboutGovde() {
       <Bolum title={c.hikayeBaslik}>
         <div className="max-w-2xl space-y-5 text-base leading-[1.75] text-muted-foreground">
           <p>
-            {c.hikaye1[0]}<a href="https://luvihost.com" className={TEXT_LINK}>LuviHost</a>{c.hikaye1[1]}
+            {c.hikaye1[0]}<Link href="/iletisim" className={TEXT_LINK}>{c.hikayeLink}</Link>{c.hikaye1[1]}
           </p>
           <p>{c.hikaye2}</p>
         </div>

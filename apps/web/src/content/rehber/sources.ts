@@ -38,6 +38,8 @@ const ERISIM_AI_MODU = '2026-11-25';
  * okundu: metrikler Clicks, Impressions, CTR (01.12.2026 blog: "we are adding clicks and average CTR").
  */
 const ERISIM_ARALIK = '2026-12-02';
+/** RanksUp fiyatlari sabit TL'ye gecti (api plans.ts monthly_try, sahip karari 24.12.2026) */
+const ERISIM_TL_FIYAT = '2026-12-24';
 
 export const SRC = {
   openaiBots: {
@@ -166,12 +168,14 @@ export const SRC = {
     id: 'google-play-listing', title: 'Create and set up your app (store listing)', publisher: 'Google Play Console Yardım',
     url: 'https://support.google.com/googleplay/android-developer/answer/9859152?hl=en', accessed: ERISIM,
   },
-  // 11.11.2026 paket yapisi (api plans.ts, /pricing ayni kaynaktan basilir): Baslangic $99/ay
-  // (4 asistan, makale uretimi yok), Profesyonel $349/ay, Kurumsal teklifle. 14.11.2026'dan beri bu
-  // kaynagi karsilastirmanin yaninda Turkiye listesi, KOBI, e-ticaret ve ajans rehberleri de kullaniyor.
+  // Paket yapisi (api plans.ts, /pricing ayni kaynaktan basilir): Baslangic (4 asistan, makale
+  // uretimi yok), Buyume, Profesyonel, Kurumsal teklifle. 24.12.2026'dan beri fiyatlar sabit TL, KDV
+  // dahil (Baslangic 4.999 / Buyume 9.999 / Profesyonel 17.999 TL/ay; oncesinde $99 / $199 / $349).
+  // 14.11.2026'dan beri bu kaynagi karsilastirmanin yaninda Turkiye listesi, KOBI, e-ticaret ve ajans
+  // rehberleri de kullaniyor.
   ranksupPricing: {
     id: 'ranksup-pricing', title: 'RanksUp fiyatlandırma', publisher: 'RanksUp',
-    url: 'https://ranksup.ai/pricing', accessed: ERISIM_KASIM,
+    url: 'https://ranksup.ai/pricing', accessed: ERISIM_TL_FIYAT,
   },
   // Kullanim Sartlari 3. madde: "Aylık veya yıllık ödeme. KDV dahil."
   ranksupTerms: {

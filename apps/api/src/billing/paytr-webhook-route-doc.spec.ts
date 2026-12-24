@@ -62,7 +62,7 @@ function liveService() {
 
 const checkout = {
   userId: 'cust00001', planId: 'pro' as const, cycle: 'monthly' as const, userIp: '203.0.113.7',
-  userEmail: 'musteri@ranksup.test', userName: 'Müşteri',
+  userEmail: 'musteri@ranksup.test', userName: 'Müşteri', sozlesmeOnayi: true,
 };
 
 afterEach(() => {
@@ -104,7 +104,7 @@ describe('PayTR bildirim ucu — belge ile denetleyici ayni yolu soyler', () => 
   it('Direkt API formu (otomatik yenileme acik) da bildirim adresi tasimaz', async () => {
     vi.stubEnv('PAYTR_RECURRING_ENABLED', '1');
     const svc = liveService();
-    vi.spyOn(svc as any, 'getPlanPriceForUser').mockResolvedValue({ name: 'Profesyonel', price: 13960, priceUsd: 349, fxRate: 40 });
+    vi.spyOn(svc as any, 'getPlanPriceForUser').mockResolvedValue({ name: 'Profesyonel', price: 17999, isGrandfathered: false });
     const r: any = await svc.createPaymentToken(checkout);
     expect(r.mode).toBe('direct');
     expect(notificationFields(r.fields)).toEqual([]);

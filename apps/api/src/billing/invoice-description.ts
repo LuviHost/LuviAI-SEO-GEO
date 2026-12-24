@@ -30,3 +30,25 @@ export function capInvoiceDescription(text: string): string {
 export function failedInvoiceDescription(base: string | null | undefined, code?: string, msg?: string): string {
   return capInvoiceDescription(`${base ?? ''} — ${code ?? '?'}: ${msg ?? ''}`);
 }
+
+/** TL tutari Turkce yazimla: 4999 → "4.999", 1234.5 → "1.234,50" */
+export function formatTry(amount: number): string {
+  const kurusVar = Math.round(amount * 100) % 100 !== 0;
+  return amount.toLocaleString('tr-TR', { minimumFractionDigits: kurusVar ? 2 : 0, maximumFractionDigits: 2 });
+}
+
+/**
+ * Plan faturasinin aciklamasi: "RanksUp Profesyonel — monthly (17.999 TL)".
+ *
+ * Donem kelimesi (monthly | annual) " — " ardindan GELMEK ZORUNDA: donem sonu buradan okunur
+ * (subscription-period.ts cycleFromDescription). 24.12.2026'ya kadar parantezde USD ve kur
+ * ("$349 @ 40") yaziyordu; bedel artik sabit TL oldugu icin yalniz TL tutari yazilir.
+ */
+export function invoiceDescription(
+  planName: string,
+  cycle: 'monthly' | 'annual',
+  amountTry: number,
+  opts: { renewal?: boolean } = {},
+): string {
+  return `RanksUp ${planName} — ${cycle}${opts.renewal ? ' yenileme' : ''} (${formatTry(amountTry)} TL)`;
+}

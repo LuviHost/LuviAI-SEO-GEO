@@ -141,7 +141,7 @@ export const article: RehberArticle = {
           caption: 'E-ticaret için yazılım seçenekleri (satıcı sayfaları; erişim tarihleri kaynak satırında)',
           head: ['Ürün', 'E-ticaret için yazdığı özellik', 'Başlangıç fiyatı (satıcı sayfası)'],
           rows: [
-            ['RanksUp (bizim ürünümüz)', 'Mağaza bağlantısı yok. Kendi alıcı sorularınla ölçüm, rakip ve kaynak takibi; Büyüme ve üstünde WordPress ve WooCommerce sitelerine WordPress REST ile içerik yayını', 'Başlangıç $99/ay, KDV dahil'],
+            ['RanksUp (bizim ürünümüz)', 'Mağaza bağlantısı yok. Kendi alıcı sorularınla ölçüm, rakip ve kaynak takibi; Büyüme ve üstünde WordPress ve WooCommerce sitelerine WordPress REST ile içerik yayını', 'Başlangıç 4.999 TL/ay, KDV dahil'],
             ['Geovium', 'Ürün ve kategori sorularını takip, rakip mağazalarla karşılaştırma; isteğe bağlı Shopify ve Google Merchant Center bağlantısı', 'Starter 2.990 TL + KDV/ay'],
             ['Profound', 'Enterprise planında ChatGPT Shopping takibi', 'Markalar için liste fiyatı yok'],
             ['rankzupAI', 'Shopify App Store eklentisi: ürün başlıklarından soru üretimi ve ürün (SKU) bazında takip', 'Starter 1.749 TL/ay + KDV (fiyat sayfası); eklentide ödeme Shopify faturasına ekleniyor'],

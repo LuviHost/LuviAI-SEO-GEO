@@ -2396,15 +2396,15 @@ export const api = {
 
   // Billing
   /**
-   * Plan listesi + o an kullanilan kur.
-   * Fiyat USD kanonik (`monthly`/`annual`); TL karsiligi gunun TCMB kuruyla
-   * hesaplanip `monthlyTry`/`annualTry` alanlarinda gelir.
+   * Plan listesi. Fiyat sabit TL, KDV dahil (`monthly`/`annual`, `currency: 'TRY'`; api plans.ts
+   * monthly_try — 24.12.2026'ya kadar USD idi). `monthlyTry`/`annualTry` ayni tutar (geri uyum).
+   * `fx` yalniz Ingilizce sayfadaki "≈ $X" bilgi notu icin (lib/plan-price.ts); tahsilati etkilemez.
    */
   getPlans: (locale?: string) =>
     request<{
       plans: Array<{
         id: string; name: string;
-        monthly: number; annual: number; currency: 'USD';
+        monthly: number; annual: number; currency: 'TRY';
         monthlyTry: number; annualTry: number;
         articlesPerMonth: number;
         sites: number; aiRunsPerMonth: number; aiProviders: number;

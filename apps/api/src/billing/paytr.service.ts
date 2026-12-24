@@ -11,7 +11,7 @@ import { findPlan, PURCHASABLE_PLAN_IDS } from './plans.js';
 import { cycleFromDescription, periodEndFromInvoice } from './subscription-period.js';
 import { RENEWAL_MAX_ATTEMPTS } from './renewal-policy.js';
 import { checkoutTestModeOn } from './checkout-mode.js';
-import { capInvoiceDescription, failedInvoiceDescription } from './invoice-description.js';
+import { capInvoiceDescription, failedInvoiceDescription, invoiceDescription } from './invoice-description.js';
 import { hasEverPaid } from './ever-paid.js';
 import { TRIAL_CANCEL_NOT_ALLOWED_MESSAGE } from './trial-policy.js';
 
@@ -74,6 +74,11 @@ export interface CheckoutStatus {
   /** Kapaliyken gosterilecek metin (403 ile ayni); acikken null */
   message: string | null;
 }
+
+/** Odeme oncesi onaylanan yasal metinlerin surumu = sayfalarin yururluk tarihi (web /on-bilgilendirme-formu, /mesafeli-satis-sozlesmesi). Metin degisince guncellenir. */
+export const SOZLESME_SURUMU = '2026-12-24';
+export const SOZLESME_ONAYI_GEREKLI =
+  'Devam etmek için Ön Bilgilendirme Formu ve Mesafeli Satış Sözleşmesi’ni okuyup onaylaman gerekiyor.';
 
 /**
  * PayTR iframe API + bildirim (webhook) entegrasyonu.
@@ -218,6 +223,8 @@ export class PaytrService {
     private readonly prisma: PrismaService,
     private readonly affiliate: AffiliateService,
     private readonly email: EmailService,
+    // 24.12.2026'dan beri fiyat ve tahsilat icin OKUNMAZ (sabit TL). Imza degismesin diye durur:
+    // DI ve testler PaytrService'i bu sirayla kurar (jobs besinci parametre).
     private readonly fx: FxService,
     // Plan yukseltme sonrasi takvim taramasi (scheduled-kick.ts). Opsiyonel: kuyruk
     // olmadan da plan acilir (saatlik tarama bekleyen yazilari yine alir)
@@ -237,6 +244,8 @@ export class PaytrService {
     userName: string;
     userPhone?: string;
     userAddress?: string;
+    /** Alici On Bilgilendirme Formu + Mesafeli Satis Sozlesmesi'ni onayladi mi (odeme kutusu) */
+    sozlesmeOnayi?: boolean;
   }): Promise<
     | { mode: 'iframe'; token: string; iframeUrl: string; merchantOid: string }
     | DirectCheckout
@@ -244,23 +253,21 @@ export class PaytrService {
     // Test modunda yalniz yonetici (iFrame ve Direkt API ayni kapidan gecer);
     // PayTR'ye istek gitmez, fatura acilmaz.
     await this.assertCheckoutOpen(opts.userId);
+    // Mesafeli Sozlesmeler Yonetmeligi: alici on bilgilendirmeyi okuyup onaylamadan sozlesme kurulmaz;
+    // onay kutusu istemcide, burada da zorunlu (istemciyi atlayan istek odeme acamaz).
+    if (opts.sozlesmeOnayi !== true) {
+      throw new BadRequestException(SOZLESME_ONAYI_GEREKLI);
+    }
     if (!this.merchantId) {
       throw new BadRequestException('PayTR Merchant credentials .env\'de tanımlı değil');
     }
     if (this.recurringEnabled) return this.createDirectCheckout(opts);
 
-    const plan = await this.getPlanDetails(opts.planId, opts.cycle);
+    const plan = this.getPlanDetails(opts.planId, opts.cycle);
     const merchantOid = this.generateOrderId(opts.userId, opts.planId);
 
-    // Kur TCMB'den alinamadiysa tahsilat YAPMA. Bayat kurla islem yapmak
-    // ya musteriyi fazla ya bizi eksik yakar; her iki durum da geri donusu
-    // zahmetli. Kullanici birkac dakika sonra tekrar denesin.
-    if (plan.fxStale) {
-      this.log.error(`Kur bayat (${plan.fxSource}) — odeme reddedildi: ${merchantOid}`);
-      throw new BadRequestException(
-        'Güncel döviz kuru alınamadı, ödeme başlatılamıyor. Lütfen birkaç dakika sonra tekrar deneyin.',
-      );
-    }
+    // 24.12.2026: fiyat sabit TL — kur okunmaz, kur alinamamasi odemeyi engellemez
+    // (eskiden "Güncel döviz kuru alınamadı" ile reddediliyordu).
 
     const paymentAmount = Math.round(plan.price * 100);
 
@@ -315,12 +322,12 @@ export class PaytrService {
         paytrTransactionId: merchantOid,
         amount: plan.price,
         currency: 'TRY',
-        // Fiyatin kanonik hali ve kullanilan kur faturaya sabitlenir —
-        // "bu TL tutari nereden cikti" sorusu sonradan cevaplanabilsin.
-        amountUsd: plan.priceUsd,
-        fxRate: plan.fxRate,
+        // amountUsd / fxRate YAZILMAZ (null): bedel sabit TL, dovize endeksli degil (32 sayili
+        // Karar md. 4/g). Faturada USD ya da kur durmasi endeks izlenimi verirdi.
         status: 'PENDING',
-        description: capInvoiceDescription(`RanksUp ${plan.name} — ${opts.cycle} ($${plan.priceUsd} @ ${plan.fxRate})`),
+        sozlesmeOnayAt: new Date(),
+        sozlesmeSurumu: SOZLESME_SURUMU,
+        description: capInvoiceDescription(invoiceDescription(plan.name, opts.cycle, plan.price)),
       },
     });
 
@@ -350,14 +357,10 @@ export class PaytrService {
     userName: string;
     userPhone?: string;
     userAddress?: string;
+    sozlesmeOnayi?: boolean;
   }): Promise<DirectCheckout> {
+    // Sabit TL (24.12.2026): kur okunmaz, kur alinamasa da odeme formu acilir
     const plan = await this.getPlanPriceForUser(opts.userId, opts.planId, opts.cycle);
-    const fx = await this.fx.getRate();
-    if (fx.stale) {
-      throw new BadRequestException(
-        'Güncel döviz kuru alınamadı, ödeme başlatılamıyor. Lütfen birkaç dakika sonra tekrar deneyin.',
-      );
-    }
     const merchantOid = this.generateOrderId(opts.userId, opts.planId);
     const paymentAmount = plan.price.toFixed(2);
     const fields: Record<string, string> = {
@@ -391,12 +394,13 @@ export class PaytrService {
         paytrTransactionId: merchantOid,
         amount: plan.price,
         currency: 'TRY',
-        amountUsd: plan.priceUsd,
-        fxRate: plan.fxRate,
+        // amountUsd / fxRate null: sabit TL (yukaridaki iFrame faturasiyla ayni gerekce)
         status: 'PENDING',
+        sozlesmeOnayAt: new Date(),
+        sozlesmeSurumu: SOZLESME_SURUMU,
         // Onay kutusu form tarafinda; kart saklanirsa bildirimde utoken gelir.
         storeCard: true,
-        description: capInvoiceDescription(`RanksUp ${plan.name} — ${opts.cycle} ($${plan.priceUsd} @ ${plan.fxRate})`),
+        description: capInvoiceDescription(invoiceDescription(plan.name, opts.cycle, plan.price)),
       },
     });
 
@@ -443,8 +447,8 @@ export class PaytrService {
    * Docs: dev.paytr.com/direkt-api/kart-saklama-api/kayitli-kart-tekrarlayan-odeme
    *
    * Sonuc: 'success' (fatura PAID + plan uzatildi), 'failed' (fatura FAILED + basarisizlik
-   * sayaci), 'pending' (wait_callback — bildirim karar verir), 'skipped' (kur bayat vb.;
-   * deneme sayilmaz).
+   * sayaci), 'pending' (wait_callback — bildirim karar verir), 'skipped' (test modu, kayitli
+   * kart yok, yenilenemez plan; deneme sayilmaz). Kur artik yenilemeyi atlatmaz: tutar sabit TL.
    */
   async chargeStoredCard(userId: string): Promise<{ result: 'success' | 'failed' | 'pending' | 'skipped'; reason?: string }> {
     // Test modunda kayitli karttan cekim de test islemi olur: para toplanmaz
@@ -472,8 +476,7 @@ export class PaytrService {
     });
     const cycle = cycleFromDescription(lastPaid?.description);
 
-    const fx = await this.fx.getRate();
-    if (fx.stale) return { result: 'skipped', reason: 'kur bayat' };
+    // 24.12.2026: tutar sabit TL — eskiden kur bayatken yenileme 'skipped' (kur bayat) donuyordu.
     // planId kullanicinin MEVCUT plani: yenileme (satistan kalkan Ajans dahil — getPlanDetails)
     const plan = await this.getPlanPriceForUser(userId, planId, cycle, { renewal: true });
 
@@ -485,11 +488,10 @@ export class PaytrService {
         paytrTransactionId: merchantOid,
         amount: plan.price,
         currency: 'TRY',
-        amountUsd: plan.priceUsd,
-        fxRate: plan.fxRate,
+        // amountUsd / fxRate null: sabit TL
         status: 'PENDING',
         isRenewal: true,
-        description: capInvoiceDescription(`RanksUp ${plan.name} — ${cycle} yenileme ($${plan.priceUsd} @ ${plan.fxRate})`),
+        description: capInvoiceDescription(invoiceDescription(plan.name, cycle, plan.price, { renewal: true })),
       },
     });
 
@@ -742,6 +744,11 @@ export class PaytrService {
           siteQuota: purchased?.sites ?? 0,
           // Aylik AI gorunurluk calistirma tavani (QuotaService citationTests ile ayni sayi)
           runQuota: purchased?.aiRunsPerMonth ?? 0,
+          // Siparis teyidi (6563 md. 4/1-b; Mesafeli Sozlesmeler Yon.): tutar, siparis no ve
+          // onaylanan sozlesme metinlerinin baglantilari e-postayla kalici olarak iletilir.
+          amountTry: Number(invoice.amount),
+          orderNo: invoice.paytrTransactionId ?? '',
+          sozlesmeSurumu: invoice.sozlesmeSurumu ?? '',
         },
       }).catch((err) => this.log.warn(`plan_upgraded mail: ${err.message}`));
     }
@@ -970,21 +977,18 @@ export class PaytrService {
   }
 
   /**
-   * 2026-05 Premium Pricing — fiyatlar billing.service.ts BASE_PLANS ile senkron.
-   * Mevcut grandfathered kullanicilar getPlanPriceForUser ile eski fiyati alir.
-   */
-  /**
-   * Plan detayi — fiyat USD kanonik, tahsilat TL.
+   * Plan detayi — fiyat SABIT TL, KDV dahil (plans.ts monthly_try / annual_try).
    *
    * ONEMLI: Fiyat listesi burada TEKRAR TANIMLANMAZ; plans.ts tek kaynaktir.
    * Onceden bu metotta ayri bir TL fiyat sabiti duruyordu ve billing.service
    * icindeki listeyle ayrisma riski vardi — kullaniciya bir fiyat gosterilip
    * kartindan baska tutar cekilebilirdi.
    *
-   * TL tutari SIPARIS ANINDAKI kurla hesaplanir ve faturaya yazilir; boylece
-   * odeme ile fatura arasinda kur farki olusmaz.
+   * 24.12.2026: tutar kurla CARPILMAZ (32 sayili Karar md. 4/g: yurt ici yazilimda dovize endeksli
+   * bedel yasak). Fiyat sayfasinda gorulen TL tutari karttan cekilen tutarla birebir aynidir; kur
+   * oynasa da TCMB'ye ulasilamasa da degismez.
    */
-  private async getPlanDetails(planId: string, cycle: 'monthly' | 'annual', opts: { renewal?: boolean } = {}) {
+  private getPlanDetails(planId: string, cycle: 'monthly' | 'annual', opts: { renewal?: boolean } = {}) {
     const p = findPlan(planId);
     if (!p) throw new BadRequestException(`Bilinmeyen plan: ${planId}`);
 
@@ -1005,18 +1009,13 @@ export class PaytrService {
       );
     }
 
-    const usd = cycle === 'annual' ? p.annual_usd : p.monthly_usd;
-    if (usd <= 0) throw new BadRequestException(`${p.name_tr} plani satin alinamaz`);
+    const priceTry = cycle === 'annual' ? p.annual_try : p.monthly_try;
+    if (priceTry <= 0) throw new BadRequestException(`${p.name_tr} plani satin alinamaz`);
 
-    const fx = await this.fx.getRate();
     return {
       name: p.name_tr,
-      /** PayTR'ye gidecek TL tutari */
-      price: Math.round(usd * fx.rate),
-      priceUsd: usd,
-      fxRate: fx.rate,
-      fxSource: fx.source,
-      fxStale: fx.stale,
+      /** PayTR'ye gidecek TL tutari — plans.ts'teki sabit fiyatin kendisi */
+      price: priceTry,
     };
   }
 
@@ -1030,40 +1029,27 @@ export class PaytrService {
     cycle: 'monthly' | 'annual',
     /** renewal: kullanicinin MEVCUT planinin yenilemesi (satistan kalkan plan da yenilenir — getPlanDetails) */
     opts: { renewal?: boolean } = {},
-  ): Promise<{ name: string; price: number; priceUsd: number; fxRate: number; isGrandfathered: boolean }> {
+  ): Promise<{ name: string; price: number; isGrandfathered: boolean }> {
     const user = await this.prisma.user.findUniqueOrThrow({
       where: { id: userId },
       select: { grandfatheredUntil: true, legacyMonthlyPriceTry: true },
     });
 
-    const fresh = await this.getPlanDetails(planId, cycle, opts);
+    const fresh = this.getPlanDetails(planId, cycle, opts);
     const now = new Date();
     const isGrandfathered = !!(user.grandfatheredUntil && user.grandfatheredUntil > now);
 
     // KORUNAN FIYAT TL SABITTIR ve kurdan etkilenmez — musteriye "su fiyattan
-    // devam edeceksin" sozu TL cinsinden verilmisti. USD karsiligi bilgi
-    // amacli, gunun kuruyla geriye dogru hesaplanir.
+    // devam edeceksin" sozu TL cinsinden verilmisti.
     if (isGrandfathered && user.legacyMonthlyPriceTry) {
       const priceTry = cycle === 'annual'
         ? user.legacyMonthlyPriceTry * 10   // 2 ay bedava, eski fiyat uzerinden
         : user.legacyMonthlyPriceTry;
-      return {
-        name: fresh.name,
-        price: priceTry,
-        priceUsd: Math.round((priceTry / fresh.fxRate) * 100) / 100,
-        fxRate: fresh.fxRate,
-        isGrandfathered: true,
-      };
+      return { name: fresh.name, price: priceTry, isGrandfathered: true };
     }
 
-    // Grandfathering bitmis veya yok -> gunun kuruyla yeni fiyat
-    return {
-      name: fresh.name,
-      price: fresh.price,
-      priceUsd: fresh.priceUsd,
-      fxRate: fresh.fxRate,
-      isGrandfathered: false,
-    };
+    // Grandfathering bitmis veya yok -> plans.ts'teki guncel sabit TL fiyat
+    return { name: fresh.name, price: fresh.price, isGrandfathered: false };
   }
 
   /** PayTR success callback — credit pack PAID'e çevir, kullanıcıya kullanım hakkı aç. */

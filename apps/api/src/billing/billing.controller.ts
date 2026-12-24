@@ -45,8 +45,8 @@ export class BillingController {
 
   /**
    * GET /api/billing/plans — herkes plan listesini görebilir.
-   * Fiyat USD kanonik; `monthlyTry`/`annualTry` gunun TCMB kuruyla hesaplanir.
-   * `fx` alani UI dipnotu icin kur + cekilme zamani + bayat mi bilgisini tasir.
+   * Fiyat sabit TL, KDV dahil (`monthly`/`annual`, `currency: 'TRY'`; `monthlyTry`/`annualTry` ayni
+   * tutar, geri uyum). `fx` alani yalniz Ingilizce sayfadaki "≈ $X" bilgi notu icindir; tahsilati etkilemez.
    * `checkout`: satin alma acik mi (PayTR test modunda kapali) — fiyat sayfasi
    * butonlari bununla kilitlenir. Herkese acik uc oturumu tanimaz, bu yuzden
    * anonim ziyaretci karari; hesaba ozel karar (test modunda yonetici acik) /current'ta.
@@ -127,6 +127,8 @@ export class BillingController {
       userName: string;
       userPhone?: string;
       userAddress?: string;
+      /** On Bilgilendirme Formu + Mesafeli Satis Sozlesmesi onay kutusu (paytr.service zorunlu tutar) */
+      sozlesmeOnayi?: boolean;
     },
   ) {
     ensureSelf(req, body.userId);

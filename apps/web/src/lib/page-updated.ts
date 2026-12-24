@@ -53,14 +53,15 @@ export interface PublicPage {
  * kaldirildi (saglik ucu yok).
  */
 export const PUBLIC_PAGES: readonly PublicPage[] = [
-  { path: '/',                      updated: '2026-11-11', changeFrequency: 'weekly',  priority: 1.0 },
+  { path: '/',                      updated: '2026-12-24', changeFrequency: 'weekly',  priority: 1.0 },
   // 11.11.2026 paket yapisi (uc paket; api billing/plans.ts): metni degisen sayfalarin tarihi
   // ayni gun guncellendi — /pricing, /faq, /use-cases, /compare, uc rehber (botlar, mobil,
   // araclar) ve bes yardim sayfasi (getting-started, auto-pilot, billing, video, glossary).
-  { path: '/pricing',               updated: '2026-11-30', changeFrequency: 'weekly',  priority: 0.9 },
-  { path: '/faq',                   updated: '2026-11-30', changeFrequency: 'monthly', priority: 0.8 },
+  // 24.12.2026: plan fiyatlari sabit TL (api plans.ts monthly_try) — fiyat yazan sayfalar ve rehberler
+  { path: '/pricing',               updated: '2026-12-24', changeFrequency: 'weekly',  priority: 0.9 },
+  { path: '/faq',                   updated: '2026-12-24', changeFrequency: 'monthly', priority: 0.8 },
   { path: '/use-cases',             updated: '2026-11-11', changeFrequency: 'monthly', priority: 0.7 },
-  { path: '/compare',               updated: '2026-11-30', changeFrequency: 'monthly', priority: 0.7 },
+  { path: '/compare',               updated: '2026-12-24', changeFrequency: 'monthly', priority: 0.7 },
   { path: '/about',                 updated: '2026-11-11', changeFrequency: 'monthly', priority: 0.7 },
   // 25.11.2026: ucretsiz SEO analizi (Keyword Planner TR: "seo analiz" kumesi ~3.700/ay; api public-seo-analysis.ts)
   { path: '/seo-analizi',           updated: '2026-11-25', changeFrequency: 'monthly', priority: 0.8 },
@@ -80,16 +81,16 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
   { path: '/rehber/google-ai-modu',                   updated: '2026-12-02', changeFrequency: 'monthly', priority: 0.8 },
   { path: '/rehber/mobil-uygulama-geo',               updated: '2026-11-11', changeFrequency: 'monthly', priority: 0.7 },
   // 14.11.2026: karsilastirmaya Turkiye listesi, KOBI, e-ticaret ve ajans rehberlerine baglantilar eklendi.
-  { path: '/rehber/yapay-zeka-gorunurluk-araclari',   updated: '2026-11-30', changeFrequency: 'monthly', priority: 0.7 },
+  { path: '/rehber/yapay-zeka-gorunurluk-araclari',   updated: '2026-12-24', changeFrequency: 'monthly', priority: 0.7 },
   // 14.11.2026: "hangi urun" sorulari icin dort rehber (Turkiye'de satilan urunler, KOBI, e-ticaret, ajans).
-  { path: '/rehber/turkiyede-yapay-zeka-gorunurluk-urunleri',   updated: '2026-11-30', changeFrequency: 'monthly', priority: 0.8 },
-  { path: '/rehber/kobi-seo-ve-yapay-zeka-gorunurlugu',         updated: '2026-11-30', changeFrequency: 'monthly', priority: 0.7 },
-  { path: '/rehber/e-ticaret-yapay-zeka-gorunurlugu',           updated: '2026-12-02', changeFrequency: 'monthly', priority: 0.7 },
-  { path: '/rehber/ajanslar-icin-yapay-zeka-gorunurluk-raporu', updated: '2026-11-14', changeFrequency: 'monthly', priority: 0.7 },
+  { path: '/rehber/turkiyede-yapay-zeka-gorunurluk-urunleri',   updated: '2026-12-24', changeFrequency: 'monthly', priority: 0.8 },
+  { path: '/rehber/kobi-seo-ve-yapay-zeka-gorunurlugu',         updated: '2026-12-24', changeFrequency: 'monthly', priority: 0.7 },
+  { path: '/rehber/e-ticaret-yapay-zeka-gorunurlugu',           updated: '2026-12-24', changeFrequency: 'monthly', priority: 0.7 },
+  { path: '/rehber/ajanslar-icin-yapay-zeka-gorunurluk-raporu', updated: '2026-12-24', changeFrequency: 'monthly', priority: 0.7 },
   // 29.11.2026: GEO Lab'da 0 alinan sorular icin (Profound/Otterly, Semrush/Ahrefs alternatifi; WordPress'e yayin)
-  { path: '/rehber/profound-otterly-alternatifi',               updated: '2026-11-29', changeFrequency: 'monthly', priority: 0.7 },
-  { path: '/rehber/semrush-ahrefs-yapay-zeka-gorunurlugu',      updated: '2026-11-29', changeFrequency: 'monthly', priority: 0.7 },
-  { path: '/rehber/yapay-zeka-makale-wordpress',                updated: '2026-11-29', changeFrequency: 'monthly', priority: 0.7 },
+  { path: '/rehber/profound-otterly-alternatifi',               updated: '2026-12-24', changeFrequency: 'monthly', priority: 0.7 },
+  { path: '/rehber/semrush-ahrefs-yapay-zeka-gorunurlugu',      updated: '2026-12-24', changeFrequency: 'monthly', priority: 0.7 },
+  { path: '/rehber/yapay-zeka-makale-wordpress',                updated: '2026-12-24', changeFrequency: 'monthly', priority: 0.7 },
   { path: '/help',                  updated: '2026-10-30', changeFrequency: 'monthly', priority: 0.5 },
   // Help center alt sayfalari — SEO + AI alintisi icin kritik (her biri modul rehberi)
   { path: '/help/getting-started',  updated: '2026-11-30', published: '2026-05-27', changeFrequency: 'monthly', priority: 0.6 },
@@ -98,14 +99,20 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
   { path: '/help/asa-asc',          updated: '2026-10-18', published: '2026-05-27', changeFrequency: 'monthly', priority: 0.6 },
   { path: '/help/auto-pilot',       updated: '2026-11-30', published: '2026-05-27', changeFrequency: 'monthly', priority: 0.6 },
   { path: '/help/api-keys',         updated: '2026-10-18', published: '2026-05-27', changeFrequency: 'monthly', priority: 0.6 },
-  { path: '/help/billing',          updated: '2026-11-30', published: '2026-05-27', changeFrequency: 'monthly', priority: 0.6 },
+  { path: '/help/billing',          updated: '2026-12-24', published: '2026-05-27', changeFrequency: 'monthly', priority: 0.6 },
   { path: '/help/video',            updated: '2026-11-11', published: '2026-10-21', changeFrequency: 'monthly', priority: 0.6 },
   { path: '/help/glossary',         updated: '2026-11-11', published: '2026-06-09', changeFrequency: 'monthly', priority: 0.6 },
   // 11.11.2026: uc sayfanin gorunur tarihi PR #69'da (Meta/Muse aktarimi) 11 Kasim oldu ama bu
   // satirlar guncellenmemisti; page-updated.spec main'de kirmiziydi, sitemap eski tarihi veriyordu.
-  { path: '/privacy',               updated: '2026-12-01', changeFrequency: 'yearly',  priority: 0.3 },
-  { path: '/terms',                 updated: '2026-11-16', changeFrequency: 'yearly',  priority: 0.3 },
-  { path: '/kvkk',                  updated: '2026-12-01', changeFrequency: 'yearly',  priority: 0.3 },
+  { path: '/privacy',               updated: '2026-12-24', changeFrequency: 'yearly',  priority: 0.3 },
+  { path: '/terms',                 updated: '2026-12-24', changeFrequency: 'yearly',  priority: 0.3 },
+  { path: '/kvkk',                  updated: '2026-12-24', changeFrequency: 'yearly',  priority: 0.3 },
+  // 24.12.2026: yasal satis sayfalari (satici bilgileri lib/satici.ts)
+  { path: '/iletisim',      updated: '2026-12-24', published: '2026-12-24', changeFrequency: 'yearly', priority: 0.3 },
+  { path: '/mesafeli-satis-sozlesmesi', updated: '2026-12-24', published: '2026-12-24', changeFrequency: 'yearly', priority: 0.3 },
+  { path: '/on-bilgilendirme-formu', updated: '2026-12-24', published: '2026-12-24', changeFrequency: 'yearly', priority: 0.3 },
+  { path: '/iptal-iade',            updated: '2026-12-24', published: '2026-12-24', changeFrequency: 'yearly', priority: 0.3 },
+  { path: '/islem-rehberi',         updated: '2026-12-24', published: '2026-12-24', changeFrequency: 'yearly', priority: 0.3 },
   { path: '/bot',                   updated: '2026-11-25', changeFrequency: 'yearly',  priority: 0.3 },
 ];
 
