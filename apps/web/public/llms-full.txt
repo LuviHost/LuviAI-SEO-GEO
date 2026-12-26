@@ -4,13 +4,14 @@
 
 Bu dosya https://ranksup.ai/llms.txt dosyasının ayrıntılı sürümüdür. Yalnızca bugün üründe çalışan özellikleri anlatır; fiyat ve plan sınırları ürünün plan tanımıyla aynıdır.
 
-Son güncelleme: 24 Aralık 2026 · RanksUp Ekibi
+Son güncelleme: 26 Aralık 2026 · RanksUp Ekibi
 
 Tek sayfalık ürün özeti (plan verisinden üretilir): https://ranksup.ai/ranksup.md
 
 ## Marka
 
 - **Resmi ad**: RanksUp
+- **Kurucu**: Emir Burgazlı, https://burgazli.com/hakkimda/
 - **Adres**: https://ranksup.ai
 - **Arayüz dili**: panel Türkçe; tanıtım sayfaları Türkçe ve İngilizce. Makale dili: Türkçe ya da İngilizce
 - **Ödeme**: Havale / EFT (kartla ödeme yakında). Fiyatlar sabit TL, KDV dahil. Satıcı bilgileri: https://ranksup.ai/iletisim
