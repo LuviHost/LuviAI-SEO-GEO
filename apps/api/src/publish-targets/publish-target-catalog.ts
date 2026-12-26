@@ -127,7 +127,7 @@ export function publishTargetCatalog(): PublishTargetCatalogEntry[] {
       icon: '🐙',
       description: 'Hugo, Jekyll, Astro, MDX siteler',
       fields: [
-        { key: 'token', label: 'Personal Access Token', type: 'password', required: true, hint: 'repo scope yetkili PAT' },
+        { key: 'token', label: 'Personal Access Token', type: 'password', required: true, hint: 'Klasik token: repo izni. Ayrıntılı (fine-grained) token: Contents ve Pull requests için Read and write.' },
         { key: 'owner', label: 'Owner / org', type: 'text', placeholder: 'kullaniciAdi', required: true },
         { key: 'repo', label: 'Repository', type: 'text', required: true },
         { key: 'branch', label: 'Branch', type: 'text', default: 'main' },
@@ -136,6 +136,8 @@ export function publishTargetCatalog(): PublishTargetCatalogEntry[] {
         // Adaptor contentPath'i okur (eski kayitlarda path); bas/son "/" atilir (github.ts)
         { key: 'contentPath', label: 'İçerik klasörü', type: 'text', placeholder: 'content/posts', required: true, hint: 'Depo kökünden klasör yolu. Yazı bu klasöre <slug>.md olarak eklenir.' },
         { key: 'commitMessage', label: 'Commit mesaj şablonu', type: 'text', default: 'feat(blog): {title}', hint: '{title} yazının başlığıyla değiştirilir.' },
+        // github.ts githubPublishMode: 'pull_request' disindaki her deger eski davranis (commit)
+        { key: 'publishMode', label: 'Yayın biçimi', type: 'select', options: [{ value: 'commit', label: 'Doğrudan dala yaz' }, { value: 'pull_request', label: 'Pull request aç (inceleyip birleştirince yayına girer)' }], default: 'commit', hint: 'Pull request seçilirse her yazı ranksup/<slug> dalına yazılır ve Branch alanındaki dala PR açılır. Aynı yazı yeniden yayınlanırsa açık PR güncellenir.' },
       ],
     },
     {

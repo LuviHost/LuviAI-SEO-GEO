@@ -71,3 +71,92 @@ describe('GithubAdapter — katalog alanlari', () => {
     expect(put.body.branch).toBe('main');
   });
 });
+
+/**
+ * PR modu (publishMode: 'pull_request') — sahte GitHub: dal/PR durumu parametreyle verilir.
+ * Yollar (GitHub REST): GET git/ref/heads/<dal>, POST git/refs, PATCH git/refs/heads/<dal>,
+ * GET pulls?head=..., POST pulls, GET/PUT contents/<yol>.
+ */
+function stubGithubPr(opts: { branchExists: boolean; openPr: boolean; fileOnBranch?: boolean }): Call[] {
+  const calls: Call[] = [];
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    const method = String(init?.method ?? 'GET').toUpperCase();
+    calls.push({ url: String(url), method, body: init?.body ? JSON.parse(String(init.body)) : null });
+    const json = (status: number, data: unknown) =>
+      new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8' } });
+    const path = decodeURIComponent(new URL(String(url)).pathname);
+    if (method === 'GET' && path === '/repos/o/r/git/ref/heads/main') return json(200, { object: { sha: 'base-sha' } });
+    if (method === 'GET' && path.startsWith('/repos/o/r/git/ref/heads/ranksup/')) {
+      return opts.branchExists ? json(200, { object: { sha: 'eski-sha' } }) : json(404, { message: 'Not Found' });
+    }
+    if (method === 'POST' && path === '/repos/o/r/git/refs') return json(201, {});
+    if (method === 'PATCH' && path.startsWith('/repos/o/r/git/refs/heads/ranksup/')) return json(200, {});
+    if (method === 'GET' && path === '/repos/o/r/pulls') {
+      return json(200, opts.openPr ? [{ number: 7, html_url: 'https://github.com/o/r/pull/7' }] : []);
+    }
+    if (method === 'POST' && path === '/repos/o/r/pulls') return json(201, { number: 8, html_url: 'https://github.com/o/r/pull/8' });
+    if (method === 'GET' && path.startsWith('/repos/o/r/contents/')) {
+      return opts.fileOnBranch ? json(200, { sha: 'dosya-sha' }) : json(404, { message: 'Not Found' });
+    }
+    if (method === 'PUT' && path.startsWith('/repos/o/r/contents/')) return json(201, { content: { html_url: 'x' }, commit: { sha: 'yeni-commit' } });
+    return json(500, { message: `beklenmeyen istek ${method} ${path}` });
+  }));
+  return calls;
+}
+
+const prConfig = { contentPath: 'content/posts', publishMode: 'pull_request' };
+
+describe('GithubAdapter — pull request modu', () => {
+  it('dal yoksa base\'ten acilir, dosya o dala yazilir, PR acilir; kayda PR adresi yazilir', async () => {
+    const calls = stubGithubPr({ branchExists: false, openPr: false });
+    const r = await new GithubAdapter(creds, prConfig).publish(payload);
+    expect(r).toEqual({ ok: true, externalUrl: 'https://github.com/o/r/pull/8', externalId: 'yeni-commit' });
+
+    const createRef = calls.find((c) => c.method === 'POST' && c.url.includes('/git/refs'))!;
+    expect(createRef.body).toEqual({ ref: 'refs/heads/ranksup/yazi', sha: 'base-sha' });
+
+    const put = calls.find((c) => c.method === 'PUT')!;
+    expect(filePathOf(put)).toBe('content/posts/yazi.md');
+    expect(put.body.branch).toBe('ranksup/yazi');
+    expect(put.body.sha).toBeUndefined();
+
+    const pr = calls.find((c) => c.method === 'POST' && new URL(c.url).pathname === '/repos/o/r/pulls')!;
+    expect(pr.body.head).toBe('ranksup/yazi');
+    expect(pr.body.base).toBe('main');
+    // Dogrudan dala yazilmaz
+    expect(calls.some((c) => c.method === 'PUT' && c.body?.branch === 'main')).toBe(false);
+  });
+
+  it('acik PR varsa ayni dala yazilir, yeni PR acilmaz, dal sifirlanmaz', async () => {
+    const calls = stubGithubPr({ branchExists: true, openPr: true, fileOnBranch: true });
+    const r = await new GithubAdapter(creds, prConfig).publish(payload);
+    expect(r).toEqual({ ok: true, externalUrl: 'https://github.com/o/r/pull/7', externalId: 'yeni-commit' });
+    expect(calls.find((c) => c.method === 'PUT')!.body.sha).toBe('dosya-sha');
+    expect(calls.some((c) => c.method === 'POST' && new URL(c.url).pathname === '/repos/o/r/pulls')).toBe(false);
+    expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
+  });
+
+  it('dal var ama acik PR yoksa (onceki birlestirildi) dal base\'in son haline cekilir ve yeni PR acilir', async () => {
+    const calls = stubGithubPr({ branchExists: true, openPr: false });
+    const r = await new GithubAdapter(creds, prConfig).publish(payload);
+    expect(r.externalUrl).toBe('https://github.com/o/r/pull/8');
+    const patch = calls.find((c) => c.method === 'PATCH')!;
+    expect(patch.body).toEqual({ sha: 'base-sha', force: true });
+  });
+
+  it('publishMode yoksa ya da bilinmiyorsa eski davranis: dogrudan dala commit', async () => {
+    const calls = stubGithub();
+    await new GithubAdapter(creds, { contentPath: 'x', publishMode: 'bilinmeyen' }).publish(payload);
+    expect(calls.find((c) => c.method === 'PUT')!.body.branch).toBe('main');
+    expect(calls.some((c) => c.url.includes('/pulls'))).toBe(false);
+  });
+});
+
+describe('githubReviewBranch', () => {
+  it('slug git ref adina uygun hale getirilir', async () => {
+    const { githubReviewBranch } = await import('@luviai/adapters');
+    expect(githubReviewBranch('yapay-zeka-rehberi')).toBe('ranksup/yapay-zeka-rehberi');
+    expect(githubReviewBranch('Kötü Ad..~^:?')).toBe('ranksup/k-t-ad');
+    expect(githubReviewBranch('')).toBe('ranksup/yazi');
+  });
+});
