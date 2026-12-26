@@ -3015,14 +3015,14 @@ export const api = {
     }),
 
   /** /ucretsiz-analiz tarama adimi: ana sayfa okunur (olcum yok, kayit yok) */
-  analizOnKontrol: (domain: string, kaynak?: string | null) =>
+  analizOnKontrol: (domain: string, kaynak?: string | null, turnstileToken?: string) =>
     request<{ domain: string; brand: string; title: string; okundu: boolean }>('/public/analiz-talebi/on-kontrol', {
       method: 'POST',
-      body: JSON.stringify({ domain, kaynak }),
+      body: JSON.stringify({ domain, kaynak, turnstileToken }),
     }),
 
   /** /ucretsiz-analiz talebi: site + e-posta kaydedilir, OLCUM YAPILMAZ (api analiz-talebi) */
-  analizTalebi: (g: { domain: string; email: string; pazarlamaIzni: boolean; kaynak?: string | null; marka?: string | null }) =>
+  analizTalebi: (g: { domain: string; email: string; pazarlamaIzni: boolean; kaynak?: string | null; marka?: string | null; turnstileToken?: string }) =>
     request<{ ok: true; domain: string }>('/public/analiz-talebi', {
       method: 'POST',
       body: JSON.stringify(g),
@@ -3046,8 +3046,8 @@ export const api = {
     }),
 
   /** Ucretsiz SEO analizi (ranksup.ai/seo-analizi) — api audit/public-seo-analysis */
-  publicSeoAnalysisStart: (domain: string) =>
-    request<PublicSeoAnalysis>('/public/seo-analiz', { method: 'POST', body: JSON.stringify({ domain }) }),
+  publicSeoAnalysisStart: (domain: string, turnstileToken?: string) =>
+    request<PublicSeoAnalysis>('/public/seo-analiz', { method: 'POST', body: JSON.stringify({ domain, turnstileToken }) }),
   publicSeoAnalysisGet: (id: string) =>
     request<PublicSeoAnalysis>(`/public/seo-analiz/${encodeURIComponent(id)}`),
   /** Sonucu gormek icin e-posta (pazarlamaIzni: ticari ileti onayi, isteğe bagli) */

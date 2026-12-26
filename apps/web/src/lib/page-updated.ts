@@ -104,9 +104,9 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
   { path: '/help/glossary',         updated: '2026-11-11', published: '2026-06-09', changeFrequency: 'monthly', priority: 0.6 },
   // 11.11.2026: uc sayfanin gorunur tarihi PR #69'da (Meta/Muse aktarimi) 11 Kasim oldu ama bu
   // satirlar guncellenmemisti; page-updated.spec main'de kirmiziydi, sitemap eski tarihi veriyordu.
-  { path: '/privacy',               updated: '2026-12-24', changeFrequency: 'yearly',  priority: 0.3 },
+  { path: '/privacy',               updated: '2026-12-26', changeFrequency: 'yearly',  priority: 0.3 },
   { path: '/terms',                 updated: '2026-12-24', changeFrequency: 'yearly',  priority: 0.3 },
-  { path: '/kvkk',                  updated: '2026-12-24', changeFrequency: 'yearly',  priority: 0.3 },
+  { path: '/kvkk',                  updated: '2026-12-26', changeFrequency: 'yearly',  priority: 0.3 },
   // 24.12.2026: yasal satis sayfalari (satici bilgileri lib/satici.ts)
   { path: '/iletisim',      updated: '2026-12-24', published: '2026-12-24', changeFrequency: 'yearly', priority: 0.3 },
   { path: '/mesafeli-satis-sozlesmesi', updated: '2026-12-24', published: '2026-12-24', changeFrequency: 'yearly', priority: 0.3 },

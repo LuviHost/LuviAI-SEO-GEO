@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Loader2 } from 'lucide-react';
 import { api, type PublicSeoAnalysis, type PublicSeoFinding } from '@/lib/api';
 import { useT } from '@/lib/i18n';
+import { TURNSTILE_KUTU_SINIFI, useTurnstile } from '@/lib/use-turnstile';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { AiVisibilityChecker } from '@/components/landing/ai-visibility-checker';
@@ -245,6 +246,7 @@ export function SeoAnalizAraci() {
   const [gonderiliyor, setGonderiliyor] = useState(false);
   const zamanlayici = useRef<ReturnType<typeof setTimeout> | null>(null);
   const baslangic = useRef(0);
+  const { kutuRef, jetonAl, isit } = useTurnstile('seo-analizi', locale);
 
   useEffect(() => () => { if (zamanlayici.current) clearTimeout(zamanlayici.current); }, []);
 
@@ -267,7 +269,7 @@ export function SeoAnalizAraci() {
     if (zamanlayici.current) clearTimeout(zamanlayici.current);
     setHata(null); setAnaliz(null); setGonderiliyor(true);
     try {
-      const d = await api.publicSeoAnalysisStart(domain.trim());
+      const d = await api.publicSeoAnalysisStart(domain.trim(), await jetonAl());
       setAnaliz(d);
       baslangic.current = Date.now();
       if (d.status === 'queued' || d.status === 'running') sor(d.id);
@@ -288,6 +290,7 @@ export function SeoAnalizAraci() {
           id="seo-analiz-alan"
           value={domain}
           onChange={(e) => setDomain(e.target.value)}
+          onFocus={isit}
           placeholder="ornek.com"
           inputMode="url"
           autoComplete="url"
@@ -299,6 +302,7 @@ export function SeoAnalizAraci() {
           {c.analizEt}
         </Button>
       </form>
+      <div ref={kutuRef} className={TURNSTILE_KUTU_SINIFI} />
       <p id="seo-analiz-ipucu" className="mt-3 text-xs text-muted-foreground">{c.ipucu}</p>
 
       <div aria-live="polite">

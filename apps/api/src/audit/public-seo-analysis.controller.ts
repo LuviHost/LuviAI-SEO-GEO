@@ -1,7 +1,8 @@
-import { Body, Controller, Get, HttpException, HttpStatus, NotFoundException, Param, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpException, HttpStatus, Logger, NotFoundException, Param, Post, Req } from '@nestjs/common';
 import type { Request } from 'express';
 import { Public } from '../auth/public.decorator.js';
 import { clientIp } from '../common/client-ip.js';
+import { insanDogrulamasiIste } from '../common/turnstile.js';
 import { PublicSeoAnalysisService } from './public-seo-analysis.service.js';
 
 /** Ucretsiz testle ayni kaba bot suzgeci (public-citation.controller isObviousBot) */
@@ -14,24 +15,28 @@ export function isObviousBotUa(ua: string): boolean {
 
 /**
  * Ucretsiz SEO analizi (ranksup.ai/seo-analizi):
- *   POST /api/public/seo-analiz      { domain } → { id, status, ... }  (onbellekte varsa dogrudan sonuc)
+ *   POST /api/public/seo-analiz      { domain, turnstileToken? } → { id, status, ... }  (onbellekte varsa dogrudan sonuc)
  *   GET  /api/public/seo-analiz/:id  → durum ve sonuc (istemci birkac saniyede bir sorar)
  * Sinirlar ve gerekce: public-seo-analysis.ts.
  */
 @Controller('public/seo-analiz')
 export class PublicSeoAnalysisController {
+  private readonly log = new Logger(PublicSeoAnalysisController.name);
+
   constructor(private readonly svc: PublicSeoAnalysisService) {}
 
   @Public()
   @Post()
-  async start(@Req() req: Request, @Body() body: { domain?: unknown }) {
+  async start(@Req() req: Request, @Body() body: { domain?: unknown; turnstileToken?: unknown }) {
     if (isObviousBotUa((req.headers['user-agent'] ?? '').toString())) {
       throw new HttpException('Bot tespit edildi', HttpStatus.FORBIDDEN);
     }
     if (!body?.domain || typeof body.domain !== 'string') {
       throw new HttpException('Alan adı gerekli', HttpStatus.BAD_REQUEST);
     }
-    return this.svc.start(body.domain, clientIp(req));
+    const ip = clientIp(req);
+    await insanDogrulamasiIste(body.turnstileToken, ip, this.log);
+    return this.svc.start(body.domain, ip);
   }
 
   /** Sonucu gormek icin e-posta: { email, pazarlamaIzni? } */

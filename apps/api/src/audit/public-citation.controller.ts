@@ -10,6 +10,7 @@ import { reportOfResult } from './public-check-report-email.js';
 import { QuotaService } from '../billing/quota.service.js';
 import { ownerEngines, ownerModelTier } from '../billing/plan-engines.js';
 import { clientIp } from '../common/client-ip.js';
+import { insanDogrulamasiIste, TURNSTILE_FAILED_MESSAGE, turnstileToken, verifyTurnstile } from '../common/turnstile.js';
 import {
   AttemptWindow,
   isMobileAppClient,
@@ -54,7 +55,6 @@ interface SubscribeBody {
   turnstileToken?: string;
 }
 
-/** Turnstile dogrulamasi tutmadiginda istemciye giden metin (check ve subscribe). */
 /** /ucretsiz-analiz IP basina 24 saatlik sinirlar: sayfa okuma (ucuz, ag istegi) ve talep */
 export const ANALIZ_ON_KONTROL_IP_GUNLUK = 30;
 export const ANALIZ_TALEP_IP_GUNLUK = 5;
@@ -64,7 +64,7 @@ export function guvenliKaynak(v: unknown): string | null {
   return typeof v === 'string' && /^[a-z0-9._-]{1,40}$/i.test(v) ? v.toLowerCase() : null;
 }
 
-export const TURNSTILE_FAILED_MESSAGE = 'İnsan doğrulaması başarısız. Sayfayı yenileyip tekrar deneyin.';
+export { TURNSTILE_FAILED_MESSAGE };
 
 /**
  * E-postadaki onay / abonelikten cikma linki basarisiz olunca web adresine
@@ -178,11 +178,11 @@ export class PublicCitationController {
 
     // 2) Turnstile (env-gated); token'siz mobil uygulama siki kademeyle gecer
     const ip = clientIp(req);
-    const token = typeof body?.turnstileToken === 'string' && body.turnstileToken.trim() ? body.turnstileToken : undefined;
+    const token = turnstileToken(body?.turnstileToken);
     const turnstileSecret = process.env.TURNSTILE_SECRET;
     const mobileWithoutToken = !!turnstileSecret && !token && isMobileAppClient(uaRaw);
     if (turnstileSecret && !mobileWithoutToken) {
-      const ok = await this.verifyTurnstile(token, ip, turnstileSecret);
+      const ok = await verifyTurnstile(token, ip, turnstileSecret, this.log);
       if (!ok) throw new HttpException(TURNSTILE_FAILED_MESSAGE, HttpStatus.FORBIDDEN);
     }
 
@@ -367,15 +367,16 @@ export class PublicCitationController {
   /** Domain icin son N snapshot — dashboard delta gosterimi icin */
   /**
    * POST /public/analiz-talebi/on-kontrol — /ucretsiz-analiz sayfasinin tarama adimi.
-   * Body: { domain }. Ana sayfa okunur, marka/baslik doner. OLCUM YOK, LLM YOK. Dogrulanan alan adi "Yarım kaldı" olarak yazilir (01.12.2026).
+   * Body: { domain, turnstileToken? }. Ana sayfa okunur, marka/baslik doner. OLCUM YOK, LLM YOK. Dogrulanan alan adi "Yarım kaldı" olarak yazilir (01.12.2026).
    */
   @Public()
   @Post('analiz-talebi/on-kontrol')
-  async analizOnKontrolu(@Req() req: Request, @Body() body: { domain?: unknown; kaynak?: unknown }): Promise<{ domain: string; brand: string; title: string; okundu: boolean }> {
+  async analizOnKontrolu(@Req() req: Request, @Body() body: { domain?: unknown; kaynak?: unknown; turnstileToken?: unknown }): Promise<{ domain: string; brand: string; title: string; okundu: boolean }> {
     if (this.isObviousBot((req.headers['user-agent'] ?? '').toString().toLowerCase())) {
       throw new HttpException('Bot tespit edildi', HttpStatus.FORBIDDEN);
     }
     const ip = clientIp(req);
+    await insanDogrulamasiIste(body?.turnstileToken, ip, this.log);
     if (!this.analizOnKontrol.take(ip || 'unknown', ANALIZ_ON_KONTROL_IP_GUNLUK)) {
       throw new HttpException('Çok fazla deneme yapıldı. Lütfen daha sonra tekrar deneyin.', HttpStatus.TOO_MANY_REQUESTS);
     }
@@ -390,13 +391,13 @@ export class PublicCitationController {
    * POST /public/analiz-talebi — site + e-posta birakilir (01.12.2026, sahip: "olcum baslatma,
    * sadece veri al; analiz sonucunu paylasacagiz de"). Ucretsiz testin aksine OLCUM YAPILMAZ,
    * para harcanmaz; kayit /admin/leads'e "Analiz talebi" olarak duser, yoneticiye haber gider.
-   * Body: { domain, email, pazarlamaIzni?, kaynak? }.
+   * Body: { domain, email, pazarlamaIzni?, kaynak?, turnstileToken? }.
    */
   @Public()
   @Post('analiz-talebi')
   async analizTalebi(
     @Req() req: Request,
-    @Body() body: { domain?: unknown; email?: unknown; pazarlamaIzni?: unknown; kaynak?: unknown; marka?: unknown },
+    @Body() body: { domain?: unknown; email?: unknown; pazarlamaIzni?: unknown; kaynak?: unknown; marka?: unknown; turnstileToken?: unknown },
   ): Promise<{ ok: true; domain: string }> {
     if (this.isObviousBot((req.headers['user-agent'] ?? '').toString().toLowerCase())) {
       throw new HttpException('Bot tespit edildi', HttpStatus.FORBIDDEN);
@@ -405,6 +406,7 @@ export class PublicCitationController {
     if (!email) throw new HttpException(KAPI_EPOSTA_MESAJI, HttpStatus.BAD_REQUEST);
     const { host } = this.citation.hostOf(body?.domain);
     const ip = clientIp(req);
+    await insanDogrulamasiIste(body?.turnstileToken, ip, this.log);
     if (!this.analizTalep.take(ip || 'unknown', ANALIZ_TALEP_IP_GUNLUK)) {
       throw new HttpException('Bugün için talep sınırına ulaşıldı. Yarın tekrar deneyebilirsiniz.', HttpStatus.TOO_MANY_REQUESTS);
     }
@@ -457,7 +459,7 @@ export class PublicCitationController {
     }
 
     const ip = clientIp(req);
-    const token = typeof body.turnstileToken === 'string' && body.turnstileToken.trim() ? body.turnstileToken : undefined;
+    const token = turnstileToken(body.turnstileToken);
     const turnstileSecret = process.env.TURNSTILE_SECRET;
     const mobileWithoutToken = !!turnstileSecret && !token && isMobileAppClient(ua);
 
@@ -465,7 +467,7 @@ export class PublicCitationController {
       throw new HttpException(SUBSCRIBE_IP_LIMIT_MESSAGE, HttpStatus.TOO_MANY_REQUESTS);
     }
     if (turnstileSecret && !mobileWithoutToken) {
-      const ok = await this.verifyTurnstile(token, ip, turnstileSecret);
+      const ok = await verifyTurnstile(token, ip, turnstileSecret, this.log);
       if (!ok) throw new HttpException(TURNSTILE_FAILED_MESSAGE, HttpStatus.FORBIDDEN);
     }
 
@@ -548,26 +550,5 @@ export class PublicCitationController {
       'lighthouse', 'pagespeed', 'headless',
     ];
     return botSignals.some((s) => ua.includes(s));
-  }
-
-  /** Cloudflare Turnstile siteverify endpoint */
-  private async verifyTurnstile(token: string | undefined, ip: string, secret: string): Promise<boolean> {
-    if (!token) return false;
-    try {
-      const form = new URLSearchParams();
-      form.append('secret', secret);
-      form.append('response', token);
-      if (ip) form.append('remoteip', ip);
-      const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: form.toString(),
-      });
-      const data = await res.json() as { success?: boolean };
-      return !!data.success;
-    } catch (err: any) {
-      this.log.warn(`Turnstile verify fail: ${err.message}`);
-      return false;
-    }
   }
 }

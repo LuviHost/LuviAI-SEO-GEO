@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, Loader2 } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import { trackCta, trackPageview } from '@/lib/landing-track';
+import { TURNSTILE_KUTU_SINIFI, useTurnstile } from '@/lib/use-turnstile';
 
 /**
  * /ucretsiz-analiz akışı (01.12.2026, sahip: "ölçüm başlatma, sadece veri al; analiz sonucunu
@@ -45,6 +46,7 @@ export function AnalizTalebiFormu() {
   const [gonderiliyor, setGonderiliyor] = useState(false);
   const kaynak = useRef<string | null>(null);
   const basladi = useRef(false);
+  const { kutuRef, jetonAl, isit } = useTurnstile('analiz-talebi');
 
   const adimYap = (i: number, d: AdimDurumu) => setAdimlar((a) => a.map((x, j) => (j === i ? d : x)));
 
@@ -55,8 +57,12 @@ export function AnalizTalebiFormu() {
     setAsama('taraniyor');
     setAdimlar(['suruyor', 'bekliyor', 'bekliyor']);
     trackCta('analiz_tara', { kaynak: kaynak.current });
-    const is = api.analizOnKontrol(temiz, kaynak.current);
     try {
+      // Robot kontrolu ilk adimin icinde; adimlar istek gidince ilerler
+      const jeton = await jetonAl();
+      const is = api.analizOnKontrol(temiz, kaynak.current, jeton);
+      // Hata adim beklemeleri sirasinda gelirse "yakalanmamis" sayilmasin; asagidaki await yakalar
+      is.catch(() => undefined);
       await bekle(ADIM_MIN_MS);
       adimYap(0, 'tamam');
       adimYap(1, 'suruyor');
@@ -97,7 +103,8 @@ export function AnalizTalebiFormu() {
     setGonderiliyor(true);
     setHata(null);
     try {
-      await api.analizTalebi({ domain: site.domain, email: email.trim(), pazarlamaIzni: izin, kaynak: kaynak.current, marka: site.brand });
+      const turnstileToken = await jetonAl();
+      await api.analizTalebi({ turnstileToken, domain: site.domain, email: email.trim(), pazarlamaIzni: izin, kaynak: kaynak.current, marka: site.brand });
       trackCta('analiz_talebi', { kaynak: kaynak.current, pazarlama: izin });
       setAsama('tamam');
     } catch (err) {
@@ -140,6 +147,7 @@ export function AnalizTalebiFormu() {
             id="analiz-alan"
             value={alan}
             onChange={(e) => setAlan(e.target.value)}
+            onFocus={isit}
             placeholder="siteniz.com"
             inputMode="url"
             autoComplete="url"
@@ -215,6 +223,8 @@ export function AnalizTalebiFormu() {
           )}
         </div>
       )}
+
+      <div ref={kutuRef} className={TURNSTILE_KUTU_SINIFI} />
 
       {hata && (
         <p role="alert" className="mt-4 rounded-md border border-danger/30 bg-danger/10 p-3 text-sm text-danger">{hata}</p>
