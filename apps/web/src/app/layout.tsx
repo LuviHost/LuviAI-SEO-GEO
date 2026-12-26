@@ -9,6 +9,7 @@ import { RefTracker } from '@/components/ref-tracker';
 import { SignupEvent } from '@/components/signup-event';
 import { InternalTrafficMark } from '@/components/internal-traffic-mark';
 import { fontVariables } from '@/lib/fonts';
+import { KURUCU_JSONLD } from '@/lib/kurucu';
 
 // Microsoft Clarity project ID — heatmap + session recording.
 // Default to RanksUp production project; .env'den override edilebilir (staging için ayrı ID).
@@ -172,6 +173,7 @@ const orgJsonLd = {
       ],
       description: DESCRIPTION,
       foundingDate: '2026',
+      founder: KURUCU_JSONLD,
       areaServed: { '@type': 'Country', name: 'Turkey' },
       knowsAbout: [
         'Search Engine Optimization',

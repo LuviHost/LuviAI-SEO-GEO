@@ -62,7 +62,7 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
   { path: '/faq',                   updated: '2026-12-24', changeFrequency: 'monthly', priority: 0.8 },
   { path: '/use-cases',             updated: '2026-11-11', changeFrequency: 'monthly', priority: 0.7 },
   { path: '/compare',               updated: '2026-12-24', changeFrequency: 'monthly', priority: 0.7 },
-  { path: '/about',                 updated: '2026-11-11', changeFrequency: 'monthly', priority: 0.7 },
+  { path: '/about',                 updated: '2026-12-26', changeFrequency: 'monthly', priority: 0.7 },
   // 25.11.2026: ucretsiz SEO analizi (Keyword Planner TR: "seo analiz" kumesi ~3.700/ay; api public-seo-analysis.ts)
   { path: '/seo-analizi',           updated: '2026-11-25', changeFrequency: 'monthly', priority: 0.8 },
   // Rehber (GEO icerik merkezi) — icerik content/rehber/*.ts; kaynaklar yeniden kontrol

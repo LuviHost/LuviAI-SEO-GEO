@@ -1,3 +1,4 @@
+import { KURUCU_JSONLD } from '@/lib/kurucu';
 import { AboutGovde } from './about-govde';
 
 const SITE_URL = 'https://ranksup.ai';
@@ -23,6 +24,7 @@ const aboutJsonLd = {
       legalName: 'Emirhan Burgazlı',
       url: SITE_URL,
       foundingDate: '2026',
+      founder: KURUCU_JSONLD,
       foundingLocation: { '@type': 'Place', name: 'Türkiye' },
       areaServed: { '@type': 'Country', name: 'Turkey' },
       knowsLanguage: ['Turkish', 'English'],

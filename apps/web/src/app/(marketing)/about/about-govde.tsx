@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { Check } from 'lucide-react';
 import { Breadcrumbs } from '@/components/breadcrumbs';
+import { KURUCU } from '@/lib/kurucu';
 import { VITRIN_WRAP } from '@/lib/vitrin';
 import { useT } from '@/lib/i18n';
 
@@ -33,6 +34,7 @@ const COPY = {
     // karari); RanksUp'i isleten sahis isletmesi, satici bilgileri /iletisim'de (PayTR yeniden basvurusu).
     hikaye1: ['RanksUp, 2026\'da Bursa\'da kurulan bir şahıs işletmesinin markasıdır; satıcı bilgileri ', ' sayfasında. Müşterilerimizin "site açtım ama ne içerik üreteceğim?" sorusu bizi bu platformu inşa etmeye yönlendirdi.'],
     hikayeLink: 'İletişim',
+    kurucu: ['RanksUp’ı ', ' kurdu ve geliştiriyor.'],
     hikaye2: 'Yapay zekanın içerik üretiminde sıradan, klişe ve marka kimliği zayıf çıktılar verdiğini gördük. Bu sorunları çözmek için 5 ajanlı üretim hattını, yayın öncesi kalite kapısını ve her site için ayrı marka beynini kurduk.',
     guvenBaslik: 'Neden bize güvenebilirsin',
     guven: [
@@ -68,6 +70,7 @@ const COPY = {
     hikayeBaslik: 'Our story',
     hikaye1: ['RanksUp is the brand of a sole proprietorship founded in 2026 in Bursa, Türkiye; seller details are on the ', ' page. Our customers’ question, "I launched a site, but what content should I produce?", led us to build this platform.'],
     hikayeLink: 'Contact',
+    kurucu: ['RanksUp was founded and is developed by ', '.'],
     hikaye2: 'We saw that AI produced ordinary, clichéd content with a weak brand identity. To solve this we built a 5-agent production pipeline, a pre-publish quality gate and a separate brand brain for every site.',
     guvenBaslik: 'Why you can trust us',
     guven: [
@@ -142,6 +145,9 @@ export function AboutGovde() {
             {c.hikaye1[0]}<Link href="/iletisim" className={TEXT_LINK}>{c.hikayeLink}</Link>{c.hikaye1[1]}
           </p>
           <p>{c.hikaye2}</p>
+          <p>
+            {c.kurucu[0]}<a href={KURUCU.sayfa[locale === 'en' ? 'en' : 'tr']} className={TEXT_LINK}>{KURUCU.ad}</a>{c.kurucu[1]}
+          </p>
         </div>
       </Bolum>
 

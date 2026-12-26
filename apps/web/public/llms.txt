@@ -2,7 +2,7 @@
 
 > RanksUp; Türkiye'deki KOBİ'ler, e-ticaret siteleri, mobil uygulama sahipleri ve dijital ajanslar için SEO, GEO (ChatGPT, Claude, Gemini gibi yapay zekâ asistanlarında görünürlük) ve ASO (App Store / Google Play) platformudur. Site denetimi, AI görünürlük ölçümü, AI makale üretimi ve yayını, uygulama mağazası optimizasyonu ve Apple Search Ads tek panelde. Ödeme PayTR ile alınır.
 
-Son güncelleme: 24 Aralık 2026 · RanksUp Ekibi
+Son güncelleme: 26 Aralık 2026 · RanksUp Ekibi
 
 Tek sayfalık ürün özeti (planlar, sınırlar, deneme, ölçülen asistanlar, nasıl başlanır; plan verisinden üretilir): https://ranksup.ai/ranksup.md
 
@@ -96,6 +96,7 @@ Plana göre öne çıkanlar:
 
 ## İletişim
 
+- **Kurucu**: Emir Burgazlı, https://burgazli.com/hakkimda/
 - **Destek**: destek@luvihost.com
 - **Profiller**: [LinkedIn](https://www.linkedin.com/company/ranksup/) · [Instagram](https://www.instagram.com/ranksupai/)
 - **KVKK başvuruları**: kvkk@luvihost.com
