@@ -7,6 +7,7 @@ import { Loader2, Check, X, PlayCircle, ArrowLeft, ChevronLeft, ChevronRight } f
 import { api, ApiError } from '@/lib/api';
 import { trackCta } from '@/lib/landing-track';
 import type { Locale } from '@/lib/i18n';
+import { TURNSTILE_KUTU_SINIFI, useTurnstile } from '@/lib/use-turnstile';
 import { VendorLogo, type VendorName } from '@/components/vendor-logo';
 import { QueryCard, UnlockCta, isMeasuredRow, PROVIDER_LOGOS, PROVIDER_SHORT, type ProviderRow } from '@/components/citation/query-card';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -50,19 +51,13 @@ export interface CheckerOverlayProps {
   locale: Locale;
   c: CheckerCopy;
   onReset: () => void;
-  /**
-   * Taze Cloudflare Turnstile token'i (site anahtari yoksa null). Abonelik ucu
-   * TURNSTILE_SECRET tanimliyken token ister; token tek kullanimlik oldugu icin
-   * testte kullanilan token yeniden gonderilemez.
-   */
-  getTurnstileToken?: () => Promise<string | null>;
   /** E-posta kapisi acildi: tam sonuc ve yazilan adres (takip formu bu adresle dolar) */
   onUnlocked?: (full: CheckResult, email: string) => void;
   /** Kapida yazilan e-posta (takip formunun baslangic degeri) */
   email?: string;
 }
 
-export default function CheckerOverlay({ phase, result, locale, c, onReset, getTurnstileToken, onUnlocked, email }: CheckerOverlayProps) {
+export default function CheckerOverlay({ phase, result, locale, c, onReset, onUnlocked, email }: CheckerOverlayProps) {
   const [loadingIdx, setLoadingIdx] = useState(0);
   const [expandedQueries, setExpandedQueries] = useState<Set<number>>(new Set());
 
@@ -235,7 +230,7 @@ export default function CheckerOverlay({ phase, result, locale, c, onReset, getT
                   )}
                 </div>
 
-                <OptinCard result={result} locale={locale} c={c} score={summary && summary.engines.length > 0 ? summary.score : null} getTurnstileToken={getTurnstileToken} initialEmail={email} />
+                <OptinCard result={result} locale={locale} c={c} score={summary && summary.engines.length > 0 ? summary.score : null} initialEmail={email} />
 
                 <div className="space-y-2">
                   <Link href="/signin?signup=1" onClick={onReset} className="v-btn-line w-full">
@@ -407,7 +402,6 @@ function OptinCard({
   locale,
   c,
   score,
-  getTurnstileToken,
   initialEmail,
 }: {
   result: CheckResult;
@@ -415,9 +409,9 @@ function OptinCard({
   c: CheckerCopy;
   /** Bugunku skor — cizginin ilk noktasi; ozet yoksa null (nokta rakamsiz kalir) */
   score: number | null;
-  getTurnstileToken?: () => Promise<string | null>;
   initialEmail?: string;
 }) {
+  const { kutuRef, jetonAl } = useTurnstile('takip-aboneligi', locale === 'en' ? 'en' : 'tr');
   const [email, setEmail] = useState(initialEmail ?? '');
   const [consent, setConsent] = useState(false);
   /** Ayri pazarlama izni — varsayilan bos, gonderimi engellemez */
@@ -437,7 +431,7 @@ function OptinCard({
     try {
       // Sunucu marka/nisi alan adinin kontrol kaydindan okur; marka yalniz
       // uzunluk denetimi icin gider. Turnstile token'i her istekte tazelenir.
-      const turnstileToken = (await getTurnstileToken?.()) ?? undefined;
+      const turnstileToken = await jetonAl();
       await api.request<{ ok: true }>('/public/citation-check/subscribe', {
         method: 'POST',
         body: JSON.stringify({
@@ -506,6 +500,7 @@ function OptinCard({
           >
             {status === 'sending' ? c.optinSending : c.optinBtn}
           </button>
+          <div ref={kutuRef} className={TURNSTILE_KUTU_SINIFI} />
           {status === 'error' && error && (
             <p role="alert" className="rounded-md border border-danger/30 bg-danger/10 p-2 text-xs text-danger">{error}</p>
           )}

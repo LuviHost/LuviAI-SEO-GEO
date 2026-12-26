@@ -24,9 +24,10 @@ export default function KvkkPage() {
             Islenen Kisisel Veriler bolumune eklendi; gizlilik sayfasiyla ayni gun.
             11 Kasim 2026: Aktarilan Taraflar'a AI olcumu icin Meta (Muse) eklendi; gizlilik sayfasiyla ayni gun. */}
         <p className="text-sm text-muted-foreground mb-1">Yürürlük: 27 Nisan 2026</p>
-        <p className="text-sm text-muted-foreground mb-1">Son güncelleme: 24 Aralık 2026</p>
+        <p className="text-sm text-muted-foreground mb-1">Son güncelleme: 26 Aralık 2026</p>
         <p className="text-sm text-muted-foreground mb-8">
-          Değişiklik (24 Aralık 2026): Veri Sorumlusu bölümünde, RanksUp’ı işleten şahıs işletmesinin adı ve adresi
+          Değişiklik (26 Aralık 2026): Turnstile bot doğrulamasının kullanıldığı ücretsiz araç formları tek tek yazıldı.
+          24 Aralık 2026: Veri Sorumlusu bölümünde, RanksUp’ı işleten şahıs işletmesinin adı ve adresi
           yazıldı (önceden yalnız marka adı yazıyordu). Önceki değişiklik (1 Aralık 2026): ücretsiz AI görünürlük testi bölümüne, ölçüm yapılmadan alan adı ve e-posta
           bırakılan ücretsiz analiz talebi eklendi. Önceki değişiklik (30 Kasım 2026): ücretsiz testte IP özetinin amaçlarına, bu tarihten sonraki testler için aynı
           kaynaktan yapılan testleri birlikte görüp uygun dönüş yapmak eklendi. Önceki değişiklik: Aktarılan Taraflar bölümüne yalnız çerez onayınızla yüklenen Google ve Microsoft araçları ile sizi
@@ -112,7 +113,7 @@ export default function KvkkPage() {
               <li>• Ödeme: PayTR (Türkiye).</li>
               <li>• E-posta: Resend (hesap, bildirim ve ücretsiz test e-postaları), Mailjet (kurumsal e-posta gönderimi).</li>
               <li>• Hata izleme: Sentry (sunucu hatalarının teknik kaydı; IP adresi eklenmez).</li>
-              <li>• Altyapı ve güvenlik: Cloudflare (CDN, saldırı koruması ve ücretsiz araç formlarında Turnstile bot doğrulaması; doğrulamada IP adresi iletilir).</li>
+              <li>• Altyapı ve güvenlik: Cloudflare (CDN, saldırı koruması ve ücretsiz AI görünürlük testi, ücretsiz analiz talebi, ücretsiz SEO analizi formlarında Turnstile bot doğrulaması; doğrulamada IP adresi iletilir).</li>
               <li>
                 • Arama motoru bildirimi ve sayfa hızı: IndexNow (yayınlanan yazı adresleri; Bing, Yandex gibi arama
                 motorlarının ortak bildirim servisi), Google PageSpeed Insights (sayfa adresleri).
