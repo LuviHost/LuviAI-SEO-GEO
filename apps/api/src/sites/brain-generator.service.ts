@@ -4,7 +4,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { SiteCrawlerService } from './site-crawler.service.js';
 import { BRAIN_ADVANCES_FROM } from './site-status.js';
 import type { CrawlResult, CrawledPage } from './site-crawler.service.js';
-import { detectBrandName, pickHomePage } from './brand-detect.js';
+import { detectBrandName, detectNewSiteBrand, pickHomePage } from './brand-detect.js';
 import { cleanBrandAliases, resolveSiteBrand } from '../audit/brand-in-query.js';
 import { clearCrawlAccess, CrawlAccessError, recordCrawlAccess } from './crawl-access.js';
 
@@ -40,13 +40,23 @@ export class BrainGeneratorService {
     });
   }
 
-  /** Ana sayfadan marka adini bulup gorunen ada ve diger adlara yazar (sites/brand-detect.ts) */
+  /** Site icin AI olcumu alinmis mi (gunluk sonuc ya da tek soru testi) */
+  private async olculdu(siteId: string): Promise<boolean> {
+    const kayitlar = await Promise.all([
+      this.prisma.aiCitationSnapshot.findFirst({ where: { siteId }, select: { id: true } }),
+      this.prisma.geoPromptRun.findFirst({ where: { siteId }, select: { id: true } }),
+    ]);
+    return kayitlar.some(Boolean);
+  }
+
+  /** Taranan sayfalardan marka adini bulup gorunen ada ve diger adlara yazar (sites/brand-detect.ts) */
   private async applyDetectedBrand(
     site: { id: string; name: string; url: string; brandAliases: unknown },
     pages: CrawledPage[],
   ): Promise<void> {
-    const home = pickHomePage(pages, site.url);
-    const found = detectBrandName(home, site.url);
+    const found = (await this.olculdu(site.id))
+      ? detectBrandName(pickHomePage(pages, site.url), site.url)
+      : detectNewSiteBrand(pages, site.url);
     if (!found) return;
     const ana = resolveSiteBrand(site.name, site.url);
     const mevcut = cleanBrandAliases(site.brandAliases, ana);
