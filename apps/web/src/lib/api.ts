@@ -2979,7 +2979,11 @@ export const api = {
           measured?: boolean;
           cited: boolean;
           brandMentioned: boolean;
+          /** Cevapta yazan ad `brand`den farkliysa ("HafızMustafa"); alintida isaretlenecek olan budur */
+          brandMatch?: string;
           excerpt?: string;
+          /** Cevap alintidan uzundu (api public-excerpt.ts). Alan yoksa excerptTruncated() uzunluktan karar verir */
+          excerptTruncated?: boolean;
         }>;
         /** Yalniz measured satirlardan */
         citedCount: number;

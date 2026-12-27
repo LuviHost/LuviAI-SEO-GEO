@@ -75,9 +75,20 @@ describe('reportOfResult — sayilar sonuc ekraniyla ayni kuraldan', () => {
     const r = reportOfResult(SONUC)!;
     expect(r.questions[1].answers).toEqual([{ label: 'Claude', excerpt: 'Klinikler arasında Örnek Klinik öne çıkıyor.', truncated: false }]);
     expect(r.questions[2].answers).toEqual([]);
-    const uzun = 'a'.repeat(215);
+    const uzun = 'a'.repeat(220);
     const u = reportOfResult({ ...SONUC, queries: [{ ...SONUC.queries[1], providers: [p('openai', { cited: true, excerpt: uzun })] }] })!;
     expect(u.questions[0].answers[0].truncated).toBe(true);
+  });
+
+  it('alinti isaretsiz: kaydi dogrudan okuyan yonetim raporu da temizlenmis sonucla ayni metni basar', () => {
+    const ham = `**Örnek Klinik**, ${'**uzun** '.repeat(40)}`.slice(0, 220);
+    const rapor = (alan: Record<string, unknown>) =>
+      reportOfResult({ ...SONUC, queries: [{ ...SONUC.queries[1], providers: [{ ...p('openai', { cited: true }), ...alan }] }] })!.questions[0].answers[0];
+    const kayittan = rapor({ excerpt: ham });
+    expect(kayittan.excerpt).toMatch(/^Örnek Klinik, uzun uzun/);
+    expect(kayittan.excerpt).not.toContain('*');
+    expect(kayittan.truncated).toBe(true);
+    expect(rapor({ excerpt: kayittan.excerpt, excerptTruncated: true })).toEqual(kayittan);
   });
 
   it('olculen cevap yoksa skor null (0 "hic anilmadi" diye okunurdu)', () => {
@@ -200,6 +211,17 @@ describe('attemptEmailHtml — rapor e-postanin icinde', () => {
     expect(html).toContain('(test edilen marka)');
     expect(html).toContain('Ziyaretçinin görmediği 2 soru (kilitli, ölçülmedi)');
     expect(html).toContain('Kilitli soru iki');
+  });
+
+  it('ad cevapta baska yazimla gectiyse o yazim vurgulanir ("Hafız Mustafa" ↔ "HAFIZ MUSTAFA")', () => {
+    const report = reportOfResult({ ...SONUC, brand: 'HAFIZ MUSTAFA', queries: [{ ...SONUC.queries[1], providers: [
+      { ...p('openai', { brandMentioned: true, excerpt: 'Baklavada Hafız Mustafa öne çıkıyor.' }), brandMatch: 'Hafız Mustafa' },
+      p('gemini', { brandMentioned: true, excerpt: 'İlk akla gelen HAFIZ MUSTAFA olur.' }),
+    ] }] })!;
+    expect(report.questions[0].answers.map((x) => x.match)).toEqual(['Hafız Mustafa', undefined]);
+    const govde = attemptEmailHtml(girdi({ report }));
+    expect(govde).toMatch(/Baklavada <span[^>]*>Hafız Mustafa<\/span> öne/);
+    expect(govde).toMatch(/gelen <span[^>]*>HAFIZ MUSTAFA<\/span> olur/);
   });
 
   it('dugmeler: "Panelde aç" verilen adrese, "Siteyi aç" alan adina', () => {

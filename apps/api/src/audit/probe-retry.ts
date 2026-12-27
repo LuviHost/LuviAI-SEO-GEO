@@ -175,6 +175,9 @@ export function probeErrorCode(err: unknown): ProbeErrorCode {
   return 'unknown';
 }
 
+/** Cevaptan saklanan alintinin uzunlugu (ham metin). Bu uzunluktaki alinti kesilmistir (public-excerpt.ts). */
+export const PROBE_EXCERPT_CHARS = 220;
+
 /** probe.excerpt / sonuc.reason icin guvenli satir. 'HATA:' oneki korunur (hasRealProbes, persistRuns, alarm buna bakar). */
 export function probeErrorExcerpt(err: unknown): string {
   return `HATA: ${probeErrorCode(err)}`;

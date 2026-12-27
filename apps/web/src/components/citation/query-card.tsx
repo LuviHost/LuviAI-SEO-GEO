@@ -5,7 +5,7 @@ import { Check, X, Minus, Lock, ArrowRight, ChevronDown } from 'lucide-react';
 import { buttonVariants } from '@/components/ui/button';
 import { VendorLogo, type VendorName } from '@/components/vendor-logo';
 import { groupLockedByPlan, type LockedEngine } from '@/lib/locked-engines';
-import { isProbeAbsentText, isProbeErrorText } from '@/lib/probe-error-text';
+import { excerptTruncated, isProbeAbsentText, isProbeErrorText } from '@/lib/probe-error-text';
 import type { api } from '@/lib/api';
 
 /**
@@ -346,8 +346,8 @@ function ResponsesToggle({
                   <span className="text-muted-foreground font-normal">· {labels.aiAnswer}</span>
                 </div>
                 <p className="text-muted-foreground">
-                  {highlightBrand(p.excerpt || '', brand)}
-                  {(p.excerpt || '').length >= 210 && <span className="text-muted-foreground/60">{labels.truncated}</span>}
+                  {highlightBrand(p.excerpt || '', p.brandMatch ?? brand)}
+                  {excerptTruncated(p) && <span className="text-muted-foreground/60">{labels.truncated}</span>}
                 </p>
               </div>
             );

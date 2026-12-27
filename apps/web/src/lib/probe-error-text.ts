@@ -36,6 +36,15 @@ export function isProbeAbsentText(s: unknown): s is string {
   return typeof s === 'string' && s.startsWith('YOK:');
 }
 
+/**
+ * Alintinin sonuna "(kısaltıldı)" yazilsin mi. Kesilip kesilmedigini API soyler: alinti Markdown
+ * isaretlerinden temizlenmis gelir, yani kesik cevap da 210 karakterden kisa olabilir. Uzunluk
+ * kurali yalniz alani tasimayan (26.12.2026 oncesi) API yaniti icindir.
+ */
+export function excerptTruncated(p: { excerpt?: string; excerptTruncated?: boolean }): boolean {
+  return p.excerptTruncated ?? (p.excerpt ?? '').length >= 210;
+}
+
 /** HATA / YOK satiri ise Turkce karsiligi, degilse null */
 export function probeErrorText(s: unknown): string | null {
   if (!isProbeErrorText(s)) return null;

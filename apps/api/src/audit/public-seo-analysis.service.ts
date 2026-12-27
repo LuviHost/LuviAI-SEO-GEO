@@ -3,14 +3,13 @@ import { createHash } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { JobQueueService } from '../jobs/job-queue.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
-import { SiteCrawlerService } from '../sites/site-crawler.service.js';
 import { assertPublicDomainResolves, normalizePublicDomainInput } from '../sites/site-url-policy.js';
-import { AuditChecksService, OVERALL_SCORE_WEIGHTS } from './audit-checks.service.js';
 import { PageSpeedService } from './pagespeed.service.js';
 import { AttemptWindow } from './public-subscribe-limits.js';
 import {
-  GLOBAL_GUNLUK, IP_GUNLUK, ONBELLEK_MS, TAKILMA_MS, TARANACAK_SAYFA, analizOzeti, type SeoAnalizSonucu,
+  GLOBAL_GUNLUK, IP_GUNLUK, ONBELLEK_MS, TAKILMA_MS, hizOzeti, type SeoAnalizSonucu,
 } from './public-seo-analysis.js';
+import { seoTaramaSureci } from './public-seo-scan.js';
 
 export const PUBLIC_SEO_JOB = 'PUBLIC_SEO_ANALYSIS';
 
@@ -42,7 +41,7 @@ export function eposta(input: unknown): string | null {
 
 /**
  * Ucretsiz SEO analizi (ranksup.ai/seo-analizi). Kurallar ve gerekce: public-seo-analysis.ts.
- * start(): dogrula → onbellek → sinirlar → kayit + kuyruk. run(): worker'da tarama + kontroller.
+ * start(): dogrula → onbellek → sinirlar → kayit + kuyruk. run(): worker'da, tarama ayri surecte.
  */
 @Injectable()
 export class PublicSeoAnalysisService {
@@ -54,8 +53,6 @@ export class PublicSeoAnalysisService {
     private readonly prisma: PrismaService,
     private readonly queue: JobQueueService,
     private readonly notifications: NotificationsService,
-    private readonly crawler: SiteCrawlerService,
-    private readonly checks: AuditChecksService,
     private readonly pagespeed: PageSpeedService,
   ) {}
 
@@ -139,26 +136,12 @@ export class PublicSeoAnalysisService {
     const row = await this.prisma.publicSeoAnalysis.findUnique({ where: { id } });
     if (!row || row.status === 'done') return { status: 'skip' };
     await this.prisma.publicSeoAnalysis.update({ where: { id }, data: { status: 'running' } });
-    const url = `https://${row.domain}/`;
     try {
-      const [crawl, psi] = await Promise.all([
-        // canonicalProbeMax 0: KVKK / gizlilik metni "en fazla 10 sayfa okunur" der
-        this.crawler.crawl(url, TARANACAK_SAYFA, { stopIfHomeUnreadable: true, canonicalProbeMax: 0 }),
-        this.pagespeed.runAudit(url, 'mobile').catch(() => null),
+      const [tarama, psi] = await Promise.all([
+        seoTaramaSureci(row.domain),
+        this.pagespeed.runAudit(`https://${row.domain}/`, 'mobile').catch(() => null),
       ]);
-      let result: SeoAnalizSonucu;
-      if (crawl.pages.length === 0) {
-        result = analizOzeti({
-          domain: row.domain, url, checks: [], puan: 0, taranan: 0, psi,
-          engel: crawl.stoppedEarly || 'Ana sayfa okunamadı.', puanliKontroller: new Set(),
-        });
-      } else {
-        const checks = await this.checks.runAllChecks(crawl);
-        result = analizOzeti({
-          domain: row.domain, url, checks, puan: this.checks.computeOverallScore(checks), taranan: crawl.pages.length, psi,
-          engel: null, puanliKontroller: new Set(Object.keys(OVERALL_SCORE_WEIGHTS)),
-        });
-      }
+      const result: SeoAnalizSonucu = { ...tarama, hiz: hizOzeti(psi) };
       await this.prisma.publicSeoAnalysis.update({
         where: { id },
         data: { status: 'done', result: result as any, finishedAt: new Date() },

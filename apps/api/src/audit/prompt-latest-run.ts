@@ -134,7 +134,9 @@ function sourceList(raw: unknown, ctx: SourceTypeContext) {
  */
 export function plainExcerpt(text: string): string {
   return text
-    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1') // [metin](adres) → metin
+    .replace(/\[\d{1,3}(?:\]\([^)]*(?:\)|$)|$)/g, '') // kaynak numarasi: "40[1](adres)" ve kesilmis "40[1" → "40" (metne yapisip 401 olmasin)
+    .replace(/!?\[([^\]]*)\]\([^)]*(?:\)|$)/g, '$1') // [metin](adres) → metin; adres alinti sonunda kesilmis olabilir
+    .replace(/!?\[([^[\]]*)$/, '$1') // baglantinin metni kesilmis: "[kobipra"
     .replace(/^\s{0,3}#{1,6}\s+/gm, '') // basliklar
     .replace(/^\s*(?:[-*+]|\d+[.)])\s+/gm, '') // liste isaretleri
     .replace(/\*\*|__|`+/g, '') // kalin, kod

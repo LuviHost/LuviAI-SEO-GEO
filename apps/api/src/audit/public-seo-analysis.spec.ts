@@ -3,6 +3,9 @@ import { analizOzeti, hizCumlesi, hizOzeti, IP_GUNLUK, GLOBAL_GUNLUK, KONTROL_AD
 import { PublicSeoAnalysisService, PUBLIC_SEO_JOB, eposta } from './public-seo-analysis.service.js';
 import { isObviousBotUa } from './public-seo-analysis.controller.js';
 import { OVERALL_SCORE_WEIGHTS, type CheckResult } from './audit-checks.service.js';
+import { seoTaramaSureci } from './public-seo-scan.js';
+
+vi.mock('./public-seo-scan.js', () => ({ seoTaramaSureci: vi.fn() }));
 
 const check = (id: string, score: number, issues: CheckResult['issues'] = [], details?: Record<string, unknown>): CheckResult =>
   ({ id, name: id, found: true, valid: score >= 90, score, issues, details });
@@ -36,6 +39,21 @@ describe('ucretsiz SEO analizi — ozet', () => {
     expect(o.oncelikli.some((b) => b.severity === 'info')).toBe(false);
   });
 
+  it('sayfadan gelen asiri uzun adres kaydi sisirmez, normal metin aynen kalir', () => {
+    const kisa = 'Ana sayfadaki bağlantılarda açılmayan 1 adres var (https://a.com/x → HTTP 404).';
+    const o = analizOzeti({
+      domain: 'a.com', url: 'https://a.com/', puan: 50, taranan: 1, psi: null, engel: 'e'.repeat(5000),
+      checks: [check('internal_linking', 40, [
+        { severity: 'warning', type: 't', description: `açılmayan (https://a.com/${'x'.repeat(2_000_000)})`, fixable: false },
+        { severity: 'warning', type: 't', description: kisa, fixable: false },
+      ])],
+      puanliKontroller: new Set(['internal_linking']),
+    });
+    expect(o.kontroller[0].bulgular.map((b) => b.metin.length)).toEqual([1001, kisa.length]);
+    expect(o.oncelikli[1].metin).toBe(kisa);
+    expect(o.engel).toHaveLength(1001);
+  });
+
   it('hiz: saha verisi varsa cumle onu soyler; yoksa laboratuvar puani', () => {
     const saha = { kapsam: 'site' as const, genel: 'FAST' as const, lcpMs: 1992, inpMs: 190, cls: 0, fcpMs: 1000, ttfbMs: 900, gecti: true };
     const h = hizOzeti({ performanceScore: 62, lcp: 4123.4, cls: 0.0123, tbt: 310.6, field: saha });
@@ -66,9 +84,45 @@ describe('ucretsiz SEO analizi — servis', () => {
       user: { findFirst: vi.fn().mockResolvedValue(null) },
     };
     const queue: any = { enqueueSystem: vi.fn().mockResolvedValue({ bullJobId: '1' }) };
-    const svc = new PublicSeoAnalysisService(prisma, queue, {} as any, {} as any, {} as any, {} as any);
-    return { svc, prisma, queue };
+    const pagespeed: any = { runAudit: vi.fn().mockResolvedValue(null) };
+    const svc = new PublicSeoAnalysisService(prisma, queue, {} as any, pagespeed);
+    return { svc, prisma, queue, pagespeed };
   }
+
+  describe('run: worker', () => {
+    const id = 'r'.repeat(25);
+    const tarama = { domain: 'ornek.com', url: 'https://ornek.com/', puan: 70, taranan: 3, kontroller: [], oncelikli: [], hiz: null, engel: null };
+    const kurRun = () => {
+      const k = kur();
+      k.prisma.publicSeoAnalysis.findUnique.mockResolvedValue({ id, domain: 'ornek.com', status: 'queued' });
+      return { ...k, yazilan: () => k.prisma.publicSeoAnalysis.update.mock.calls.map((c: any) => c[0].data) };
+    };
+
+    it('ayri surecin sonucuna mobil hizi ekleyip kaydeder', async () => {
+      vi.mocked(seoTaramaSureci).mockResolvedValue(tarama);
+      const { svc, pagespeed, yazilan } = kurRun();
+      pagespeed.runAudit.mockResolvedValue({ performanceScore: 62 });
+      expect(await svc.run(id)).toEqual({ status: 'done' });
+      expect(seoTaramaSureci).toHaveBeenCalledWith('ornek.com');
+      expect(pagespeed.runAudit).toHaveBeenCalledWith('https://ornek.com/', 'mobile');
+      expect(yazilan()).toMatchObject([{ status: 'running' }, { status: 'done', result: { puan: 70, taranan: 3, hiz: { puan: 62 } } }]);
+    });
+
+    it('hiz olculemezse analiz yine tamamlanir', async () => {
+      vi.mocked(seoTaramaSureci).mockResolvedValue(tarama);
+      const { svc, pagespeed, yazilan } = kurRun();
+      pagespeed.runAudit.mockRejectedValue(new Error('zaman asimi'));
+      expect(await svc.run(id)).toEqual({ status: 'done' });
+      expect(yazilan()[1]).toMatchObject({ status: 'done', result: { hiz: null } });
+    });
+
+    it('sinirda durdurulan tarama hata olarak yazilir, is firlatmaz', async () => {
+      vi.mocked(seoTaramaSureci).mockRejectedValue(new Error('surec sonuc vermeden bitti (SIGXCPU)'));
+      const { svc, yazilan } = kurRun();
+      expect(await svc.run(id)).toEqual({ status: 'error' });
+      expect(yazilan()[1]).toMatchObject({ status: 'error', error: expect.stringMatching(/^Analiz tamamlanamadı/) });
+    });
+  });
 
   it('onbellek: ziyaretciye kendi kopya kaydi acilir; yeni is yok, sinira sayilmaz, sonuc e-postasiz donmez', async () => {
     const son = { id: 'x'.repeat(25), domain: 'ornek.com', status: 'done', result: { puan: 70 }, error: null, createdAt: new Date() };

@@ -1615,10 +1615,10 @@
 "… (kısaltıldı)": "… (truncated)",
 "Ölçülmedi.": "Not measured.",
 "Tam raporu açmak için bir plan seç": "Choose a plan to unlock the full report",
-"{domain} için 10 sorunun tamamı planındaki AI motorlarında ölçülecek: hangi motorlarda geçtiğin, AI cevaplarının tam metni ve rakip payın. Ücretsiz test yalnızca ilk birkaç soruyu ölçüyor.": "All 10 questions for {domain} will be measured across the AI engines in your plan: which engines mention you, the full text of the AI answers and your competitor share. The free test only measures the first few questions.",
+"{domain} için soruların tamamı planındaki AI motorlarında ölçülecek: hangi motorlarda geçtiğin, AI cevaplarının tam metni ve rakip payın. Ücretsiz test yalnızca ilk birkaç soruyu ölçüyor.": "All questions for {domain} will be measured across the AI engines in your plan: which engines mention you, the full text of the AI answers and your competitor share. The free test only measures the first few questions.",
 "Planları gör": "See plans",
 "Ücretsiz teste dön": "Back to free test",
-"10 sorunun tamamı: Başlangıç planında 4 AI motorunda (ChatGPT, Gemini, Claude, Perplexity), Profesyonel ve üstünde 6 (ayrıca Grok, DeepSeek)": "All 10 questions: across 4 AI engines on Starter (ChatGPT, Gemini, Claude, Perplexity), 6 on Professional and above (plus Grok, DeepSeek)",
+"Soruların tamamı: Başlangıç planında 4 AI motorunda (ChatGPT, Gemini, Claude, Perplexity), Profesyonel ve üstünde 6 (ayrıca Grok, DeepSeek)": "All questions: across 4 AI engines on Starter (ChatGPT, Gemini, Claude, Perplexity), 6 on Professional and above (plus Grok, DeepSeek)",
 "AI cevaplarının tam metni + rakip payı": "Full text of AI answers + competitor share",
 "Haftada bir yeniden ölçüm hakkı ve %30+ düşüşte e-posta uyarısı": "One re-measurement per week and an email alert on a 30%+ drop",
 "Beklenmedik hata": "Unexpected error",
@@ -4511,5 +4511,7 @@
 "{0} gün önce incelenmiş": "Reviewed {0} {0|day|days} ago",
 "En kritik kazanç burada. Bugün search terms aç → en harcamalı 100 terim → irrelevant olanları negative ekle.": "This is where the most critical gain is. Today, open search terms → the 100 highest-spending terms → add the irrelevant ones as negatives.",
 "{0} gündür incelenmemiş — wasted spend birikiyor": "Not reviewed for {0} {0|day|days} — wasted spend is building up",
-"4 tema bazlı liste kur: Competitor, Jobs, Free, Irrelevant. Tools → Negative keyword lists → New.": "Set up 4 theme-based lists: Competitor, Jobs, Free, Irrelevant. Tools → Negative keyword lists → New."
+"4 tema bazlı liste kur: Competitor, Jobs, Free, Irrelevant. Tools → Negative keyword lists → New.": "Set up 4 theme-based lists: Competitor, Jobs, Free, Irrelevant. Tools → Negative keyword lists → New.",
+"Önce Ön Bilgilendirme Formu’nu ve Mesafeli Satış Sözleşmesi’ni okuyup onayla.": "Read and accept the pre-contract information form and the distance sales contract first.",
+"Devam etmek için Ön Bilgilendirme Formu ve Mesafeli Satış Sözleşmesi’ni okuyup onaylaman gerekiyor.": "To continue, you need to read and accept the pre-contract information form and the distance sales contract."
 }

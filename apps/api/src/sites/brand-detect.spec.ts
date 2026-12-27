@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { detectBrandName, kisaAd, pickHomePage } from './brand-detect.js';
+import { detectBrandName, detectNewSiteBrand, kisaAd, pickHomePage } from './brand-detect.js';
+import type { CrawledPage } from './site-crawler.service.js';
 
 /** Gercek ana sayfalardan alinmis sinyaller (22.11.2026) */
 const org = (name: string, extra: Record<string, unknown> = {}) => ({ '@context': 'https://schema.org', '@type': 'Organization', name, ...extra });
@@ -83,6 +84,88 @@ describe('kisa ad kurali', () => {
   });
 });
 
+/** Taranan sayfanin ad tespitinde okunan alanlari */
+const sayfa = (url: string, alanlar: Partial<CrawledPage> = {}) => ({
+  url, title: '', metaDescription: '', h1: '', h2s: [], textSample: '', ogTags: {}, jsonLdBlocks: [], ...alanlar,
+}) as CrawledPage;
+
+describe('hic olculmemis site: alan adinin sitedeki yazimi (27.12.2026)', () => {
+  /** Yazimlar o sitelerin kendi sayfalarindan */
+  const SURAT = [
+    sayfa('https://suratkargo.com.tr/', { title: 'Anasayfa' }),
+    sayfa('https://suratkargo.com.tr/ambalaj', { title: 'Ambalaj', textSample: 'Ürünler Sürat Kargo’nun koruma köpüğü ile taşınır.' }),
+  ];
+
+  it('ana sayfada ad yoksa diger sayfalardan bulunur', () => {
+    expect(detectBrandName(SURAT[0], 'https://suratkargo.com.tr')).toBeNull();
+    expect(detectNewSiteBrand(SURAT, 'https://suratkargo.com.tr')).toEqual({ display: 'Sürat Kargo', aliases: ['Sürat Kargo'] });
+  });
+
+  it('baslik ve aciklamadaki ek de ozel ad kanitidir', () => {
+    for (const alan of [{ metaDescription: 'Örnek Mobilya\'da indirim' }, { ogTags: { 'og:description': 'Örnek Mobilya\'da indirim' } }]) {
+      expect(detectNewSiteBrand([sayfa('https://ornekmobilya.com/', { title: 'Koltuk Modelleri', ...alan })], 'https://ornekmobilya.com'))
+        .toEqual({ display: 'Örnek Mobilya', aliases: ['Örnek Mobilya'] });
+    }
+    expect(detectNewSiteBrand([sayfa('https://ornekmobilya.com/', { title: 'Koltuk Modelleri' }), sayfa('https://ornekmobilya.com/a', { h2s: ['Neler var', 'Örnek Mobilya\'nın mağazaları'] })], 'https://ornekmobilya.com')?.display)
+      .toBe('Örnek Mobilya');
+  });
+
+  it('marka isareti ve kurulus yili atilir: cevapta oyle yazilmaz', () => {
+    expect(detectNewSiteBrand([sayfa('https://www.ustadonerci.com/', { title: 'Usta Dönerci®' })], 'https://www.ustadonerci.com'))
+      .toEqual({ display: 'Usta Dönerci', aliases: ['Usta Dönerci'] });
+    const hafiz = sayfa('https://www.hafizmustafa.com/', { title: 'HAFIZ MUSTAFA 1864', ogTags: { 'og:site_name': 'HAFIZ MUSTAFA 1864' } });
+    expect(detectNewSiteBrand([hafiz], 'https://www.hafizmustafa.com')).toEqual({ display: 'HAFIZ MUSTAFA', aliases: ['HAFIZ MUSTAFA'] });
+    // Adin parcasi olan sayi kalir: alan adi da onu tasiyor, ya da yil degil
+    expect(detectNewSiteBrand([sayfa('https://meydan1864.com/', { title: 'Meydan 1864' })], 'https://meydan1864.com')?.display).toBe('Meydan 1864');
+    expect(detectNewSiteBrand([sayfa('https://ornekfirma.com/', { title: 'Örnek Firma 3000' })], 'https://ornekfirma.com')?.display).toBe('Örnek Firma 3000');
+  });
+
+  it('site kendini hem bitisik hem ayri yaziyorsa ikisi de aranir, ayri yazim gosterilir', () => {
+    const pages = [sayfa('https://www.englishhome.com/', {
+      title: 'English Home Online Alışveriş | English Home', metaDescription: 'Ev tekstili English Home\'da.', ogTags: { 'og:site_name': 'englishhome' },
+    })];
+    expect(detectBrandName(pages[0], 'https://www.englishhome.com')?.display).toBe('englishhome');
+    expect(detectNewSiteBrand(pages, 'https://www.englishhome.com')).toEqual({ display: 'English Home', aliases: ['englishhome', 'English Home'] });
+  });
+
+  it('daha uzun resmi ad gosterilmeye devam eder, alan adinin yazimi yalniz aranan adlara eklenir', () => {
+    const pages = [sayfa('https://www.mehmetefendi.com/', {
+      title: 'KURUKAHVECİ MEHMET EFENDİ', ogTags: { 'og:site_name': 'Kurukahveci Mehmet Efendi' }, textSample: 'Mehmet Efendi’nin torunları işin başında.',
+    })];
+    expect(detectNewSiteBrand(pages, 'https://www.mehmetefendi.com')).toEqual({
+      display: 'Kurukahveci Mehmet Efendi', aliases: ['Mehmet Efendi', 'Kurukahveci Mehmet Efendi'],
+    });
+  });
+
+  it('siradan soz ad sayilmaz: kanit yoksa ya da kucuk harfle de geciyorsa sonuc bugunkuyle ayni', () => {
+    const ayni = (pages: CrawledPage[], url: string) => expect(detectNewSiteBrand(pages, url)).toEqual(detectBrandName(pages[0], url));
+    ayni([sayfa('https://haliyikama.com/', { title: 'Uygun Fiyatlar', textSample: 'Halı Yıkama fiyatları ve Halı Yıkama hizmeti.' })], 'https://haliyikama.com');
+    ayni([sayfa('https://celikkapi.com/', { title: 'Uygun Fiyatlar', textSample: 'Çelik kapı ustası. Çelik kapılar uzun ömürlüdür.' })], 'https://celikkapi.com');
+    ayni([sayfa('https://ornekfirma.com/', { title: 'Ana Sayfa | Hoş Geldiniz' })], 'https://ornekfirma.com');
+  });
+
+  it('gundelik kelimelerden kurulu ad gosterilir ama cevaplarda aranmaz', () => {
+    expect(detectNewSiteBrand([sayfa('https://kitapmarket.com/', { title: 'Yeni Çıkanlar', metaDescription: 'Kitap Market\'te indirim' })], 'https://kitapmarket.com'))
+      .toEqual({ display: 'Kitap Market', aliases: [] });
+  });
+
+  it('alt alan adindaki sitede ve okunan sayfa yoksa sonuc bugunkuyle ayni', () => {
+    // Alt alan adi "zentra"; sayfadaki "Ana Şirket'in" ana sirketin adidir
+    const pages = [sayfa('https://zentra.anasirket.com/', { title: 'Zentra | Ana Şirket', textSample: 'Ana Şirket\'in ürünü.' })];
+    expect(detectNewSiteBrand(pages, 'https://zentra.anasirket.com')).toEqual({ display: 'Zentra', aliases: ['Zentra'] });
+    expect(detectNewSiteBrand([], 'https://ornekfirma.com')).toBeNull();
+    expect(detectNewSiteBrand([sayfa('https://ornekfirma.com/', { title: 'Örnek Firma' })], 'adres degil')).toEqual(detectBrandName({ title: 'Örnek Firma' }, 'adres degil'));
+  });
+
+  it('dusmanca uzun metin kurulumu bekletmez', () => {
+    const uzun = 'a '.repeat(500_000);
+    const pages = Array.from({ length: 30 }, (_, i) => sayfa(`https://aaaaaaaaaaaaaaaa.com/${i || ''}`, { title: uzun, metaDescription: uzun, h1: uzun, h2s: Array(10).fill(uzun), ogTags: {} }));
+    const t = performance.now();
+    detectNewSiteBrand(pages.map((p, i) => (i === 0 ? { ...p, title: 'a' } : p)), 'https://aaaaaaaaaaaaaaaa.com');
+    expect(performance.now() - t).toBeLessThan(3_000);
+  });
+});
+
 describe('ana sayfa secimi', () => {
   it('yolu "/" olan sayfa; yoksa ilk', () => {
     const pages = [{ url: 'https://ornek.com/hakkimizda' }, { url: 'https://www.ornek.com/' }];
@@ -126,21 +209,48 @@ describe('PATCH /sites/:id — diger adlar ve gorunen ad yalniz yoneticide', asy
 describe('kurulum: beyin uretilirken tespit yazilir', async () => {
   const { vi } = await import('vitest');
   const { BrainGeneratorService } = await import('./brain-generator.service.js');
-  const page = {
-    url: 'https://www.kaleminc.com/', title: 'Kalem Finansal Teknolojiler | Ödemenin Geleceği', ogTags: {},
-    jsonLdBlocks: [org('Kalem Finansal Teknolojiler')],
-  };
-  it('mevcut diger adlar korunur, bulunanlar eklenir, gorunen ad yazilir', async () => {
+  const kalem = sayfa('https://www.kaleminc.com/', {
+    title: 'Kalem Finansal Teknolojiler | Ödemenin Geleceği', jsonLdBlocks: [org('Kalem Finansal Teknolojiler')],
+  });
+  /** Ayni taramada iki kural ayri sonuc verir: eski ad "ornekmobilya", yeni ad "Örnek Mobilya" */
+  const mobilya = sayfa('https://ornekmobilya.com/', {
+    title: 'Koltuk Modelleri', ogTags: { 'og:site_name': 'ornekmobilya' }, textSample: 'Örnek Mobilya\'nın mağazaları',
+  });
+  function svc(olcum: { gunluk?: boolean; soru?: boolean } = {}) {
     const update = vi.fn(async () => ({}));
-    const b = new BrainGeneratorService({ site: { update } } as any, {} as any);
-    await (b as any).applyDetectedBrand({ id: 's1', name: 'kaleminc', url: 'https://www.kaleminc.com', brandAliases: ['Uretici'] }, [page]);
-    expect(update).toHaveBeenCalledWith({ where: { id: 's1' }, data: { brandDisplay: 'Kalem', brandAliases: ['Uretici', 'Kalem'] } });
+    const gunluk = vi.fn(async () => (olcum.gunluk ? { id: 'a1' } : null));
+    const soru = vi.fn(async () => (olcum.soru ? { id: 'g1' } : null));
+    const b = new BrainGeneratorService({ site: { update }, aiCitationSnapshot: { findFirst: gunluk }, geoPromptRun: { findFirst: soru } } as any, {} as any);
+    return { yaz: (site: Record<string, unknown>, pages: CrawledPage[]) => (b as any).applyDetectedBrand({ id: 's1', brandAliases: null, ...site }, pages), update, gunluk, soru };
+  }
+  const MOBILYA = { name: 'ornekmobilya', url: 'https://ornekmobilya.com' };
+
+  it('mevcut diger adlar korunur, bulunanlar eklenir, gorunen ad yazilir', async () => {
+    for (const olcum of [{}, { gunluk: true }]) {
+      const { yaz, update } = svc(olcum);
+      await yaz({ name: 'kaleminc', url: 'https://www.kaleminc.com', brandAliases: ['Uretici'] }, [kalem]);
+      expect(update).toHaveBeenCalledWith({ where: { id: 's1' }, data: { brandDisplay: 'Kalem', brandAliases: ['Uretici', 'Kalem'] } });
+    }
+  });
+  it('hic olculmemis site yeni kuralla adlandirilir', async () => {
+    const { yaz, update, gunluk, soru } = svc();
+    await yaz(MOBILYA, [mobilya]);
+    expect(update).toHaveBeenCalledWith({ where: { id: 's1' }, data: { brandDisplay: 'Örnek Mobilya', brandAliases: ['Örnek Mobilya'] } });
+    for (const bak of [gunluk, soru]) expect(bak).toHaveBeenCalledWith({ where: { siteId: 's1' }, select: { id: true } });
+  });
+  it('olculmus sitede ad kurali degismez: yeni olcum eskisiyle kiyaslanabilir kalir', async () => {
+    for (const olcum of [{ gunluk: true }, { soru: true }]) {
+      const { yaz, update } = svc(olcum);
+      await yaz(MOBILYA, [mobilya]);
+      expect(update).toHaveBeenCalledWith({ where: { id: 's1' }, data: { brandDisplay: 'ornekmobilya', brandAliases: [] } });
+    }
   });
   it('guvenilir ad yoksa hicbir sey yazilmaz', async () => {
-    const update = vi.fn(async () => ({}));
-    const b = new BrainGeneratorService({ site: { update } } as any, {} as any);
-    await (b as any).applyDetectedBrand({ id: 's1', name: 'ornek', url: 'https://ornek.com', brandAliases: null }, [{ url: 'https://ornek.com/', title: 'Ana Sayfa' }]);
-    expect(update).not.toHaveBeenCalled();
+    for (const olcum of [{}, { gunluk: true }]) {
+      const { yaz, update } = svc(olcum);
+      await yaz({ name: 'ornek', url: 'https://ornek.com' }, [sayfa('https://ornek.com/', { title: 'Ana Sayfa' })]);
+      expect(update).not.toHaveBeenCalled();
+    }
   });
   it('yalniz gorunen ad bossa calisir (yoneticinin sildigi ad geri gelmez)', async () => {
     const src = (await import('node:fs')).readFileSync(new URL('./brain-generator.service.ts', import.meta.url), 'utf8');

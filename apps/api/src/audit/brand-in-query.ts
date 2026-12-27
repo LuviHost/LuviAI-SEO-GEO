@@ -26,7 +26,7 @@
  *   - Minimum 4 karakter: daha kisa markalar metinde rastgele eslesip her
  *     satiri markali gosteriyordu.
  */
-import { foldForMatch, escapeRegex, trAscii } from '../common/text-normalize.js';
+import { foldForMatch, escapeRegex, normalizeText, trAscii } from '../common/text-normalize.js';
 import { hostMentionIndex, registrableDomain } from './host-match.js';
 
 /**
@@ -173,7 +173,7 @@ export function isDomainDerivedBrand(brand: string, host: string | null | undefi
   return derivedStems(brand, host).length > 0;
 }
 
-const compactAscii = (s: string) => asciiFold(s).replace(/[^a-z0-9]/g, '');
+export const compactAscii = (s: string): string => asciiFold(s).replace(/[^a-z0-9]/g, '');
 
 /**
  * Markanin dayandigi alan adi kokleri (sikistirilmis ASCII). Kok adaylari:
@@ -230,6 +230,18 @@ export interface BrandFamily {
   readonly name: string;
   /** Diger adlar (cleanBrandAliases'tan gecmis) */
   readonly aliases: readonly string[];
+  /**
+   * OTOMATIK CIKARILAN ad (yalniz ucretsiz test, public-brand.ts; panel vermez → panel olcumleri degismez).
+   * strictCase: adin buyuk harfle baslayan her kelimesi metinde de buyuk harfle baslamali; "Logo" adi
+   * "şirket logo'su" ile, "Mavi" adi renkle karismasin. Cok sozcuklu ad, ayni metinde daha cok kucuk
+   * harfle geciyorsa ("### Çelik Kapı Seçerken" + "çelik kapı alırken") hic sayilmaz: orada siradan sozdur.
+   */
+  readonly strictCase?: boolean;
+  /**
+   * Bosluk ve tire farki onemsiz: "Hafız Mustafa" = "HafızMustafa", "Dentgroup" = "Dent Group". Yalniz ad
+   * alan adinin kendisiyse ve ozel ad oldugu goruldu ise verilir (public-brand.ts).
+   */
+  readonly anySpacing?: boolean;
 }
 
 /** Eski cagiranlar yalin ad gecer; marka ailesini bilenler BrandFamily */
@@ -297,6 +309,67 @@ function firstWordMatch(foldedIn: string, foldedNameIn: string, accept?: (start:
   return null;
 }
 
+/** Adin buyuk harfle baslayan kelimelerinin yeri: "Kahve Dünyası" → [0, 6], "ikas" → [] */
+function upperHeads(ad: string): number[] {
+  return [...normalizeText(ad).trim().matchAll(/(?:^|[\s\-&/])(\p{Lu})/gu)].map((m) => m.index + m[0].length - 1);
+}
+
+/** Adin buyuk harfli kelimeleri metnin bu yerinde de buyuk harfli mi */
+function headsUpperAt(heads: readonly number[], original: string, start: number): boolean {
+  return heads.every((i) => /\p{Lu}/u.test(original.charAt(start + i)));
+}
+
+/** Otomatik adin metindeki bir gecisi (spacedUses) */
+interface SpacedUse {
+  readonly start: number;
+  readonly length: number;
+  /** Bitisik yazilmis: "HafızMustafa" */
+  readonly joined: boolean;
+  /** Her parcasi buyuk harfle (ya da rakamla) basliyor */
+  readonly asName: boolean;
+  /** Arkasina harf yapismis: "çelik kapılar" */
+  readonly inflected: boolean;
+}
+
+/** Adin bosluk / tire farki gozetmeden butun gecisleri: "hafizmustafa" ↔ "Hafız Mustafa" */
+function spacedUses(foldedIn: string, original: string, brand: string): SpacedUse[] {
+  const letters = compactAscii(brand);
+  if (letters.length < MIN_BRAND_LEN) return [];
+  // Adin kendisinde kucuk yazilan sozcugun ("ve") metinde de kucuk olmasi dogaldir
+  const lowerOk = new Set<number>();
+  let at = 0;
+  for (const w of normalizeText(brand).match(/[\p{L}\p{N}]+/gu) ?? []) {
+    if (/^\p{Ll}/u.test(w)) lowerOk.add(at);
+    at += compactAscii(w).length;
+  }
+  const re = new RegExp(`(?:^|[^${WORD_CHARS}])(${[...letters].join('[ \\-]?')})([${WORD_CHARS}]*)`, 'g');
+  return [...trAscii(foldedIn).matchAll(re)].map((m) => {
+    const start = m.index + m[0].length - m[2].length - m[1].length;
+    const gaps = [...m[1].matchAll(/[ -]/g)].map((g) => g.index + 1);
+    const asName = [0, ...gaps].every((i, n) => /[\p{Lu}\p{N}]/u.test(original.charAt(start + i)) || lowerOk.has(i - n));
+    return { start, length: m[1].length, joined: gaps.length === 0, asName, inflected: m[2].length > 0 };
+  });
+}
+
+/**
+ * Metinde sitenin kendi adlarindan (urun, uygulama, kurucu...) biri geciyor mu; gecen ad ya da null.
+ *
+ * BUYUK HARF KURALI marka ailesinden SIKI: adin buyuk harfle baslayan HER kelimesi metinde de buyuk
+ * harfle baslamali. NEDEN: bu adlari kullanici degil model listeler; "KDV Hesaplama" adli bir arac,
+ * "KDV hesaplama nasıl yapılır?" gibi siradan bir soruyu elemesin (own-name-questions.ts).
+ */
+export function ownNameInText(text: string, names: readonly string[]): string | null {
+  const original = normalizeText(text || '');
+  const folded = foldForMatch(text || '');
+  const caseOk = original.length === folded.length;
+  for (const ad of names) {
+    const heads = upperHeads(ad);
+    const start = firstWordMatch(folded, foldForMatch(ad).trim(), caseOk ? (st) => headsUpperAt(heads, original, st) : undefined);
+    if (start !== null) return ad;
+  }
+  return null;
+}
+
 export type BrandMatchMode = 'word' | 'domain';
 
 /**
@@ -315,7 +388,7 @@ export interface BrandHit {
   readonly index: number;
   /** Adin metindeki gercek baslangici */
   readonly start: number;
-  /** Eslesen ad, kullanicinin yazdigi bicimde (alan adi modunda host) */
+  /** Eslesen ad, kullanicinin yazdigi bicimde (alan adi modunda host; otomatik adda metinde yazan bicim) */
   readonly name: string;
   /** Eslesmenin uzunlugu — ton penceresi icin */
   readonly length: number;
@@ -390,23 +463,48 @@ export function brandMatcher(brandRef: BrandRef, host?: string | null): BrandMat
   // (30.11.2026, UPT karnesi: cevaplar siteyi kaynak gosterdigi halde "anilmadi"). Cevapta da
   // BUYUK harfle yazildiysa sayilir; kucuk "upt" gibi tesaduf eslesmesi sayilmaz.
   const kisaltma = mode === 'word' && brandFolded.length < MIN_BRAND_LEN && kisaltmaMi(brand);
+  // Otomatik cikarilan ad (ucretsiz test): buyuk harf ve bosluk kurallari — BrandFamily.strictCase / anySpacing
+  const family = brandRef && typeof brandRef !== 'string' ? brandRef : null;
+  const strict = mode === 'word' && !kisaltma && family?.strictCase === true;
+  const heads = strict ? upperHeads(brand) : [];
+  const anySpacing = strict && family?.anySpacing === true;
+  const multiWord = /[\s-]/.test(brand.trim());
   const primaryIndex = mode === 'domain'
     ? (folded: string, _original?: string | null) => hostMentionIndex(folded || '', h)
     : kisaltma
       ? (folded: string, original?: string | null) => kisaltmaIndex(folded, brandFolded, original)
-      : (folded: string, _original?: string | null) => brandMatchIndexFolded(folded, brandFolded);
+      : strict
+        ? (folded: string, original?: string | null) => firstWordMatch(folded || '', brandFolded, original && original.length === (folded || '').length
+          ? (st) => headsUpperAt(heads, original, st)
+          : undefined)
+        : (folded: string, _original?: string | null) => brandMatchIndexFolded(folded, brandFolded);
   const primaryLength = mode === 'domain' ? h.length : brandFolded.length;
   const aliasRules = aliases.map((ad) => ({ ad, folded: foldForMatch(ad).trim(), upper: startsUpper(ad) }));
 
   const matchInFolded = (folded: string, original?: string | null): BrandHit | null => {
     let best: BrandHit | null = null;
-    const pIdx = primaryIndex(folded, original);
+    const caseOk = !!original && original.length === (folded || '').length;
+    // Otomatik ad: harf bilgisi yoksa ayri yazim dogrulanamaz, yalniz adin kendisi aranir
+    const uses = strict && caseOk && (multiWord || anySpacing) ? spacedUses(folded, original!, brand) : [];
+    const spacedAsName = uses.filter((u) => !u.joined && u.asName).length;
+    const spacedOrdinary = uses.filter((u) => !u.joined && !u.asName).length;
+    const ordinaryHere = spacedOrdinary > 0 && spacedOrdinary >= spacedAsName;
+    const pIdx = multiWord && ordinaryHere ? null : primaryIndex(folded, original);
     if (pIdx !== null) {
       const needle = mode === 'domain' ? h : trAscii(brandFolded);
       const s = trAscii(folded || '').indexOf(needle, pIdx);
-      best = { index: pIdx, start: s === -1 ? pIdx : s, name: mode === 'domain' ? h : brand, length: primaryLength };
+      const start = s === -1 ? pIdx : s;
+      // Otomatik ad "HAFIZ MUSTAFA" olabilir; ekranda isaretlenecek olan cevapta yazan bicimdir
+      const name = mode === 'domain' ? h : strict && caseOk ? original!.slice(start, start + primaryLength) : brand;
+      best = { index: pIdx, start, name, length: primaryLength };
     }
-    const caseOk = !!original && original.length === (folded || '').length;
+    // Bitisik yazim yalniz bilesik adda ayirt edicidir ("hafizmustafa"); tek kelimede ana ad kurali zaten bakar
+    const spaced = anySpacing
+      ? uses.find((u) => !u.inflected && (u.joined ? multiWord : u.asName && !ordinaryHere))
+      : undefined;
+    if (spaced && (!best || spaced.start < best.start)) {
+      best = { index: spaced.start, start: spaced.start, name: original!.slice(spaced.start, spaced.start + spaced.length), length: spaced.length };
+    }
     for (const r of aliasRules) {
       const start = firstWordMatch(folded, r.folded, r.upper && caseOk
         ? (st) => { const c = original!.charAt(st); return c !== c.toLocaleLowerCase('tr'); }
@@ -417,7 +515,7 @@ export function brandMatcher(brandRef: BrandRef, host?: string | null): BrandMat
     return best;
   };
 
-  const indexInFolded = aliasRules.length === 0
+  const indexInFolded = aliasRules.length === 0 && !anySpacing
     ? primaryIndex
     : (folded: string) => matchInFolded(folded)?.index ?? null;
 
@@ -429,7 +527,12 @@ export function brandMatcher(brandRef: BrandRef, host?: string | null): BrandMat
     indexInFolded,
     matchInFolded,
     matchLength: primaryLength,
-    inText: (text: string) => indexInFolded(foldForMatch(text || '')) !== null,
+    inText: (text: string) => {
+      const folded = foldForMatch(text || '');
+      if (!strict) return indexInFolded(folded) !== null;
+      // Ozel ad oldugu gorulmus cok sozcuklu ad soruda kucuk harfle de adtir ("hafız mustafa nerede?") — tutucu yon
+      return matchInFolded(folded, normalizeText(text || '')) !== null || (anySpacing && multiWord && firstWordMatch(folded, brandFolded) !== null);
+    },
   };
 }
 
@@ -486,7 +589,8 @@ export function brandMatchIndexFolded(foldedTextIn: string, foldedBrand: string)
  * eski davranis: yalin, kelime sinirli eslesme.
  */
 export function containsBrand(text: string, brand: BrandRef, host?: string | null): boolean {
-  if (host || brandAliasesOf(brand).length > 0) return brandMatcher(brand, host).inText(text);
+  const otomatik = typeof brand !== 'string' && (brand?.strictCase || brand?.anySpacing);
+  if (host || otomatik || brandAliasesOf(brand).length > 0) return brandMatcher(brand, host).inText(text);
   return brandMatchIndex(text, brandNameOf(brand)) !== null;
 }
 

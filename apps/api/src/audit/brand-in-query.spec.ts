@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import {
   containsBrand, brandMatchIndex, MIN_BRAND_LEN, resolveSiteBrand,
-  isGenericBrandWord, isDomainDerivedBrand, brandMatcher, brandHintFor, kisaltmaMi,
+  isGenericBrandWord, isDomainDerivedBrand, brandMatcher, brandHintFor, kisaltmaMi, type BrandFamily,
 } from './brand-in-query.js';
 import { splitQueriesByBrand } from '../analytics/organic-brand-split.js';
-import { foldForMatch } from '../common/text-normalize.js';
+import { foldForMatch, normalizeText } from '../common/text-normalize.js';
 
 /**
  * Marka tespiti testleri.
@@ -271,5 +271,61 @@ describe('kisa buyuk harfli marka (UPT, THY) — 30.11.2026, UPT karnesi', () =>
   it('4+ harfli markalarda davranis degismez', () => {
     expect(containsBrand('Arçelik ve Bosch', 'Arçelik', 'arcelik.com.tr')).toBe(true);
     expect(brandMatcher('Ab', 'ab.com').matchInFolded(foldForMatch('Ab ve cd'), 'Ab ve cd')).toBeNull();
+  });
+});
+
+describe('otomatik cikarilan ad (ucretsiz test, 27.12.2026): strictCase / anySpacing', () => {
+  const oto = (name: string, anySpacing = false): BrandFamily => ({ name, aliases: [], strictCase: true, anySpacing });
+  /** Cevapta anildi sayilan yazim; sayilmadiysa null */
+  const gecen = (ref: BrandFamily, cevap: string, host = 'ornek-alan.com') => {
+    const t = normalizeText(cevap);
+    return brandMatcher(ref, host).matchInFolded(foldForMatch(t), t)?.name ?? null;
+  };
+
+  it('ad buyuk harfle ariyor: siradan soz ve renk sayilmaz', () => {
+    expect(gecen(oto('Logo'), 'Şirket logo\'su ve logo tasarımı')).toBeNull();
+    expect(gecen(oto('Logo'), 'ERP tarafında Logo ve SAP var')).toBe('Logo');
+    expect(gecen(oto('Mavi'), 'Koyu mavi pantolon için Mavi\'ye bakılabilir')).toBe('Mavi');
+    // Ad kucuk harfle yazilan markaysa kural islemez
+    expect(gecen(oto('ikas'), 'Ikas ve Shopify')).toBe('Ikas');
+  });
+
+  it('bosluk ve tire farki yalniz anySpacing ile onemsiz; donen ad cevapta yazandir', () => {
+    for (const yazim of ['Hafız Mustafa', 'HAFIZ MUSTAFA', 'HafızMustafa', 'hafizmustafa', 'Hafız-Mustafa']) {
+      expect(gecen(oto('Hafız Mustafa', true), `Baklava için ${yazim} önerilir.`)).toBe(yazim);
+    }
+    expect(gecen(oto('Hafız Mustafa'), 'Baklava için HafızMustafa önerilir.')).toBeNull();
+    expect(gecen(oto('Dentgroup', true), 'Dent Group klinikleri')).toBe('Dent Group');
+    expect(gecen(oto('Dentgroup'), 'Dent Group klinikleri')).toBeNull();
+    // Sozcuk siniri ayri yazimda da gecerli: arkasina harf yapisan gecis ad degil
+    expect(gecen(oto('Dentgroup', true), 'Dent Grouplar arasında')).toBeNull();
+  });
+
+  it('ayni cevapta daha cok (ya da esit) kucuk harfle gecen cok sozcuklu ad siradan sozdur', () => {
+    const kapi = oto('Çelik Kapı', true);
+    expect(gecen(kapi, '### Çelik Kapı Seçerken\nÖnce çelik kapı kalınlığına bakın.')).toBeNull();
+    expect(gecen(kapi, '### Çelik Kapı Seçerken\nBursa\'da çelik kapılar yaygındır.')).toBeNull();
+    // Bir kez kucuk, iki kez buyuk: ad
+    expect(gecen(kapi, 'Çelik Kapı iyi bir firmadır. Çelik Kapı\'nın çelik kapı modelleri var.')).toBe('Çelik Kapı');
+    // Bitisik yazim siradan soz olamaz
+    expect(gecen(kapi, 'çelik kapı için celikkapi sitesi')).toBe('celikkapi');
+  });
+
+  it('adin icindeki kucuk harfli bag sozcugu cevapta da kucuk kalir', () => {
+    expect(gecen(oto('Anne ve Bebek', true), 'En bilineni Anne ve Bebek dergisi')).toBe('Anne ve Bebek');
+  });
+
+  it('SORUDA ozel ad oldugu gorulmus cok sozcuklu ad kucuk harfle de markalidir; tek sozcuk degil', () => {
+    expect(containsBrand('hafız mustafa nerede?', oto('Hafız Mustafa', true), 'hafizmustafa.com')).toBe(true);
+    expect(containsBrand('logo nasıl yapılır?', oto('Logo'), 'logo.com.tr')).toBe(false);
+    expect(containsBrand('logo nasıl yapılır?', oto('Logo'))).toBe(false);
+    expect(containsBrand('çelik kapı nasıl seçilir?', oto('Çelik Kapı'), 'celikkapi.com')).toBe(false);
+  });
+
+  it('kural verilmeyen marka ailesi (panel) eskisi gibi: harf buyuklugune ve bosluga bakilmaz', () => {
+    const panel: BrandFamily = { name: 'Logo', aliases: [] };
+    expect(gecen(panel, 'şirket logo\'su')).toBe('Logo');
+    expect(gecen({ name: 'Hafız Mustafa', aliases: [] }, 'HafızMustafa')).toBeNull();
+    expect(containsBrand('logo nasıl yapılır?', panel, 'logo.com.tr')).toBe(true);
   });
 });

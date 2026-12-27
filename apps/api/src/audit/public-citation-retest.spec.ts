@@ -141,6 +141,15 @@ describe('baselineQuestionSet', () => {
     expect(baselineQuestionSet({ createdAt: new Date(), brand: 'K', result: { queries: [{ query: 'x', locked: true }] } })).toBeNull();
     expect(baselineQuestionSet({ createdAt: new Date(), brand: '', result: eski })).toBeNull();
   });
+
+  it('ad tabanin olculdugu kuralla aranir; kural alani olmayan eski kayit yalin adla (27.12.2026)', () => {
+    const queries = [{ query: SORULAR[0] }];
+    const marka = (brandRule?: unknown) => baselineQuestionSet({ createdAt: new Date(), brand: 'Hafız Mustafa', result: { queries, brandRule } })?.brand;
+    expect(marka({ strictCase: true, anySpacing: true })).toEqual({ name: 'Hafız Mustafa', aliases: [], strictCase: true, anySpacing: true });
+    expect(marka({ strictCase: true })).toEqual({ name: 'Hafız Mustafa', aliases: [], strictCase: true, anySpacing: false });
+    expect(marka()).toBe('Hafız Mustafa');
+    expect(marka(null)).toBe('Hafız Mustafa');
+  });
 });
 
 describe('check() — sabit soru seti (retest)', () => {
@@ -198,6 +207,16 @@ describe('check() — sabit soru seti (retest)', () => {
     expect(cmp).toMatchObject({ methodChanged: false, delta: 18 - 9 });
     // Kayit retest kaynagiyla yazilir
     expect((t.prisma.publicCitationCheck.create.mock.calls[0] as any[])[0].data).toMatchObject({ source: 'retest_cron', brand: 'Kobipratik', niche: 'finans' });
+  });
+
+  it('retest kaydi da kurali tasir: bir sonraki retest ayni kuralla olculur', async () => {
+    const t = servis();
+    const brand = { name: 'Hafız Mustafa', aliases: [], strictCase: true, anySpacing: true };
+    const r = await t.svc.check('hafizmustafa.com', '', 'retest_cron', { fixed: { ...fixed, brand } });
+    expect((t.ai.runPublicProbes.mock.calls[0] as any[])[0].brand).toEqual(brand);
+    expect(baselineQuestionSet({ createdAt: new Date(), brand: r.brand, result: r })?.brand).toEqual(brand);
+    // Yalin adla olculen eski tabanin retest'i de yalin adla: kayda kural yazilmaz
+    expect(await servis().svc.check('kobipratik.com', '', 'retest_cron', { fixed })).not.toHaveProperty('brandRule');
   });
 
   it('sabit set onbellege bakmaz (onbellegi okuyan kaynakla cagrilsa bile)', async () => {

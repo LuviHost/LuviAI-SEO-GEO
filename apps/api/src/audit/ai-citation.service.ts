@@ -24,7 +24,7 @@ import { citationScore, isErrorProbe, measuredOnly, providerOutcome } from './ci
 import { ALL_PROVIDERS, COST_PER_PROBE_USD, DAILY_BUDGET_DEFAULT_USD, PER_USER_BUDGET_SHARE, POOL_ENV_KEY, costPerProbe, isGoogleSurface, isUnconfiguredProvider } from './citation-providers.js';
 import {
   withProbeRetry, ProviderConfigError, isFatalProviderError,
-  probeErrorCode, probeErrorExcerpt, safeErrorText, safeReasonToken,
+  PROBE_EXCERPT_CHARS, probeErrorCode, probeErrorExcerpt, safeErrorText, safeReasonToken,
 } from './probe-retry.js';
 import {
   DATAFORSEO_BASE, GOOGLE_SURFACE_PATH, SURFACE_ABSENT_TEXT, parseOrganicSignal, parseSurfaceResponse, surfaceRequestBody,
@@ -1033,7 +1033,7 @@ export class AiCitationService {
   //  cagiran yapar (assertCitationRuns / consumeCitationRuns).
   // ────────────────────────────────────────────────────────────
   async runPublicProbes(opts: {
-    brand: string;
+    brand: BrandRef;
     host: string;
     queries: string[];
     competitors?: string[];
@@ -2018,7 +2018,7 @@ export class AiCitationService {
       brandMentioned,
       ...(hit ? { brandMatch: hit.name } : {}),
       brandInQuery,
-      excerpt: baseText.slice(0, 220),
+      excerpt: baseText.slice(0, PROBE_EXCERPT_CHARS),
       position,
       sentiment,
       competitors: competitorStats,

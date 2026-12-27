@@ -13,7 +13,7 @@ import { QueryCard, UnlockCta, isMeasuredRow, PROVIDER_LOGOS, PROVIDER_SHORT, ty
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { lockedEnginesFrom, planEngineCount, type PlanEngines } from '@/lib/locked-engines';
 import { openExplainer } from './explainer-dialog';
-import { isProbeAbsentText, isProbeErrorText } from '@/lib/probe-error-text';
+import { excerptTruncated, isProbeAbsentText, isProbeErrorText } from '@/lib/probe-error-text';
 import type { CheckerCopy } from './checker-copy';
 
 /**
@@ -542,8 +542,8 @@ function brandRegex(brand: string, flags: string): RegExp | null {
  * once). Dar ekranda cevap metinleri yerine durum kutucuklari gosterilir; metinler
  * soru kartlarindaki "Yanitlari gor" altinda zaten var.
  *
- * ALINTI SINIRI: sunucu cevabin ilk 220 karakterini yollar (ai-citation.service
- * `excerpt`). Marka daha sonra geciyorsa alintida gorunmez; kutu bunu acikca soyler,
+ * ALINTI SINIRI: sunucu cevabin ilk 220 karakterini, Markdown isaretlerinden temizleyip
+ * yollar (api public-excerpt.ts). Marka daha sonra geciyorsa alintida gorunmez; kutu bunu acikca soyler,
  * "andi" deyip isaret gostermemek kafa karistirirdi.
  */
 function SummaryBlock({ summary, brand, c }: { summary: Summary; brand: string; c: CheckerCopy }) {
@@ -622,7 +622,8 @@ function AnswerPane({ p, brand, c }: { p: ProviderRow; brand: string; c: Checker
   const measured = isMeasuredRow(p);
   const ok = measured && (p.cited || p.brandMentioned);
   const text = measured && p.excerpt && !isProbeErrorText(p.excerpt) ? p.excerpt : '';
-  const inText = !!text && !!brandRegex(brand, 'i')?.test(text);
+  const name = p.brandMatch ?? brand;
+  const inText = !!text && !!brandRegex(name, 'i')?.test(text);
   const status = !measured ? (isProbeAbsentText(p.excerpt) ? c.paneSurfaceAbsent : c.paneNoAnswer) : p.brandMentioned ? c.paneMentioned : p.cited ? c.paneCited : c.paneAbsent;
   return (
     <div className="flex min-h-[11rem] flex-col border-b border-r border-border p-5">
@@ -631,8 +632,8 @@ function AnswerPane({ p, brand, c }: { p: ProviderRow; brand: string; c: Checker
         <span className="text-sm font-medium">{PROVIDER_SHORT[p.provider] || p.label}</span>
       </div>
       <p className={`mt-3 flex-1 text-sm leading-relaxed ${ok ? 'text-foreground/90' : 'text-muted-foreground'}`}>
-        {text && markBrand(text, brand)}
-        {text.length >= 210 && <span className="text-muted-foreground/60">{c.truncated}</span>}
+        {text && markBrand(text, name)}
+        {text && excerptTruncated(p) && <span className="text-muted-foreground/60">{c.truncated}</span>}
       </p>
       {ok && text && !inText && (
         <p className="mt-2 text-xs text-muted-foreground">{p.brandMentioned ? c.paneLater : c.paneSourceOnly}</p>
