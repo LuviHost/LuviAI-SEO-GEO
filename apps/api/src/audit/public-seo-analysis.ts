@@ -12,7 +12,7 @@ import { CWV_ESIK, type PageSpeedField } from './pagespeed-field.js';
  *
  * Motor yeni degil: panelin site taramasi (SiteCrawlerService, en fazla 10 sayfa), 15 teknik kontrol
  * (AuditChecksService) ve mobil PageSpeed. Tarama API'de degil worker'da kosar (30.10.2026 olayi:
- * API icindeki tarama sureci 930 MB'a cikarip yeniden baslatti).
+ * API icindeki tarama sureci 930 MB'a cikarip yeniden baslatti), orada da ayri surecte (public-seo-scan.ts).
  *
  * KOTUYE KULLANIM: IP basina 24 saatte en fazla IP_GUNLUK farkli alan adi; butun ziyaretcilerden
  * 24 saatte en fazla GLOBAL_GUNLUK yeni analiz; ayni alan adi 24 saat onbellekten doner (onbellek
@@ -104,6 +104,13 @@ export function hizOzeti(psi: unknown): SeoHiz | null {
   };
 }
 
+/**
+ * Bulgu metni sayfadan alinan adresi oldugu gibi tasir ve sonuc veritabaninda saklanir; MB'larca uzun
+ * bir adres kaydi sismesin. 206 gercek sitede en uzun bulgu 312 karakterdi.
+ */
+const METIN_SINIRI = 1000;
+const kirp = (metin: string): string => (metin.length > METIN_SINIRI ? `${metin.slice(0, METIN_SINIRI)}…` : metin);
+
 /** Kontrol sonuclarindan ziyaretci ozeti */
 export function analizOzeti(input: {
   domain: string;
@@ -121,7 +128,7 @@ export function analizOzeti(input: {
       id: c.id,
       ad: KONTROL_ADI_TR[c.id] ?? c.name,
       puan: olculemedi || !input.puanliKontroller.has(c.id) ? null : Math.round(c.score),
-      bulgular: (c.issues ?? []).map((i) => ({ severity: i.severity, kontrol: KONTROL_ADI_TR[c.id] ?? c.name, metin: i.description })),
+      bulgular: (c.issues ?? []).map((i) => ({ severity: i.severity, kontrol: KONTROL_ADI_TR[c.id] ?? c.name, metin: kirp(i.description) })),
     };
   });
   const oncelikli = kontroller
@@ -137,7 +144,7 @@ export function analizOzeti(input: {
     kontroller,
     oncelikli,
     hiz: hizOzeti(input.psi),
-    engel: input.engel ?? null,
+    engel: input.engel ? kirp(input.engel) : null,
   };
 }
 
