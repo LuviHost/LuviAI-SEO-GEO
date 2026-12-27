@@ -379,7 +379,7 @@ export function UpgradePlanModal({
 
             {/* "KDV dahil": sahip karari 24.12.2026 (fiyatlar sabit TL, KDV dahil — api plans.ts) */}
             {/* Odeme oncesi sozlesme onayi (24.12.2026; components/sozlesme-onayi.tsx) */}
-            <SozlesmeOnayi checked={sozlesmeOnayi} onChange={setSozlesmeOnayi} className="mx-auto mt-5 max-w-2xl" />
+            <SozlesmeOnayi checked={sozlesmeOnayi} onChange={setSozlesmeOnayi} locale={bicimDili() === 'en-GB' ? 'en' : 'tr'} className="mx-auto mt-5 max-w-2xl" />
             <p className="text-center text-xs text-muted-foreground mt-4">
               Fiyatlar Türk lirası, KDV dahil. Kartla ödeme açıkken ödeme lisanslı bir ödeme kuruluşu aracılığıyla alınır. Aboneliği istediğin zaman iptal edebilirsin; erişimin dönem sonuna kadar sürer.
             </p>

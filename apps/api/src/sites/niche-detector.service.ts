@@ -5,6 +5,7 @@ import { SettingsService } from '../settings/settings.service.js';
 import { modelForAudience, type Audience } from '../llm/model-tier.js';
 import { safeFetchText, SafeFetchError } from '../common/safe-fetch.js';
 import { detectBlock } from '../common/block-detect.js';
+import { foldForMatch } from '../common/text-normalize.js';
 
 /**
  * URL'den site nişini AI ile tespit et.
@@ -44,6 +45,13 @@ const NICHE_SCOPE: Record<string, string> = {
 export const QUERY_CATEGORIES = ['DISCOVERY', 'COMPARISON', 'BRAND', 'PROBLEM', 'BUYING_INTENT'] as const;
 export type QueryCategory = (typeof QUERY_CATEGORIES)[number];
 
+/**
+ * Sorularin liste sirasi. Ucretsiz test yalniz ILK uc soruyu olcer (public-citation
+ * FREE_UNLOCKED_QUERIES); sira modele birakilirsa olculen uclu testten teste degisir, bazen marka
+ * sorusu olculurdu. BRAND bu yuzden en sonda.
+ */
+const QUERY_ORDER: readonly QueryCategory[] = ['DISCOVERY', 'COMPARISON', 'PROBLEM', 'BUYING_INTENT', 'BRAND'];
+
 export interface NicheDetectionResult {
   niche: string;                  // önerilen niş (NICHES içinden veya 'diğer')
   customNiche?: string;           // 'diğer' ise daha spesifik öneri (free text)
@@ -56,8 +64,24 @@ export interface NicheDetectionResult {
    * OLCER — kilitli olanlar icin LLM cagrisi yapilmaz. bkz. public-citation.
    */
   queries?: Array<{ query: string; category: QueryCategory }>;
+  /**
+   * Site sahibinin kendi ozel adlari (marka, urun, uygulama, sirket, kisi) — model listeler.
+   * Sorularda gecmemeleri gerekir; emniyet suzgeci audit/own-name-questions.ts.
+   */
+  ownNames?: string[];
   contentReadable?: boolean;      // sitenin metinsel içeriği okunabildi mi (SPA + render başarısız → false)
   renderUsed?: boolean;           // içerik headless render ile mi elde edildi
+}
+
+/**
+ * Modelin "kendi adlari" listesi. otherNames ayri istenir cunku tek liste istenince model sitedeki HER
+ * ozel adi yaziyordu (26.12.2026 denemesi: ranksup.ai'de "ChatGPT", rulman distributorunde "Nachi",
+ * bayide "Dell") ve bu markalari soran gecerli sorular eleniyordu. Iki listede birden olan ad baskasinindir.
+ */
+function ownNamesOf(parsed: { ownNames?: unknown; otherNames?: unknown }): string[] {
+  const list = (v: unknown): string[] => (Array.isArray(v) ? v : []).filter((a): a is string => typeof a === 'string').map((a) => a.trim()).filter(Boolean);
+  const others = new Set(list(parsed.otherNames).map(foldForMatch));
+  return list(parsed.ownNames).filter((a) => !others.has(foldForMatch(a)));
 }
 
 interface SiteSignals {
@@ -183,6 +207,9 @@ export class NicheDetectorService {
     const { title, metaDesc, ogDesc, h1, bodyText } = signals;
 
     // 3) Ask Claude Haiku
+    // "owner" ve "offer" kodda OKUNMAZ; modeli yonlendirir. Kisisel sitede (portfolyo) bu iki alan
+    // istenmeden sorular kisinin kurdugu urunlerin isini soruyordu; once "kimin sitesi, isi ne"
+    // yazinca o meslekten birini ariyor (26.12.2026, gercek modelle denendi).
     const prompt = `Bu web sitesinin sektörünü tespit et:
 
 URL: ${url}
@@ -203,11 +230,19 @@ Kurallar:
 - Hangi seçenek en iyi açıklar? Eğer hiçbiri uymazsa 'diğer' seç.
 - 'diğer' seçtiysen customNiche'e 2-4 kelimelik daha spesifik etiket yaz (örn: "AI SEO platformu", "etkinlik keşif uygulaması", "B2B SaaS analitik")
 - 2-3 alternatif öner (alternatives)
-- "queries": Bu işletmeyi/siteyi arayan GERÇEK bir potansiyel müşterinin ChatGPT veya Google'a yazacağı 10 doğal Türkçe soru üret:
+- "owner": Site kime ait? "işletme" ya da "kişi" (kişisel site, portfolyo, özgeçmiş, serbest çalışan).
+- "offer": Site sahibinin işi, özel ad kullanmadan 3-10 kelime. (örn. "tüplü dalış kursu ve tekne dalışı")
+  • owner "kişi" ise yalnız MESLEĞİ ve uzmanlık alanı; kurduğu ürünlerin ne yaptığını yazma. (örn. "düğün fotoğrafçılığı")
+- İçerikte geçen özel adları (yazıldığı gibi) iki listeye ayır; bir ad yalnız birine girer, emin değilsen "otherNames":
+  • "ownNames": site sahibinin KENDİ markası, şirketi, ürünü, uygulaması, projesi, kişi adı. "dalış kursu", "KDV hesaplama" gibi hizmet türleri özel ad değildir.
+  • "otherNames": BAŞKALARININ adları — sattığı ya da kullandığı markalar, müşteriler, iş ortakları, platformlar. (örn. "PADI", "Google")
+- "queries": "offer" alanındakini arayan GERÇEK bir potansiyel müşterinin ChatGPT veya Google'a yazacağı 10 doğal Türkçe soru üret:
+  • owner "kişi" ise HER soru o meslekten bir KİŞİ arar (kim, hangi uzman, nasıl seçilir, ne kadar ister). Kurduğu uygulamaların yaptığı işi SORMA.
+    (örn. "İstanbul'da düğün fotoğrafçısı önerir misin?", "Düğün fotoğrafçısı seçerken nelere bakmalıyım?")
   • Sitenin GERÇEK hizmet/ürününü yansıtsın — genel sektör adı değil. (örn. tüplü dalış okulu → "dalış kursu", emlak ofisi → "satılık daire")
   • İşletme yerelse konumu (şehir/ilçe) mutlaka içersin. (örn. Bodrum'daki dalış okulu → "Bodrum'da tüplü dalış kursu nereden alınır?")
   • Her biri tek cümle, 4-12 kelime. Birbirinin tekrarı OLMASIN.
-  • Her soruya bir "category" ver — 5 kategoriden ikişer soru üret:
+  • Her soruya bir "category" ver — 5 kategoriden ikişer soru üret, BU SIRAYLA:
       DISCOVERY     → müşteri markayı bilmiyor, seçenek arıyor. Marka adı GEÇMEZ.
                       ("Bodrum'da tüplü dalış kursu nereden alınır?")
       COMPARISON    → seçenekleri kıyaslıyor. Marka adı GEÇMEZ.
@@ -220,10 +255,13 @@ Kurallar:
                       ("${title || '(marka)'} nedir, ne sunuyor?")
   • DISCOVERY/COMPARISON/PROBLEM/BUYING_INTENT sorularında marka adı KESİNLİKLE geçmesin —
     müşteri markayı henüz bilmiyor; markayı yazarsak ölçüm anlamsız olur.
+    "ownNames" listesindeki HER ad bu yasağa girer: ürününün, uygulamasının, projesinin, kurucusunun adı da. Adını değil, ne işe
+    yaradığını yaz. (örn. "MaviKart nedir?" DEĞİL, "Dalış merkezlerinde geçen indirim kartı var mı?")
+  • BRAND sorularında sitenin kendi adı geçer, ürününün adı değil.
 - Sadece JSON döndür, başka açıklama yok.
 
 Format:
-{"niche": "turizm", "customNiche": "tüplü dalış okulu", "confidence": 0.8, "reasoning": "1-2 cümle gerekçe", "alternatives": [{"niche": "spor/fitness", "confidence": 0.4}], "queries": [{"query": "Bodrum'da tüplü dalış kursu nereden alınır?", "category": "DISCOVERY"}, {"query": "Bodrum'daki dalış merkezleri arasındaki fark nedir?", "category": "COMPARISON"}, {"query": "Hiç deneyimim yok, tüplü dalışa nasıl başlarım?", "category": "PROBLEM"}, {"query": "Dalış kursu ücretleri ne kadar ve kaç gün sürer?", "category": "BUYING_INTENT"}]}`;
+{"niche": "turizm", "customNiche": "tüplü dalış okulu", "confidence": 0.8, "reasoning": "1-2 cümle gerekçe", "alternatives": [{"niche": "spor/fitness", "confidence": 0.4}], "owner": "işletme", "offer": "tüplü dalış kursu ve tekne dalışı", "ownNames": ["Derin Mavi Dalış Okulu", "MaviKart"], "otherNames": ["PADI"], "queries": [{"query": "Bodrum'da tüplü dalış kursu nereden alınır?", "category": "DISCOVERY"}, {"query": "Bodrum'daki dalış merkezleri arasındaki fark nedir?", "category": "COMPARISON"}, {"query": "Hiç deneyimim yok, tüplü dalışa nasıl başlarım?", "category": "PROBLEM"}, {"query": "Dalış kursu ücretleri ne kadar ve kaç gün sürer?", "category": "BUYING_INTENT"}, {"query": "Derin Mavi Dalış Okulu güvenilir mi?", "category": "BRAND"}]}`;
 
     try {
       const resp = await this.anthropic.messages.create({
@@ -277,7 +315,9 @@ Format:
               })
               .filter((q: any): q is { query: string; category: QueryCategory } => q !== null)
               .slice(0, 10)
+              .sort((a: { category: QueryCategory }, b: { category: QueryCategory }) => QUERY_ORDER.indexOf(a.category) - QUERY_ORDER.indexOf(b.category))
           : [],
+        ownNames: ownNamesOf(parsed),
         contentReadable: true,
         renderUsed,
       };

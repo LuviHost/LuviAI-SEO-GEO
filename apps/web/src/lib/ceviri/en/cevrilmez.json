@@ -155,10 +155,10 @@
 "… (truncated)": "",
 "Not measured.": "",
 "Choose a plan to unlock the full report": "",
-"All 10 prompts for {domain} will be measured across the AI engines in your plan: which engines mention you, the full answer text, and your competitor share. The free test only measures the first few.": "",
+"All prompts for {domain} will be measured across the AI engines in your plan: which engines mention you, the full answer text, and your competitor share. The free test only measures the first few.": "",
 "See plans": "",
 "Back to free test": "",
-"All 10 prompts: across 4 AI engines on Starter (ChatGPT, Gemini, Claude, Perplexity), 6 on Professional and up (plus Grok, DeepSeek)": "",
+"All prompts: across 4 AI engines on Starter (ChatGPT, Gemini, Claude, Perplexity), 6 on Professional and up (plus Grok, DeepSeek)": "",
 "Full AI answer text + competitor share": "",
 "One re-measurement per week and an email alert on a 30%+ drop": "",
 "Impression": "",
@@ -649,5 +649,13 @@
 "Genel istek sınırının penceresi (ms), IP başına. API açılışında ThrottlerModule'e bir kez okunur; kendi sınırı olan uçlar ayrı sayılır.": "",
 "Genel istek sınırında pencere başına IP başına izin verilen istek sayısı. API açılışında bir kez okunur.": "",
 "{0} yalnız ortam değişkeninden (.env) okunur; panelden değiştirilemez. Değiştirmek için sunucudaki .env dosyasını düzenleyip API ve worker'ı yeniden başlatın.": "",
-"Center": ""
+"Center": "",
+"I have read and accept the {0} and the {1} (in Turkish). I agree that the service starts as soon as payment is confirmed and that, for this reason, there is no right of withdrawal; the {2} apply.": "",
+"pre-contract information form": "",
+"distance sales contract": "",
+"cancellation and refund terms": "",
+"{0}’nu ve {1}’ni okudum, onaylıyorum. Hizmetin ödeme onaylanınca hemen başlamasını kabul ediyorum ve bu nedenle cayma hakkımın bulunmadığını biliyorum; {2} geçerlidir.": "",
+"Ön Bilgilendirme Formu": "",
+"Mesafeli Satış Sözleşmesi": "",
+"iptal ve iade koşulları": ""
 }

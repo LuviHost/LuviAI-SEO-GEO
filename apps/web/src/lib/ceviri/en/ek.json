@@ -60,5 +60,13 @@
 "Otorite Sinyalleri": "Authority signals",
 "bulunan: {0}": "found: {0}",
 "e-posta": "email",
-"telefon": "phone"
+"telefon": "phone",
+"ChatGPT ve Claude’da orta seviye modeller": "Mid-tier models in ChatGPT and Claude",
+"ASO, {0} uygulama — Apple Search Ads ve App Store Connect": "ASO, {0} {0|app|apps} — Apple Search Ads and App Store Connect",
+"App Prompt Lab ve Screenshot Studio": "App Prompt Lab and Screenshot Studio",
+"RanksUp Video — ayda {0} video": "RanksUp Video — {0} {0|video|videos} per month",
+"Grok ve DeepSeek": "Grok and DeepSeek",
+"DeepSeek ve Muse": "DeepSeek and Muse",
+"Grok, DeepSeek ve Muse": "Grok, DeepSeek and Muse",
+"{0} AI asistanında görünürlük ölçümü — {1} + Google AI Modu ve AI Bakışı": "Visibility measurement across {0} AI assistants — {1} + Google AI Mode and AI Overviews"
 }
