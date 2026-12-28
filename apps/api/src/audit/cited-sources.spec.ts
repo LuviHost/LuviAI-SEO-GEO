@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   aggregateCitedSources, compactCitedSources, LEGACY_NOTE, MAX_DOMAINS, MAX_EXAMPLE_URLS, PLACEMENT_ACTIONS,
+  tekilCevaplar,
   type AnswerRecord,
 } from './cited-sources.js';
 import { normalizeSources, SOURCES_VERSION } from './citation-sources.js';
@@ -243,5 +244,44 @@ describe('compactCitedSources — MCP/sohbet ozeti', () => {
     expect(c.typeNote).toMatch(/sezgisel/);
     // 40 alan x 8 adres + basliklar ham halde ~30 KB; ozet bunun cok altinda
     expect(JSON.stringify(c).length).toBeLessThan(8_000);
+  });
+});
+
+describe('tekilCevaplar — ayni cevabin iki tablodaki kaydi bir kez sayilir', () => {
+  const gun = '2026-12-21';
+  const kaynak = src({ url: 'https://ornek.com.tr/hizmet' }, { url: 'https://liste.com/firmalar' });
+  const snapshot = (p: Partial<AnswerRecord> = {}) => ans({ provider: 'openai', query: 'Soru bir?', date: gun, sources: kaynak, ...p });
+  const kosum = (p: Partial<AnswerRecord> = {}) => ans({ origin: 'prompt', provider: 'openai', query: 'Soru bir?', date: gun, sources: kaynak, ...p });
+
+  it('birebir ayni kayit dusulur; kaynak sirasi ve sorunun harf / bosluk farki onemsiz', () => {
+    expect(tekilCevaplar([snapshot(), kosum()])).toEqual([snapshot()]);
+    expect(tekilCevaplar([snapshot(), kosum({ query: ' soru bir? ', sources: [...kaynak].reverse() })])).toHaveLength(1);
+  });
+
+  it('ayni gun ayni soruya verilen BASKA cevap kalir', () => {
+    const baska = kosum({ sources: src({ url: 'https://baska.com/' }) });
+    expect(tekilCevaplar([snapshot(), kosum(), baska])).toEqual([snapshot(), baska]);
+  });
+
+  it('asistan, gun ya da soru farkliysa kayit kalir', () => {
+    for (const p of [{ provider: 'gemini' }, { date: '2026-12-20' }, { query: 'Soru iki?' }] as Array<Partial<AnswerRecord>>) {
+      expect(tekilCevaplar([snapshot(), kosum(p)])).toHaveLength(2);
+    }
+  });
+
+  it('tekrarli olcum: N kayit × N satir → N cevap; gun ici ikinci kosumun fazla satiri kalir', () => {
+    const bos = { sources: [] as AnswerRecord['sources'] };
+    expect(tekilCevaplar([snapshot(bos), snapshot(bos), snapshot(bos), kosum(bos), kosum(bos), kosum(bos)])).toHaveLength(3);
+    expect(tekilCevaplar([snapshot(bos), kosum(bos), kosum(bos)])).toHaveLength(2);
+  });
+
+  it('kaynak listesi dondurmeyen asistan (sources yok) da tekillesir; [] ile karismaz', () => {
+    expect(tekilCevaplar([snapshot({ provider: 'deepseek', sources: null }), kosum({ provider: 'deepseek', sources: null })])).toHaveLength(1);
+    expect(tekilCevaplar([snapshot({ sources: null }), kosum({ sources: [] })])).toHaveLength(2);
+  });
+
+  it('yalniz bir tabloda duran cevaplar degismez', () => {
+    expect(tekilCevaplar(FIXTURE)).toEqual(FIXTURE);
+    expect(tekilCevaplar([kosum(), kosum()])).toHaveLength(2);
   });
 });

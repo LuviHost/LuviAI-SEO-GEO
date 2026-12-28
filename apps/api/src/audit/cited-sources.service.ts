@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { isErrorProbe } from './citation-score.js';
 import type { CitationSource } from './citation-sources.js';
-import { aggregateCitedSources, CITED_SOURCES_DAYS, type AnswerRecord, type CitedSourcesResult } from './cited-sources.js';
+import { aggregateCitedSources, CITED_SOURCES_DAYS, tekilCevaplar, type AnswerRecord, type CitedSourcesResult } from './cited-sources.js';
 import { buildCompetitorMatchers, hostOf, type CompetitorMatcher } from './source-domain-types.js';
 
 /**
@@ -127,7 +127,8 @@ export class CitedSourcesService {
 
     const result = aggregateCitedSources({
       days,
-      answers,
+      // Site olcumu GEO Lab sorularini sorduysa ayni cevap iki tabloda da durur; bir kez sayilir
+      answers: tekilCevaplar(answers),
       ctx: {
         ownHost: hostOf(site?.url ?? null),
         competitors: competitorMatchersFrom(site?.brain?.competitors),

@@ -3,6 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { CitedSourcesService, citedSourcesDays, citedSourcesSince, competitorMatchersFrom } from './cited-sources.service.js';
 import { PLAN_FEATURE_KEY } from '../billing/plan-feature.decorator.js';
 import { McpToolsService } from '../mcp/mcp-tools.service.js';
+import { promptRunRows } from './prompt-run-rows.js';
 
 /**
  * CitedSourcesService — Prisma kablolamasi: snapshot probe'lari + Prompt Lab
@@ -101,6 +102,33 @@ describe('CitedSourcesService.get', () => {
     expect(runArgs.select.brandInQuery).toBe(true);
     expect(runArgs.orderBy).toEqual({ date: 'desc' });
     expect(runArgs.take).toBeGreaterThan(0);
+  });
+
+  it('GEO Lab sorulariyla yapilan site olcumu iki tabloya yazilir ama her cevap BIR kez sayilir', async () => {
+    // Olcumun gercek yazicisi: ayni probe hem snapshot'a hem promptRunRows ile GeoPromptRun'a gider
+    const kaynak = (...hosts: string[]) => hosts.map((h) => ({ url: `https://${h}/sayfa`, domain: h }));
+    const probe = (query: string, sources?: Array<{ url: string; domain: string }>) => ({
+      query, cited: !!sources?.some((s) => s.domain === 'ornek.com.tr'), brandMentioned: false, excerpt: 'cevap', sourcesVersion: 1, ...(sources ? { sources } : {}),
+    }) as any;
+    const sonuclar: Record<string, any[]> = {
+      openai: [probe('Soru bir?', kaynak('ornek.com.tr', 'liste.com')), probe('Soru iki?', kaynak('tek.com'))],
+      gemini: [probe('Soru bir?', kaynak('liste.com')), probe('Soru iki?', [])],
+      deepseek: [probe('Soru bir?'), probe('Soru iki?')],
+    };
+    const gun = D('2026-12-21');
+    const snapshots = Object.entries(sonuclar).map(([provider, probes]) => ({ provider, date: gun, probes }));
+    const runs = ['Soru bir?', 'Soru iki?'].flatMap((text) =>
+      promptRunRows('s1', `p-${text}`, null, gun, Object.entries(sonuclar).map(([provider, probes]) => ({ provider, probe: probes.find((p) => p.query === text) })))
+        .map((r) => ({ ...r, prompt: { text }, fanout: null })));
+    expect(runs).toHaveLength(6);
+
+    const r = await new CitedSourcesService(prismaWith({ snapshots, runs }) as any).get('s1', '30', new Date('2026-12-28T12:00:00Z'));
+    expect(r.coverage).toMatchObject({ answers: 6, answersWithSources: 3, answersSearchedNoCitation: 1, answersWithoutSearch: 2 });
+    expect(r.totals).toMatchObject({ answersCitingOwn: 1, answersCitingOthersOnly: 2 });
+    expect(r.domains.map((d) => [d.domain, d.answers])).toEqual([['liste.com', 2], ['ornek.com.tr', 1], ['tek.com', 1]]);
+    // "En az iki farkli cevap" onerisine tek cevapta gecen site girmez
+    expect(r.placementMinAnswers).toBe(2);
+    expect(r.placements.map((p) => p.domain)).toEqual(['liste.com']);
   });
 
   it('veri yoksa bos ama gecerli yanit', async () => {
