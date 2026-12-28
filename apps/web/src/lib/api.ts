@@ -12,6 +12,7 @@ import type { MusteriRaporu, PaylasilanRapor, PaylasimOzeti } from './musteri-ra
 import type { CitedSourcesResponse, SourceType } from './cited-sources';
 import type { RakipGorunurlugu } from './rakip-gorunurlugu';
 import type { AiTrafficResponse } from './ai-traffic';
+import type { GoogleAiSeriesResponse } from './google-ai-surface';
 import type { GeoScoreCardData } from './geo-score-card';
 import { readApiErrorCode, trialErrorAction, TRIAL_ERROR_EVENT } from './trial-errors';
 import { planLimitRequest, PLAN_LIMIT_EVENT } from './plan-limit';
@@ -2443,13 +2444,13 @@ export const api = {
   getImprovementSuggestions: (siteId: string) =>
     request<any[]>(`/sites/${siteId}/analytics/suggestions`),
 
-  // Google AI yuzeyi — GSC Generative AI raporu (CSV import) + AI-Mode-suphesi sorgular
+  // Google AI yuzeyi — GSC Generative AI raporu (canli API; CSV yedek yol) + AI-Mode-suphesi sorgular
   previewGscAiCsv: (siteId: string, csv: string) =>
     request<any>(`/sites/${siteId}/analytics/gsc-ai-csv/preview`, { method: 'POST', body: JSON.stringify({ csv }) }),
   importGscAiCsv: (siteId: string, csv: string, fileName?: string) =>
     request<any>(`/sites/${siteId}/analytics/gsc-ai-csv`, { method: 'POST', body: JSON.stringify({ csv, fileName }) }),
   getGscAiSeries: (siteId: string, days = 90) =>
-    request<any>(`/sites/${siteId}/analytics/gsc-ai-series?days=${days}`),
+    request<GoogleAiSeriesResponse>(`/sites/${siteId}/analytics/gsc-ai-series?days=${days}`),
   getAiModeQueries: (siteId: string, days = 28) =>
     request<any>(`/sites/${siteId}/analytics/ai-mode-queries?days=${days}`),
   /** Search Console karsilastirma aramalari (son 90 gun, tiklama sartsiz) + GEO Lab soru hakki */

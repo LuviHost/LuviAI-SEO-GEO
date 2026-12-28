@@ -11,6 +11,8 @@ import { SRC } from './sources';
  * 11.11.2026 paket yapisi (api plans.ts planEngines): deneme ve Baslangic dort asistan (ChatGPT,
  * Gemini, Claude, Perplexity) olcer; Grok ve DeepSeek Profesyonel ve ustunde eklenir. Alti asistan
  * listesinin sirasi plans.ts BASE_ENGINES ile ayni (public-docs.spec.ts denetler).
+ * 28.12.2026: "OpenAI siralamayi aciklamiyor" cumlesi eskimisti; OpenAI yardim sayfasi uc etken sayiyor
+ * (alaka, guncellik, niyet). "Neye göre sıralıyor?" bolumu eklendi, kaynak notu sources.ts'te.
  */
 export const article: RehberArticle = {
   slug: 'chatgpt-markam-gorunuyor-mu',
@@ -27,6 +29,7 @@ export const article: RehberArticle = {
     'İki şeyi ayrı not et: marka adı geçti mi, sitene bağlantı (kaynak) verildi mi.',
     'Sonucu oran olarak yaz: kaynak gösterilen cevap sayısı / toplam cevap.',
     'Aynı soruları aynı yöntemle düzenli tekrarla; tek ölçüm yerine eğilime bak.',
+    'OpenAI sıralamada üç etken sayıyor: sayfanın konuya uygunluğu, güncelliği ve kişinin amacına cevap vermesi.',
   ],
   sections: [
     {
@@ -38,7 +41,7 @@ export const article: RehberArticle = {
           t: 'ol',
           items: [
             '**Soruları alıcı gibi yaz.** “İstanbul’da KOBİ’ler için muhasebe yazılımı öner” gibi, müşterinin gerçekten soracağı cümleler kullan. “X markası iyi mi?” gibi marka adı geçen sorular tanınırlığı ölçer, görünürlüğü değil; onları ayrı tut.',
-            '**Kişiselleştirmeyi kapat.** Oturum açmadan ya da gizli pencerede dene. Oturum açıkken sohbet geçmişi ve kayıtlı tercihler cevabı etkileyebilir.',
+            '**Kişiselleştirmeyi kapat.** Oturum açmadan ya da gizli pencerede dene. Oturum açıkken sohbet geçmişi ve kayıtlı tercihler cevabı etkileyebilir. Oturumun açık kalacaksa Geçici Sohbet kullan; doğru ayarı aşağıda, sıralama bölümünde yazdık.',
             '**Web aramasının çalışıp çalışmadığına bak.** Cevabın içinde ya da altında kaynak bağlantıları varsa ChatGPT web’de arama yapmıştır. Bağlantı yoksa cevap büyük olasılıkla modelin kendi bilgisinden gelir; bu durumda markan ancak modelin eğitim bilgisinde varsa anılır.',
             '**Her soruyu en az 3 kez sor.** Her turu yeni bir sohbette başlat; önceki cevap bir sonrakini etkilemesin.',
             '**Sonucu tabloya yaz.** Soru, tur, marka anıldı mı, sitene bağlantı var mı ve hangi rakipler anıldı.',
@@ -95,6 +98,39 @@ export const article: RehberArticle = {
           ],
         },
         { t: 'p', text: 'Bu yüzden tek bir ekran görüntüsü kanıt değildir. Birkaç tur, bir oran ve zaman içindeki eğilim gerekir.' },
+      ],
+    },
+    {
+      id: 'neye-gore-siraliyor',
+      h2: 'ChatGPT kaynakları neye göre sıralıyor?',
+      blocks: [
+        {
+          t: 'p',
+          text: 'OpenAI’nin yardım sayfası, hangi sonuçların çıkacağını ve ne kadar öne çıkacağını etkileyen üç etken sayıyor: **alaka**, **güncellik** ve **niyet**. Hangisinin ne kadar ağırlık taşıdığını yazmıyor, listenin tam olduğunu da söylemiyor.',
+          kaynak: ['openai-search-ranking'],
+        },
+        {
+          t: 'table',
+          caption: 'OpenAI’nin saydığı üç etken',
+          head: ['Etken', 'OpenAI ne diyor?', 'Sen ne yapabilirsin?'],
+          rows: [
+            ['Alaka', 'Sorulan konuya tam uyan sayfa, genel bir sayfanın önüne geçebilir. Örneği: mevsimsel alerji sorulduğunda yalnız bu konuyu anlatan sayfa, genel bir solunum hastalıkları sayfasından üstte çıkabilir.', 'Her önemli alıcı sorusu için o soruyu tek başına cevaplayan bir sayfa hazırla.'],
+            ['Güncellik', 'Sayfanın ne kadar güncel olduğu etkiler. Tren gecikmesi ya da seçim sonucu gibi hızlı değişen konularda daha ağır basabilir.', 'Fiyat, tarih ve mevzuat gibi değişen bilgileri yenile; son güncelleme tarihini sayfada göster.'],
+            ['Niyet', 'Kişinin ne yapmak istediğine cevap veren sayfa öne çıkabilir. Örneği: pasaportun nasıl yenileneceğini soran birine adım adım rehber, nereden başvuracağını soran birine başvuru formunun kendisi üstte çıkabilir.', 'Soruya göre sayfa hazırla: “nasıl yapılır?” için adımlar, “hangisi?” için karşılaştırma, “nereden alırım?” için satış ya da başvuru sayfası.'],
+          ],
+          not: 'Son sütun bizim önerimiz; OpenAI bu adımları yazmıyor.',
+          kaynak: ['openai-search-ranking'],
+        },
+        {
+          t: 'p',
+          text: 'Yardım sayfasında site otoritesinden söz edilmiyor; bu, etkisi olmadığı anlamına gelmez. OpenAI, Kaynaklar panelindeki sırayı başka arama sağlayıcılarının sıralama sistemlerinin de etkileyebileceğini ekliyor.',
+          kaynak: ['openai-search-ranking'],
+        },
+        {
+          t: 'p',
+          text: 'Arama herkeste aynı yapılmayabilir. Konum ve açıksa Hafıza (Memory), ChatGPT’nin yaptığı aramaları etkileyebilir; genel bölgen IP adresinden de tahmin edilebilir. Senin ekranındaki cevap müşterininkinden ya da bir ölçüm aracınınkinden bu yüzden de farklı çıkabilir. Oturumun açıkken Hafıza’sız denemek için OpenAI Geçici Sohbet’i (Temporary Chat) öneriyor: kişiselleştirme seçeneği görürsen ilk mesajdan önce “Unpersonalized”ı seç. Bu seçim o sohbette özel talimatları ve eklentileri de kapatır.',
+          kaynak: ['openai-search-ranking'],
+        },
       ],
     },
     {
@@ -174,7 +210,7 @@ export const article: RehberArticle = {
           t: 'ul',
           items: [
             'Elle test küçük bir örneklemdir. 15 cevap eğilimi gösterir, kesin sonucu değil.',
-            'OpenAI, ChatGPT aramasında kaynakların nasıl sıralandığını ayrıntılı açıklamıyor. Bot belgesi yalnızca hangi botun ne için kullanıldığını anlatıyor.',
+            'OpenAI sıralamayı etkileyen üç etkeni yazıyor ama ağırlıklarını vermiyor. Bir sayfanın neden seçilmediğini dışarıdan kesin olarak bilemezsin.',
             'Ölçüm araçları asistanlara API üzerinden sorar. API cevabı, uygulamada gördüğün cevapla birebir aynı olmayabilir.',
             'Bir soruda görünmemek, markanın kötü olduğu anlamına gelmez. Çoğu zaman o soruya doğrudan cevap veren bir sayfan yoktur.',
           ],
@@ -208,7 +244,7 @@ export const article: RehberArticle = {
       a: 'Çoğu site için haftalık takip yeterlidir; cevaplar zaten günden güne oynar. Önemli olan aynı soruları aynı yöntemle sormak ve eğilime bakmaktır.',
     },
   ],
-  sources: [SRC.openaiBots, SRC.ranksupAiVisibility, SRC.kpCitation, SRC.kpPerplexity, SRC.kpGsc, SRC.kpCloudflare, SRC.cloudflareAcc],
+  sources: [SRC.openaiBots, SRC.openaiSearchRanking, SRC.ranksupAiVisibility, SRC.kpCitation, SRC.kpPerplexity, SRC.kpGsc, SRC.kpCloudflare, SRC.cloudflareAcc],
   related: ['geo-nedir', 'yapay-zeka-botlari-robots-txt', 'yapay-zeka-gorunurluk-araclari'],
   published: '2026-10-24',
   schemaType: 'Article',

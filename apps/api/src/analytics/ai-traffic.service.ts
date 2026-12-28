@@ -35,7 +35,7 @@ export function gaErrorStatus(err: any): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-function gaErrorText(err: any): string {
+export function gaErrorText(err: any): string {
   const details = JSON.stringify(err?.response?.data ?? err?.errors ?? '');
   return `${String(err?.message ?? err)} ${details}`;
 }

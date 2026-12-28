@@ -45,7 +45,7 @@ import {
 import type { PlanFeature } from '@/lib/entitlements';
 // Goreli yol: lib testleri (site-nav.spec.mts) '@/' takma adini cozmez
 import { siteHref, type SiteRoute } from './site-routes';
-import { GOOGLE_AI_ARALIK_2026_BITIS, OCAK_2027_BITIS } from './yeni-rozet';
+import { GOOGLE_AI_ARALIK_2026_BITIS, GOOGLE_AI_OTOMATIK_BITIS, OCAK_2027_BITIS } from './yeni-rozet';
 
 export type SiteNavGroupId = 'main' | 'health' | 'ai' | 'content' | 'growth' | 'mobile' | 'admin';
 
@@ -173,7 +173,8 @@ export const SITE_NAV_ITEMS: SiteNavItem[] = [
 
   // ── Buyume ──
   // 02.12.2026: Google AI sekmesi (Favoriler, AI tiklamasi, soru gruplari), Google markali sinifi, gorselle arama (PR #202, #204, #206)
-  { route: 'analytics', label: 'Analitik', icon: BarChart3, group: 'growth', yeniBitis: OCAK_2027_BITIS, hint: 'Search Console + GA4', keywords: ['analytics', 'analitik', 'gsc', 'ga4', 'trafik'] },
+  // 28.12.2026: Google'in AI verisi kendiliginden geliyor; etiket sekme ve kartla ayni gun kalkar
+  { route: 'analytics', label: 'Analitik', icon: BarChart3, group: 'growth', yeniBitis: GOOGLE_AI_OTOMATIK_BITIS, hint: 'Search Console + GA4', keywords: ['analytics', 'analitik', 'gsc', 'ga4', 'trafik'] },
   { route: 'ads', label: 'Reklam', icon: TrendingUp, group: 'growth', hint: 'Google + Meta reklam yönetimi', keywords: ['ads', 'reklam', 'google', 'meta', 'roas'] },
   { route: 'adsHealth', label: 'Kampanya Skoru', icon: Target, group: 'growth', hint: 'Reklam hesabı sağlık kontrolü', keywords: ['ads', 'health', 'kampanya', 'skor', 'reklam'] },
   { route: 'report', label: 'Rapor', icon: FileBarChart, group: 'growth', hint: 'Performans özeti ve müşteri raporu', keywords: ['report', 'rapor', 'pdf', 'müşteri raporu', 'site raporu', 'paylaş'] },
