@@ -260,6 +260,43 @@ describe('probe.sources — saglayici basina', () => {
     expect(isErrorProbe(ds)).toBe(true);
   });
 
+  // 28.12.2026: dusunme / arama turlari 3000 tavani bitirdi, cevap 0 karakter geldi
+  describe('DeepSeek cevaba yer kalmadan durursa', () => {
+    const bos = { stop_reason: 'max_tokens', content: [{ type: 'thinking', thinking: 'uzun dusunme' }, { type: 'text', text: '  ' }] };
+    const dolu = { stop_reason: 'end_turn', content: [{ type: 'text', text: LONG_ANSWER }] };
+    const sor = async () => {
+      process.env.DEEPSEEK_API_KEY = 'ds-test';
+      const out = await service().runPublicProbes({ brand: 'Muhasebe Uzmani', host: HOST, queries: ['kobi muhasebe'] });
+      return { p: out.find((r) => r.provider === 'deepseek')!.probes[0], tavanlar: deepseekCreate.mock.calls.map((c: any) => c[0].max_tokens) };
+    };
+
+    it('ayni soru bir kez iki kat tavanla yeniden sorulur, cevap olculur', async () => {
+      deepseekCreate.mockResolvedValueOnce(bos).mockResolvedValueOnce(dolu);
+      const { p, tavanlar } = await sor();
+      expect(tavanlar).toEqual([3000, 6000]);
+      expect(deepseekCreate.mock.calls[1][0].messages).toEqual(deepseekCreate.mock.calls[0][0].messages);
+      expect(isErrorProbe(p)).toBe(false);
+    });
+
+    it('ikincisi de bossa ucuncu kez sorulmaz; satir olculemedi kalir', async () => {
+      deepseekCreate.mockResolvedValue(bos);
+      const { p, tavanlar } = await sor();
+      expect(tavanlar).toEqual([3000, 6000]);
+      expect(p.excerpt).toBe('HATA: bos cevap (stop_reason=max_tokens)');
+      expect(isErrorProbe(p)).toBe(true);
+    });
+
+    it('metin varsa (yarida kesilse de) yeniden sorulmaz', async () => {
+      deepseekCreate.mockResolvedValue({ ...dolu, stop_reason: 'max_tokens' });
+      expect((await sor()).tavanlar).toEqual([3000]);
+    });
+
+    it('baska nedenle bos cevapta tavan yukseltilmez', async () => {
+      deepseekCreate.mockResolvedValue({ ...bos, stop_reason: 'end_turn' });
+      expect((await sor()).tavanlar).toEqual([3000]);
+    });
+  });
+
   it('aramali saglayicida alinti yoksa sources bos dizi; HATA satirinda damga yok', async () => {
     process.env.PERPLEXITY_API_KEY = 'pplx-test';
     let n = 0;
