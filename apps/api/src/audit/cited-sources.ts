@@ -6,7 +6,8 @@ import { classifySource, SOURCE_TYPES, type SourceType, type SourceTypeContext }
  *
  * GIRDI: tek tek AI CEVAPLARI (AiCitationSnapshot.probes[] satirlari ve
  * GeoPromptRun satirlari; I/O cited-sources.service.ts'te). Her cevap bir
- * kez sayilir: ayni cevap ayni alandan 5 URL alintilasa da o alan icin 1 cevap.
+ * kez sayilir: ayni cevap ayni alandan 5 URL alintilasa da o alan icin 1 cevap;
+ * ayni cevabin iki tablodaki iki kaydi da 1 cevaptir (tekilCevaplar).
  *
  * KAYNAK KAYDI DURUMLARI (citation-sources.ts SOURCES_VERSION notu):
  *   - sourcesVersion YOK                → eski satir; kaynaklar hic yakalanmadi
@@ -160,6 +161,43 @@ interface DomainAcc {
 }
 
 const hasVersion = (a: AnswerRecord) => typeof a.sourcesVersion === 'number' && a.sourcesVersion >= 1;
+
+/** Bir cevabi iki kayitta taniyan anahtar: asistan + gun + soru + kaynak listesi (sirasiz) */
+function cevapAnahtari(a: AnswerRecord): string {
+  const kaynaklar = Array.isArray(a.sources)
+    ? a.sources.map((s) => String(s?.url ?? s?.domain ?? '')).sort()
+    : null;
+  return JSON.stringify([a.provider, a.date, a.query.trim().toLowerCase(), a.sourcesVersion ?? null, kaynaklar]);
+}
+
+/**
+ * Ayni cevabin iki kaydini teke indirir.
+ *
+ * NEDEN: 18.11.2026'dan beri sitenin GEO Lab sorulariyla yapilan olcum her cevabi IKI tabloya
+ * yazar (AiCitationSnapshot.probes + GeoPromptRun, ai-citation.service recordTrackedRuns). Rapor
+ * ikisini de okudugu icin her cevap iki kez sayiliyordu: adetler iki kati cikiyor, "en az iki
+ * farkli cevapta" esigini tek cevap geciyordu (28.12.2026'da panelde goruldu; oranlar dogruydu).
+ *
+ * KURAL: her snapshot cevabi EN COK BIR birebir ayni GEO Lab satirini duser. Boylece tekrarli
+ * olcumde (N kayit × N satir) sayi korunur; ayni gun ayni soruyla yapilan AYRI bir olcumun
+ * cevabi da kalir (snapshot gunun yalniz son kosumunu tutar, kalan satir baska bir cevaptir).
+ */
+export function tekilCevaplar(answers: readonly AnswerRecord[]): AnswerRecord[] {
+  const snapshotta = new Map<string, number>();
+  for (const a of answers) {
+    if (a.origin !== 'snapshot') continue;
+    const k = cevapAnahtari(a);
+    snapshotta.set(k, (snapshotta.get(k) ?? 0) + 1);
+  }
+  return answers.filter((a) => {
+    if (a.origin !== 'prompt') return true;
+    const k = cevapAnahtari(a);
+    const kalan = snapshotta.get(k) ?? 0;
+    if (kalan === 0) return true;
+    snapshotta.set(k, kalan - 1);
+    return false;
+  });
+}
 
 function topQueries(m: Map<string, number>, max: number): string[] {
   return [...m.entries()]
