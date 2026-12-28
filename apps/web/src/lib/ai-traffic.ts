@@ -91,9 +91,25 @@ export const GA_REASON_TEXT: Readonly<Record<AiTrafficReason, { title: string; b
 /** Ölçüm notu — kartın altında; GA4 ve izleme kodu neden farklı sayar */
 export const MEASUREMENT_NOTE = [
   'Bir ziyaret, tarayıcının gönderdiği yönlendiren adres (chatgpt.com, perplexity.ai gibi) ya da bağlantıdaki utm_source değeri (ChatGPT bağlantılara utm_source=chatgpt.com ekler) bir AI asistanını gösteriyorsa AI kaynaklı sayılır.',
-  'Uygulamadan açılan ve iki sinyali de taşımayan ziyaretler “doğrudan” görünür ve sayılamaz.',
+  'İki sinyali de taşımayan ziyaretler AI ziyareti olarak sayılamaz, GA4’te “doğrudan” ya da eski bir kaynakla görünür; bu yalnız uygulamalarda değil, bazı asistanların web sürümünde de olur.',
   'GA4, çerez onayı verilmeyen ziyaretleri eksik sayabilir; RanksUp izleme kodu oturum başına bir kez sayar. İki kaynak farklı şeyleri ölçtüğü için toplanmaz.',
 ] as const;
+
+/**
+ * Kartın başındaki not: alttaki sayılar alt sınır.
+ * Kaynak: Andre Alpar, Search Engine Journal, 14.12.2026 (28.12.2026'da okundu). Altı sistem
+ * (ChatGPT bireysel, ChatGPT işletme, Codex, Claude, Gemini, Copilot) × dört yol (Chrome, Firefox,
+ * Windows uygulaması, iPhone uygulaması), kendi test alan adı: 24 birleşimin 6'sı asistan adıyla,
+ * 18'i Direct göründü. Tıklanan her bağlantı asistandan istenmişti; cevaba kendiliğinden eklenen kaynak
+ * bağlantıları ayrıca denenmedi. Yazar bunun oran olmadığını, düzeltme çarpanı çıkmayacağını ayrıca yazıyor;
+ * bu metin de yüzde vermez.
+ */
+export const UNDERCOUNT_NOTE = {
+  title: 'Gerçek AI ziyareti aşağıdaki sayılardan fazla olabilir',
+  body: 'Kaynak bilgisi taşımayan tıklamayı GA4 “Direct” (doğrudan) sayar ya da o tarayıcıdan hatırladığı eski bir kaynağa yazar; RanksUp izleme kodu da ayıramaz. Aralık 2026’da yayımlanan bir denemede altı AI aracı dört ayrı yoldan denendi: 24 durumun 18’i Direct göründü. Bireysel ChatGPT hesabı her yolda, Gemini yalnız web’de tanındı; Claude, Copilot, Codex ve ChatGPT işletme hesabı tanınmadı. Bu, tek kişinin denemesi: genel bir oran değil ve AI’ın cevaba kendi eklediği kaynak bağlantılarını kapsamıyor. Yine de AI cevaplarının kaynak gösterdiği bir sayfanda Direct artıyorsa nedenlerinden biri bu tıklamalar olabilir.',
+  linkLabel: 'Denemeyi oku (İngilizce)',
+  url: 'https://www.searchenginejournal.com/the-tracking-gaps-and-pitfalls-of-geo-ga4-missed-18-of-24-clicks-from-ai-assistants/599199/',
+} as const;
 
 export const THRESHOLD_NOTE =
   'GA4 bu raporda eşik uyguladı: Google sinyalleri açık mülklerde düşük sayılar kişi gizliliği için gizlenir, bu yüzden sayılar eksik olabilir.';

@@ -762,11 +762,11 @@ model AnalyticsSnapshot {
 
 /**
  * GSC "Generative AI" performans raporu — AI Overviews + AI Mode gorunumleri.
- * Google bu raporu YALNIZ GOSTERIM olarak, AIO/AI Mode AYRIMSIZ verir; API ve
- * BigQuery yok, tek cikis UI'dan CSV export. Kullanici export'u yukler,
- * gsc-ai-csv.ts parse eder (yanlis-dosya korumali), buraya gunluk yazilir.
+ * Google AIO/AI Mode AYRIMSIZ verir. 09.12.2026'dan beri panel bu veriyi canli
+ * Search Console API'sinden okur (gsc-ai-daily.ts) ve buraya YAZMAZ; tablo yalniz
+ * elle yuklenen CSV'yi tutar (yedek yol, gsc-ai-csv.ts yanlis-dosya korumali).
  * `surface` bugun hep 'gen_ai'; Google ayrimi acarsa 'aio' | 'ai_mode'.
- * clicks/position ileriye donuk nullable — rapor bugun vermiyor.
+ * clicks 01.12.2026 oncesi dosyalarda yok (null); position raporda hic yok.
  */
 model GscAiVisibilitySnapshot {
   id     String @id @default(cuid())

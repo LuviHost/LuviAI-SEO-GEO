@@ -71,12 +71,14 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
   // 25.11.2026: Google AI Modu rehberi eklendi; GEO ve llms.txt basliklari aranan kaliba cekildi.
   { path: '/rehber',                                  updated: '2026-11-25', changeFrequency: 'weekly',  priority: 0.8 },
   { path: '/rehber/yapay-zeka-gorunurlugu',           updated: '2026-11-11', changeFrequency: 'monthly', priority: 0.8 },
-  { path: '/rehber/chatgpt-markam-gorunuyor-mu',      updated: '2026-11-11', changeFrequency: 'monthly', priority: 0.7 },
+  // 28.12.2026: OpenAI'nin siralama yardim sayfasi (alaka, guncellik, niyet) eklendi.
+  { path: '/rehber/chatgpt-markam-gorunuyor-mu',      updated: '2026-12-28', changeFrequency: 'monthly', priority: 0.7 },
   { path: '/rehber/chatgpt-isletme-profili',          updated: '2026-11-14', changeFrequency: 'monthly', priority: 0.7 },
   { path: '/rehber/geo-nedir',                        updated: '2026-11-25', changeFrequency: 'monthly', priority: 0.7 },
   { path: '/rehber/yapay-zeka-botlari-robots-txt',    updated: '2026-11-11', changeFrequency: 'monthly', priority: 0.7 },
   { path: '/rehber/llms-txt-nedir',                   updated: '2026-11-25', changeFrequency: 'monthly', priority: 0.7 },
-  { path: '/rehber/ai-bakisi-gorunurluk',             updated: '2026-12-02', changeFrequency: 'monthly', priority: 0.7 },
+  // 28.12.2026: Search Console'un AI verisi artik API'den kendiliginden geliyor (CSV yukleme cumlesi kalkti).
+  { path: '/rehber/ai-bakisi-gorunurluk',             updated: '2026-12-28', changeFrequency: 'monthly', priority: 0.7 },
   // 25.11.2026: Keyword Planner "google ai mode" 4.400/ay (TR); sitede karsiligi yoktu.
   { path: '/rehber/google-ai-modu',                   updated: '2026-12-02', changeFrequency: 'monthly', priority: 0.8 },
   { path: '/rehber/mobil-uygulama-geo',               updated: '2026-11-11', changeFrequency: 'monthly', priority: 0.7 },

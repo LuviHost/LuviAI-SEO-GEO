@@ -1,28 +1,35 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { bicimDili } from '@/lib/ceviri/durum';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
 import { ChartContainer, ChartTooltip, CHART_AXIS, CHART_GRID } from '@/components/ui/chart-container';
 import { CHART } from '@/lib/chart-colors';
-import { formatNum } from '@/lib/format';
+import { formatNum, formatPct } from '@/lib/format';
+import { shortDay } from '@/lib/ai-traffic';
+import { coverageRange } from '@/lib/gsc-coverage';
+import { googleAiPeriodLabel, googleAiView, type GoogleAiSeriesResponse } from '@/lib/google-ai-surface';
+import { siteHref } from '@/lib/site-routes';
 import { Sparkles, Upload, Copy, ExternalLink, Info } from 'lucide-react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
+import { AsyncState } from '@/components/ui/async-state';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { YeniRozet } from '@/components/yeni-rozet';
-import { GOOGLE_AI_ARALIK_2026_BITIS, OCAK_2027_BITIS } from '@/lib/yeni-rozet';
+import { GOOGLE_AI_ARALIK_2026_BITIS, GOOGLE_AI_OTOMATIK_BITIS, OCAK_2027_BITIS } from '@/lib/yeni-rozet';
 import { Badge } from '@/components/ui/badge';
 
 /**
  * Google AI yüzeyi — AI Overviews / AI Mode.
  *
- * Google bu veriyi API ile VERMİYOR; tek yol Search Console'daki "Üretken AI"
- * raporunun CSV export'u (01.12.2026'dan beri gösterim + tıklama + TO). Kullanıcı dosyayı yükler → önizleme (yanlış dosya
- * koruması) → içe aktar → grafik. Yanında: AI-Mode-şüpheli sorgular
- * (sezgisel) ve Favoriler rehberi (eski adı Preferred Sources; enjeksiyon yok,
- * kopyala-yapıştır). Kaynak: developers.google.com/search/docs/appearance/favorites
+ * Gösterim + tıklama Search Console API'sinden kendiliğinden gelir (09.12.2026'dan beri,
+ * sunucu gsc-ai-daily.ts). Google'dan satır gelmezse nedeni yazılır ve yedek yol açılır:
+ * "Üretken AI" raporunun CSV export'u → önizleme (yanlış dosya koruması) → içe aktar.
+ * Yanında: AI-Mode-şüpheli sorgular (sezgisel) ve Favoriler rehberi (eski adı Preferred
+ * Sources; enjeksiyon yok, kopyala-yapıştır). Kaynak:
+ * developers.google.com/search/docs/appearance/favorites
  */
 
 // Dogru dosya (tarih tablosu, Dates.csv) birkac KB; 200 KB ustu yanlis tablodur
@@ -40,7 +47,9 @@ const SIGNAL_LABEL: Record<string, string> = {
 };
 
 export function GoogleAiSurfaceCard({ siteId, site }: { siteId: string; site?: any }) {
-  const [series, setSeries] = useState<any>(null);
+  const [data, setData] = useState<GoogleAiSeriesResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<unknown>(null);
   const [aiMode, setAiMode] = useState<any>(null);
   const [preview, setPreview] = useState<any>(null);
   const [csvText, setCsvText] = useState<string>('');
@@ -48,15 +57,24 @@ export function GoogleAiSurfaceCard({ siteId, site }: { siteId: string; site?: a
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const load = async () => {
-    const [s, m] = await Promise.all([
-      api.getGscAiSeries(siteId, 90).catch(() => null),
-      api.getAiModeQueries(siteId, 28).catch(() => null),
-    ]);
-    setSeries(s);
-    setAiMode(m);
-  };
-  useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [siteId]);
+  const load = useCallback(() => {
+    let alive = true;
+    setLoading(true);
+    setError(null);
+    api.getGscAiSeries(siteId, 90)
+      .then((d) => { if (alive) setData(d); })
+      .catch((e) => { if (alive) setError(e); })
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, [siteId]);
+  useEffect(() => load(), [load]);
+
+  // Ayrı istek: canlı Google okuması saniyeler sürebilir, sorgu listesi onu beklemesin
+  useEffect(() => {
+    let alive = true;
+    api.getAiModeQueries(siteId, 28).then((m) => { if (alive) setAiMode(m); }, () => { if (alive) setAiMode(null); });
+    return () => { alive = false; };
+  }, [siteId]);
 
   const onFile = async (file: File | undefined) => {
     if (!file) return;
@@ -86,7 +104,7 @@ export function GoogleAiSurfaceCard({ siteId, site }: { siteId: string; site?: a
       toast.success(`${r.saved} gün içe aktarıldı (${r.from} → ${r.to})`);
       setPreview(null); setCsvText(''); setFileName('');
       if (fileRef.current) fileRef.current.value = '';
-      await load();
+      load();
     } catch (err: any) {
       toast.error(err.message);
     } finally {
@@ -102,86 +120,121 @@ export function GoogleAiSurfaceCard({ siteId, site }: { siteId: string; site?: a
   const deepLink = host ? `https://www.google.com/preferences/favorites?q=${host}` : 'https://www.google.com/preferences/favorites';
   const copy = (text: string) => navigator.clipboard.writeText(text).then(() => toast.success('Kopyalandı'), () => toast.error('Kopyalanamadı'));
 
-  const hasSeries = Array.isArray(series?.series) && series.series.length > 0;
+  const view = data && googleAiView(data);
+  const range = coverageRange(data?.totals.coverage);
 
   return (
     <div className="space-y-6">
       {/* ── AIO / AI Mode gösterimleri ── */}
       <Card>
-        <CardHeader className="flex flex-row items-start justify-between gap-3 flex-wrap">
-          <div>
-            <h3 className="text-panel-3 flex items-center gap-2">
-              <Sparkles className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden /> Google üretken AI görünümleri (AI Overviews + AI Mode)
-            </h3>
-            <p className="text-xs text-muted-foreground mt-1 max-w-2xl [&_strong]:font-medium [&_strong]:text-foreground">
-              Google bu veriyi API ile vermiyor. Search Console → Performans → <strong>Üretken AI</strong> raporu → Dışa aktar → <strong>tarih tablosu (CSV)</strong> dosyasını yükle. Gösterim, tıklama ve tıklama oranı gelir (tıklama 1 Aralık 2026 sonrası dışa aktarımlarda); AI Overviews / AI Mode ayrımı ve sorgu yok.
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <input ref={fileRef} type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
-            <Button size="sm" variant="outline" onClick={() => fileRef.current?.click()} disabled={busy}>
-              <Upload className="h-3.5 w-3.5 mr-1.5" /> CSV yükle
-            </Button>
-          </div>
+        <CardHeader>
+          <h3 className="text-panel-3 flex items-start gap-2">
+            <Sparkles className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+            {/* Ayrı kutu: telefonda başlık alt satıra inerken simge üst satırda yalnız kalmasın */}
+            <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+              Google üretken AI görünümleri (AI Overviews + AI Mode)
+              <YeniRozet bitis={GOOGLE_AI_OTOMATIK_BITIS} title="Google bu veriyi 9 Aralık 2026’da API’ye açtı; artık dosya yüklemeden geliyor" />
+            </span>
+          </h3>
+          <p className="text-xs text-muted-foreground mt-1 max-w-2xl">
+            Yazılı aramalarda, Google’ın AI cevaplarında sitene giden bağlantıların kaç kez göründüğü ve tıklandığı; görselle arama ve Keşfet dahil değil. Search Console bağlantından kendiliğinden gelir, dosya yüklemen gerekmez. Google, AI Overviews ile AI Mode’u ayırmıyor; hangi soruda göründüğünü ve ortalama sırayı da vermiyor.
+          </p>
         </CardHeader>
         <CardContent>
-          {preview && (
-            <div className="mb-4 rounded-md border p-3 text-sm space-y-1.5 bg-muted/40">
-              <div className="font-medium">Önizleme — {fileName}</div>
-              <div className="text-xs text-muted-foreground">
-                {preview.rows} gün · {preview.from} → {preview.to} · toplam {formatNum(preview.totalImpressions)} gösterim
-                {preview.totalClicks !== null && preview.totalClicks !== undefined ? ` · ${formatNum(preview.totalClicks)} tıklama` : ''}
-                · kolon: {Object.entries(preview.mapping ?? {}).map(([k, v]) => `${k}=${v}`).join(', ')}
-              </div>
-              {preview.suspiciousNote && (
-                <div className="text-xs text-warning flex items-start gap-1.5"><Info className="h-3.5 w-3.5 mt-0.5 shrink-0" />{preview.suspiciousNote}</div>
-              )}
-              {preview.warnings?.length > 0 && (
-                <div className="text-xs text-muted-foreground">Uyarılar: {preview.warnings.slice(0, 3).join(' · ')}</div>
-              )}
-              <div className="flex gap-2 pt-1">
-                <Button size="sm" onClick={doImport} disabled={busy}>İçe aktar</Button>
-                <Button size="sm" variant="ghost" onClick={() => { setPreview(null); setCsvText(''); if (fileRef.current) fileRef.current.value = ''; }}>Vazgeç</Button>
-              </div>
-            </div>
-          )}
-
-          {hasSeries ? (
-            <>
-              <div className="flex items-baseline gap-4 mb-3 flex-wrap">
-                <div>
-                  <div className="text-metric-lg tabular-nums">{formatNum(series.totals.last28)}</div>
-                  <div className="v-rail mt-1">son 28 gün AI gösterimi</div>
-                </div>
-                {series.totals.clicks28 !== null && series.totals.clicks28 !== undefined && (
-                  <div>
-                    <div className="text-metric-lg tabular-nums">{formatNum(series.totals.clicks28)}</div>
-                    <div className="v-rail mt-1">son 28 gün AI tıklaması{series.totals.ctr28 !== null ? ` · TO %${String(series.totals.ctr28).replace('.', ',')}` : ''}</div>
+          <AsyncState loading={loading} error={error} onRetry={load}>
+            {data && view && (
+              <>
+                {view.reason && (
+                  <div className="mb-4 flex flex-wrap items-start justify-between gap-3 rounded-lg border border-dashed p-4">
+                    <div className="min-w-0 max-w-xl">
+                      <p className="text-sm font-medium">{view.reason.title}</p>
+                      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{view.reason.body}</p>
+                    </div>
+                    {view.reason.cta ? (
+                      <Button asChild size="sm" variant="outline">
+                        <Link href={siteHref(siteId, 'connections') as any}>Bağlantılara git</Link>
+                      </Button>
+                    ) : view.retry && (
+                      <Button size="sm" variant="outline" onClick={() => load()}>Tekrar dene</Button>
+                    )}
                   </div>
                 )}
-                {series.totals.deltaPct !== null && (
-                  <Badge variant={series.totals.deltaPct >= 0 ? 'success' : 'warning'}>{series.totals.deltaPct >= 0 ? '+' : ''}{series.totals.deltaPct}% önceki 28 güne göre</Badge>
+
+                {view.numbers && (
+                  <>
+                    {/* Renkli noktalar grafiğin açıklaması: iki çizginin hangisi ne, fareyle gezmeden okunur */}
+                    <div className="flex items-baseline gap-4 mb-3 flex-wrap">
+                      <div>
+                        <div className="text-metric-lg tabular-nums">{formatNum(data.totals.last28)}</div>
+                        <div className="v-rail mt-1 flex items-center gap-1.5"><span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: CHART[1] }} aria-hidden /><span>AI gösterimi</span></div>
+                      </div>
+                      {data.totals.clicks28 !== null && (
+                        <div>
+                          <div className="text-metric-lg tabular-nums">{formatNum(data.totals.clicks28)}</div>
+                          <div className="v-rail mt-1 flex items-center gap-1.5"><span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: CHART[2] }} aria-hidden /><span>AI tıklaması{data.totals.ctr28 !== null ? ` · TO ${formatPct(data.totals.ctr28 / 100)}` : ''}</span></div>
+                        </div>
+                      )}
+                      {data.totals.deltaPct !== null && (
+                        <Badge variant={data.totals.deltaPct >= 0 ? 'success' : 'warning'}>{data.totals.deltaPct >= 0 ? '+' : ''}{data.totals.deltaPct}% önceki 28 güne göre</Badge>
+                      )}
+                    </div>
+                    {/* Dönem etiketi verinin gerçek kapsamını söyler: kısa seride ya da eski dosyada "Son 28 gün" tek başına yanıltır */}
+                    <p className="mb-3 text-xs text-muted-foreground">
+                      {googleAiPeriodLabel(data)}{range ? ` · ${range}` : ''}
+                      {data.source === 'csv' && data.lastImportAt ? ` · son yükleme ${new Date(data.lastImportAt).toLocaleDateString(bicimDili())}` : ''}
+                    </p>
+                    <ChartContainer height={208}>
+                      <LineChart data={data.series.map((d) => ({ ...d, label: shortDay(d.date) }))}>
+                        <CartesianGrid {...CHART_GRID} strokeDasharray="3 3" />
+                        <XAxis dataKey="label" {...CHART_AXIS} minTickGap={24} />
+                        <YAxis {...CHART_AXIS} width={44} allowDecimals={false} />
+                        <Tooltip content={<ChartTooltip />} />
+                        <Line type="monotone" dataKey="impressions" stroke={CHART[1]} strokeWidth={2} name="AI gösterimi" dot={false} />
+                        {view.clicks && (
+                          <Line type="monotone" dataKey="clicks" stroke={CHART[2]} strokeWidth={2} name="AI tıklaması" dot={false} connectNulls={false} />
+                        )}
+                      </LineChart>
+                    </ChartContainer>
+                  </>
                 )}
-                {series.lastImportAt && <span className="v-rail">son yükleme {new Date(series.lastImportAt).toLocaleDateString(bicimDili())}</span>}
-              </div>
-              <ChartContainer height={208}>
-                <LineChart data={series.series}>
-                  <CartesianGrid {...CHART_GRID} strokeDasharray="3 3" />
-                  <XAxis dataKey="date" {...CHART_AXIS} />
-                  <YAxis {...CHART_AXIS} width={44} />
-                  <Tooltip content={<ChartTooltip />} />
-                  <Line type="monotone" dataKey="impressions" stroke={CHART[1]} strokeWidth={2} name="AI gösterimi" dot={false} />
-                  {series.series.some((r: any) => r.clicks !== null && r.clicks !== undefined) && (
-                    <Line type="monotone" dataKey="clicks" stroke={CHART[2]} strokeWidth={2} name="AI tıklaması" dot={false} connectNulls={false} />
-                  )}
-                </LineChart>
-              </ChartContainer>
-            </>
-          ) : (
-            <div className="text-sm text-muted-foreground py-6 text-center">
-              Henüz veri yok. Rapor Google tarafında kademeli açılıyor — hesabında henüz görünmüyorsa birkaç hafta sonra tekrar bak.
-            </div>
-          )}
+
+                {/* Yedek yol: Google'dan satır gelmediyse rapor elle yüklenebilir */}
+                {view.upload && (
+                  <div className="mt-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <p className="min-w-0 max-w-xl text-xs text-muted-foreground [&_strong]:font-medium [&_strong]:text-foreground">
+                        Rakamları Search Console’da görüyorsan dosyayla da ekleyebilirsin: Performans → <strong>Üretken AI</strong> raporu → Dışa aktar → <strong>tarih tablosu (CSV)</strong>.
+                      </p>
+                      <input ref={fileRef} type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
+                      <Button size="sm" variant="outline" onClick={() => fileRef.current?.click()} disabled={busy}>
+                        <Upload className="h-3.5 w-3.5 mr-1.5" /> CSV yükle
+                      </Button>
+                    </div>
+                    {preview && (
+                      <div className="rounded-md border p-3 text-sm space-y-1.5 bg-muted/40">
+                        <div className="font-medium">Önizleme — {fileName}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {preview.rows} gün · {preview.from} → {preview.to} · toplam {formatNum(preview.totalImpressions)} gösterim
+                          {preview.totalClicks !== null && preview.totalClicks !== undefined ? ` · ${formatNum(preview.totalClicks)} tıklama` : ''}
+                          · kolon: {Object.entries(preview.mapping ?? {}).map(([k, v]) => `${k}=${v}`).join(', ')}
+                        </div>
+                        {preview.suspiciousNote && (
+                          <div className="text-xs text-warning flex items-start gap-1.5"><Info className="h-3.5 w-3.5 mt-0.5 shrink-0" />{preview.suspiciousNote}</div>
+                        )}
+                        {preview.warnings?.length > 0 && (
+                          <div className="text-xs text-muted-foreground">Uyarılar: {preview.warnings.slice(0, 3).join(' · ')}</div>
+                        )}
+                        <div className="flex gap-2 pt-1">
+                          <Button size="sm" onClick={doImport} disabled={busy}>İçe aktar</Button>
+                          <Button size="sm" variant="ghost" onClick={() => { setPreview(null); setCsvText(''); if (fileRef.current) fileRef.current.value = ''; }}>Vazgeç</Button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+          </AsyncState>
 
           {/* Kaynak: Search Central blogu 01.12.2026 (search-generative-ai-insights) — Insights'taki
               "Generative AI features" karti; Search Analytics API'de karsiligi yok, panele alinamaz. */}

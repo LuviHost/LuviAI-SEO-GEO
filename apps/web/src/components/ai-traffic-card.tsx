@@ -9,7 +9,7 @@ import { formatNum, formatPct } from '@/lib/format';
 import { siteHref } from '@/lib/site-routes';
 import { CHART } from '@/lib/chart-colors';
 import {
-  GA_REASON_TEXT, MEASUREMENT_NOTE, PERIOD_OPTIONS, THRESHOLD_NOTE, barPct, botRatioNotes, hasSeries, isHttpUrl, pageLabel, ratioText, shareText, shortDay,
+  GA_REASON_TEXT, MEASUREMENT_NOTE, PERIOD_OPTIONS, THRESHOLD_NOTE, UNDERCOUNT_NOTE, barPct, botRatioNotes, hasSeries, isHttpUrl, pageLabel, ratioText, shareText, shortDay,
   type AiBotRatio, type AiTrafficGa, type AiTrafficPeriod, type AiTrafficResponse, type AiTrafficTracker,
 } from '@/lib/ai-traffic';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -285,6 +285,19 @@ export function AiTrafficCard({ siteId }: { siteId: string }) {
         <AsyncState loading={loading} error={error} onRetry={load}>
           {data && (
             <>
+              <div className="flex items-start gap-2 rounded-lg border p-3 text-label font-normal text-muted-foreground" role="note">
+                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+                <div className="space-y-1">
+                  <p className="font-medium text-foreground">{UNDERCOUNT_NOTE.title}</p>
+                  <p>{UNDERCOUNT_NOTE.body}</p>
+                  <a href={UNDERCOUNT_NOTE.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-foreground underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground">
+                    {UNDERCOUNT_NOTE.linkLabel}
+                    <ExternalLink className="h-3 w-3 shrink-0" aria-hidden />
+                    <span className="sr-only">(yeni sekmede açılır)</span>
+                  </a>
+                </div>
+              </div>
+
               <section aria-labelledby="ai-trafik-ga4" className="space-y-3">
                 <h4 id="ai-trafik-ga4" className="text-panel-3">Google Analytics 4</h4>
                 {data.ga ? (

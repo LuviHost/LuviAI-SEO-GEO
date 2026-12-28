@@ -38,6 +38,8 @@ const ERISIM_AI_MODU = '2026-11-25';
  * okundu: metrikler Clicks, Impressions, CTR (01.12.2026 blog: "we are adding clicks and average CTR").
  */
 const ERISIM_ARALIK = '2026-12-02';
+/** 28.12.2026'da okunan kaynak (chatgpt-markam-gorunuyor-mu, siralama bolumu) */
+const ERISIM_SIRALAMA = '2026-12-28';
 /** RanksUp fiyatlari sabit TL'ye gecti (api plans.ts monthly_try, sahip karari 24.12.2026) */
 const ERISIM_TL_FIYAT = '2026-12-24';
 
@@ -460,6 +462,19 @@ export const SRC = {
   openaiShoppingHelp: {
     id: 'openai-shopping-help', title: 'Shopping with ChatGPT Search', publisher: 'OpenAI Help Center',
     url: 'https://help.openai.com/en/articles/11128490-shopping-with-chatgpt-search', accessed: ERISIM_TURKIYE,
+  },
+  // ── ChatGPT aramasinda siralama (28.12.2026, sayfa bastan sona okundu) ──
+  //  Uc etken: relevance, recency, intent. Agirlik YOK, listenin tam oldugu yazmiyor; site otoritesi, ucretli
+  //  yer ve OAI-SearchBot sayfada gecmiyor. Ornekleri: mevsimsel alerji sayfasi (alaka), tren gecikmesi ve secim
+  //  sonucu (guncellik); niyet icin IKI AYRI soru: pasaport nasil yenilenir -> adim adim rehber, nereden
+  //  basvurulur -> formun kendisi (ikisi birbiriyle kiyaslanmiyor). Kaynaklar panelindeki sirayi baska arama
+  //  saglayicilari da etkileyebilir. "Your location and, when enabled, preferences from Memory may also influence
+  //  these queries"; genel bolge IP'den tahmin edilebilir. Hafizasiz deneme: Temporary Chat, "If you see a
+  //  personalization option, select Unpersonalized before sending your first message" (ozel talimat ve eklentileri
+  //  de kapatir). Sayfada tarih yok, yalniz "Updated: 3 days ago".
+  openaiSearchRanking: {
+    id: 'openai-search-ranking', title: 'ChatGPT search recommendation, ranking, and personalization', publisher: 'OpenAI Help Center',
+    url: 'https://help.openai.com/en/articles/20001763-chatgpt-search-recommendation-ranking-and-personalization', accessed: ERISIM_SIRALAMA,
   },
   //  OpenAI Developers, "Product feed schema" (developers.openai.com/commerce/specs/feed bu adrese yonleniyor):
   //   "Submit product data for discovery in ChatGPT, with separate requirements for Ads and checkout." · "The

@@ -47,7 +47,8 @@ export class AnalyticsController {
 
   // ──────────────────────────────────────────────────────────────
   //  GOOGLE AI YUZEYI — AI Overviews / AI Mode (GSC Generative AI raporu)
-  //  Google API vermiyor; kullanici UI export'unu yukler (JSON body { csv }).
+  //  Seri canli Search Console API'sinden gelir (09.12.2026'dan beri); CSV
+  //  uclari yedek yol: kullanici UI export'unu yukler (JSON body { csv }).
   // ──────────────────────────────────────────────────────────────
 
   /** POST /sites/:siteId/analytics/gsc-ai-csv/preview — parse + yanlis-dosya kontrolu, yazmaz */
@@ -62,7 +63,7 @@ export class AnalyticsController {
     return this.googleAi.import(siteId, body?.csv ?? '', { fileName: body?.fileName });
   }
 
-  /** GET /sites/:siteId/analytics/gsc-ai-series?days=90 */
+  /** GET /sites/:siteId/analytics/gsc-ai-series?days=90 — once API, satir yoksa yuklenen CSV */
   @Get('gsc-ai-series')
   gscAiSeries(@Param('siteId') siteId: string, @Query('days') days?: string) {
     return this.googleAi.series(siteId, days ? parseInt(days, 10) : 90);
