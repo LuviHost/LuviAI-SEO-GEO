@@ -71,6 +71,20 @@ describe('parseSurfaceResponse', () => {
     for (const kod of [40100, 40104, 40200, 40201, 40210, 40300, 401, 402, 403]) expect(isFatalDataForSeoCode(kod), String(kod)).toBe(true);
     for (const kod of [40101, 40102, 50000, 50401, 500, 429, null, undefined]) expect(isFatalDataForSeoCode(kod as never), String(kod)).toBe(false);
   });
+
+  // 29.12.2026: tek sorudaki 40106 butun sutunu dusurdu (docs.dataforseo.com/v3/appendix/errors)
+  it('yalniz o istegi ilgilendiren kodlar kalici degil; hesabi ilgilendirenler kalici', () => {
+    for (const kod of [40103, 40106, 40107, 40202, 40205, 40206, 40209, 40401]) expect(isFatalDataForSeoCode(kod), String(kod)).toBe(false);
+    for (const kod of [40203, 40204, 40207, 40208, 40400, 40402]) expect(isFatalDataForSeoCode(kod), String(kod)).toBe(true);
+  });
+
+  it('kismi sonuc (40106): AI cevabi geldiyse cevap; gelmediyse "yok" DEGIL, yeniden denenecek hata', () => {
+    expect(parseSurfaceResponse(yanit([{ type: 'organic' }, AI], 40106))).toMatchObject({ kind: 'answer', text: expect.stringContaining('Örnek Lojistik') });
+    expect(parseSurfaceResponse(yanit([{ type: 'organic' }], 40106))).toMatchObject({ kind: 'error', code: 40106, fatal: false });
+    expect(parseSurfaceResponse(yanit([{ type: 'ai_overview', markdown: ' ' }], 40106))).toMatchObject({ kind: 'error', fatal: false });
+    // Baska bir hatayla gelen ogeler cevap sayilmaz
+    expect(parseSurfaceResponse(yanit([AI], 40103))).toMatchObject({ kind: 'error', code: 40103, fatal: false });
+  });
 });
 
 describe('"AI Bakışı yok" satiri olcum DEGILDIR', () => {
@@ -179,6 +193,18 @@ describe('AiCitationService.probeGoogleSurface — ag cagrisi', () => {
     // Ham saglayici metni degil, standart `HATA: <kod>` (probe-retry sozlesmesi)
     expect(probes[0].excerpt).toMatch(/^HATA: [a-z_]+$/);
     expect(probes[1]).toMatchObject({ query: 'q2', cited: true });
+  });
+
+  it('kismi sonuc oteki sorulari dusurmez: gelen AI cevabi kullanilir, gelmeyen soru yeniden denenir', async () => {
+    const eksik = yanit([{ type: 'organic', url: 'https://ornekklinik.com', rank_group: 3 }], 40106);
+    const probes = await kos([yanit([AI], 40106), eksik, eksik, eksik, yanit([AI])], ['q1', 'q2', 'q3']);
+    expect(fetchSpy).toHaveBeenCalledTimes(5);
+    expect(probes[0]).toMatchObject({ query: 'q1', cited: true });
+    // Kismi sayfada sira eksik olabilir: "ilk sayfada degil" yazilmaz
+    expect(probes[0].googleOrganic).toBeUndefined();
+    expect(probes[1]).toMatchObject({ query: 'q2', excerpt: expect.stringMatching(/^HATA: [a-z_]+$/) });
+    expect(probes[1].surfaceAbsent).toBeUndefined();
+    expect(probes[2]).toMatchObject({ query: 'q3', cited: true });
   });
 
   it('kalici hata (dogrulanmamis hesap / bakiye) saglayiciyi durdurur — her soru icin ayri ayri denenmez', async () => {

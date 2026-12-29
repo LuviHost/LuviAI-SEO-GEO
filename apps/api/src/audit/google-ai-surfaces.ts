@@ -66,15 +66,29 @@ export type SurfaceParse =
   | { kind: 'error'; code: number | null; message: string; fatal: boolean };
 
 /**
- * Kalici hata kodlari (yeniden denemenin anlami yok): 401xx kimlik / dogrulanmamis hesap,
- * 402xx bakiye yetersiz, 403xx yetki. 40101 (arama motoru ic hatasi) ve 50xxx gecicidir.
+ * Kalici hatalar: diger sorular da ayni hatayi alir, saglayici durur.
+ * Kaynak: docs.dataforseo.com/v3/appendix/errors (29.12.2026).
+ *
+ * NEDEN aralik degil liste: eskiden 40100-40499 arasi kalici sayiliyordu; 29.12.2026'da TEK soruda
+ * gelen 40106 (kismi sonuc) AI Bakisi sutununu tumden dusurdu. 40103, 40107, 40202, 40205, 40206 ve
+ * 40209 da yalniz o istegi ilgilendirir.
  */
+const KALICI_KODLAR: ReadonlySet<number> = new Set([
+  40100, 40104, // kimlik, dogrulanmamis hesap
+  40200, 40201, 40203, 40210, // bakiye, durdurulmus hesap, harcama siniri
+  40204, 40207, 40208, 40300, // erisim: abonelik, IP izni, engelli hesap, yetki
+  40400, 40402, // yanlis adres
+  401, 402, 403, // JSON olmayan HTTP yaniti (servis HTTP durumunu koda koyar)
+]);
+
+/**
+ * "Task completed with partial results": gelen ogeler gecerli, bazi parcalar eksik. AI ogesi geldiyse
+ * cevap sayilir; gelmediyse "AI Bakisi yok" DENEMEZ (eksik parca o olabilir), yeniden denenir.
+ */
+const KISMI_SONUC = 40106;
+
 export function isFatalDataForSeoCode(code: number | null | undefined): boolean {
-  if (typeof code !== 'number') return false;
-  if (code === 40101 || code === 40102) return false;
-  // JSON olmayan HTTP yaniti (servis HTTP durumunu koda koyar): 401 kimlik, 402 bakiye, 403 yetki
-  if (code === 401 || code === 402 || code === 403) return true;
-  return (code >= 40100 && code < 40500) || code === 40200 || code === 40201 || code === 40210;
+  return typeof code === 'number' && KALICI_KODLAR.has(code);
 }
 
 /** Bir AI ogesinin metni: `markdown` (AI Modu ve AI Bakisi), yoksa alt ogelerin metinleri */
@@ -114,14 +128,12 @@ export function parseSurfaceResponse(data: unknown): SurfaceParse {
   // Gorevsiz 20000 (16.11.2026 denemesinde goruldu): sonuc yok, gecici say
   if (!task) return { kind: 'error', code: null, message: 'görev sonucu dönmedi', fatal: false };
   const code = typeof task.status_code === 'number' ? task.status_code : null;
-  if (code !== 20000) {
-    return { kind: 'error', code, message: String(task.status_message ?? 'bilinmeyen hata').slice(0, 200), fatal: isFatalDataForSeoCode(code) };
-  }
-  const items: any[] = Array.isArray(task?.result?.[0]?.items) ? task.result[0].items : [];
+  const items: any[] = (code === 20000 || code === KISMI_SONUC) && Array.isArray(task?.result?.[0]?.items) ? task.result[0].items : [];
   const ai = items.find((i) => i?.type === 'ai_overview');
   const text = ai ? aiText(ai).trim() : '';
-  if (!text) return { kind: 'absent' };
-  return { kind: 'answer', text, sources: aiSources(ai) };
+  if (text) return { kind: 'answer', text, sources: aiSources(ai) };
+  if (code === 20000) return { kind: 'absent' };
+  return { kind: 'error', code, message: String(task.status_message ?? 'bilinmeyen hata').slice(0, 200), fatal: isFatalDataForSeoCode(code) };
 }
 
 /**

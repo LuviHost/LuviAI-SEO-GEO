@@ -37,6 +37,19 @@ describe('insanDogrulamasiIste', () => {
     expect(ag).not.toHaveBeenCalled();
   });
 
+  // 29.12.2026: ana sayfa testinde haksiz 403 lerin nedeni gorulemiyordu
+  it.each([
+    ['hata:300010', '300010'],
+    ['hata:betik', 'betik'],
+    ['hata:', 'bildirilmedi'],
+    [undefined, 'bildirilmedi'],
+    ['hata:x\n[Nest] sahte satir ' + 'a'.repeat(99), 'xNestsahtesatir' + 'a'.repeat(17)],
+  ])('jeton yerine gelen neden (%j) token sayilmaz: 403, aga cikilmaz, loga sade yazilir', async (t, neden) => {
+    await expect(insanDogrulamasiIste(t, '1.1.1.1', log)).rejects.toMatchObject({ status: 403 });
+    expect(ag).not.toHaveBeenCalled();
+    expect(log.warn.mock.calls).toEqual([[`Turnstile jetonu yok: ${neden}`]]);
+  });
+
   it('gecerli token gecer; anahtar, token ve IP Cloudflare e gider', async () => {
     await insanDogrulamasiIste('tok', '1.1.1.1', log);
     const [url, o] = ag.mock.calls[0] as [string, RequestInit];
