@@ -2525,5 +2525,6 @@
 "Bu sayfa için video isteği zaten işleniyor. Birkaç saniye sonra listeyi yenile.": "A video request for this page is already being processed. Refresh the list in a few seconds.",
 "Bu sayfanın bu biçimdeki videosu zaten hazırlanıyor. Hazır olunca Videolar sayfasında görünür.": "This page's video in this format is already being prepared. It will appear on the Videos page when it's ready.",
 "Video sıraya alınamadı; hakkın iade edildi. Biraz sonra tekrar dene.": "The video couldn't be queued; your allowance was refunded. Try again in a moment.",
-"Video şu an üretiliyor; bitince silebilirsin.": "The video is being produced right now; you can delete it when it's done."
+"Video şu an üretiliyor; bitince silebilirsin.": "The video is being produced right now; you can delete it when it's done.",
+"Güvenlik kontrolü tamamlanamadı. Tekrar deneyin; sürerse reklam engelleyici ve VPN'i kapatın ya da başka bir tarayıcıdan açın.": "The security check could not be completed. Try again; if it keeps happening, turn off your ad blocker and VPN or open the page in another browser."
 }

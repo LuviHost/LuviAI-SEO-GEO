@@ -178,11 +178,10 @@ export class PublicCitationController {
 
     // 2) Turnstile (env-gated); token'siz mobil uygulama siki kademeyle gecer
     const ip = clientIp(req);
-    const token = turnstileToken(body?.turnstileToken);
     const turnstileSecret = process.env.TURNSTILE_SECRET;
-    const mobileWithoutToken = !!turnstileSecret && !token && isMobileAppClient(uaRaw);
+    const mobileWithoutToken = !!turnstileSecret && !turnstileToken(body?.turnstileToken) && isMobileAppClient(uaRaw);
     if (turnstileSecret && !mobileWithoutToken) {
-      const ok = await verifyTurnstile(token, ip, turnstileSecret, this.log);
+      const ok = await verifyTurnstile(body?.turnstileToken, ip, turnstileSecret, this.log);
       if (!ok) throw new HttpException(TURNSTILE_FAILED_MESSAGE, HttpStatus.FORBIDDEN);
     }
 
@@ -459,15 +458,14 @@ export class PublicCitationController {
     }
 
     const ip = clientIp(req);
-    const token = turnstileToken(body.turnstileToken);
     const turnstileSecret = process.env.TURNSTILE_SECRET;
-    const mobileWithoutToken = !!turnstileSecret && !token && isMobileAppClient(ua);
+    const mobileWithoutToken = !!turnstileSecret && !turnstileToken(body.turnstileToken) && isMobileAppClient(ua);
 
     if (!this.subscribeAttempts.take(ip || 'unknown', mobileWithoutToken ? SUBSCRIBE_IP_LIMIT_STRICT : SUBSCRIBE_IP_LIMIT)) {
       throw new HttpException(SUBSCRIBE_IP_LIMIT_MESSAGE, HttpStatus.TOO_MANY_REQUESTS);
     }
     if (turnstileSecret && !mobileWithoutToken) {
-      const ok = await verifyTurnstile(token, ip, turnstileSecret, this.log);
+      const ok = await verifyTurnstile(body.turnstileToken, ip, turnstileSecret, this.log);
       if (!ok) throw new HttpException(TURNSTILE_FAILED_MESSAGE, HttpStatus.FORBIDDEN);
     }
 
