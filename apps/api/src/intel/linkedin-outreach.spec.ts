@@ -337,6 +337,8 @@ describe('sablonlar', () => {
     expect(hitapGerekli({ ad: 'Laçin' })).toBe(true);
     expect(hitapGerekli({ ad: 'LACIN' })).toBe(true);
     expect(renderNote({ ...p, ad: 'Laçin', hitap: 'HANIM' }).startsWith('Merhaba Laçin Hanım,')).toBe(true);
+    // Kaynakta yalniz erkek, gercekte cogunlukla kadin: "Bey" yazilmaz, panel sorar
+    for (const ad of ['Belen', 'Burçe', 'Burce', 'Yaren', 'Eylem', 'Tutku']) expect(hitapGerekli({ ad }), ad).toBe(true);
   });
 
   it('renderNote: elle hitap (panel) otomatik tahminden once gelir; gecersiz deger yok sayilir (30.11.2026)', () => {

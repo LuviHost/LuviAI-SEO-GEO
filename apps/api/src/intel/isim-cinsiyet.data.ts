@@ -26,5 +26,7 @@ export const IKI_CINSIYETLI_SADE: ReadonlySet<string> = new Set("acar|acarkan|ad
  * Kaynakta tek cinsiyetli gorunen ama iki cinsiyette de kullanilan adlar (sadelestirilmis yazim).
  * Yukaridaki listelerden ONCE bakilir: tahmin yapilmaz, panel Bey / Hanım secimi ister.
  * Laçin: kaynakta yalniz erkek; kadinlarda da kullaniliyor (13.12.2026).
+ * Belen, Burçe, Yaren, Eylem, Tutku: kaynakta yalniz erkek, bugun cogunlukla kadin adi (14.12.2026:
+ * gonderilen notta yanlis "Bey" yazildi).
  */
-export const EK_IKI_CINSIYETLI_SADE: ReadonlySet<string> = new Set(['lacin']);
+export const EK_IKI_CINSIYETLI_SADE: ReadonlySet<string> = new Set(['lacin', 'belen', 'burce', 'yaren', 'eylem', 'tutku']);
