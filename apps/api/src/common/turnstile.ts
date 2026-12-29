@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { HttpException, HttpStatus, type Logger } from '@nestjs/common';
 
 /**
@@ -16,7 +17,14 @@ export const TURNSTILE_FAILED_MESSAGE =
 const HATA_ONEKI = 'hata:';
 
 const SITEVERIFY = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
-const ZAMAN_ASIMI_MS = 10_000;
+/**
+ * Her denemenin siniri. NEDEN birden cok (29.12.2026): sunucudan cikan yeni baglantilar ara sira 10 sn
+ * takiliyor, hemen sonraki geciyor; tek denemede gecerli jetonlu ziyaretci 403 aliyordu. Ayni
+ * `idempotency_key` ile yeniden sormak guvenli, jeton iki kez harcanmis sayilmaz
+ * (developers.cloudflare.com/turnstile/get-started/server-side-validation).
+ */
+const DENEME_SINIRLARI_MS = [5_000, 5_000, 10_000];
+const DENEME_ARASI_MS = 300;
 
 /** Bos / metin olmayan deger ve `hata:<neden>` token sayilmaz */
 export function turnstileToken(v: unknown): string | undefined {
@@ -36,23 +44,36 @@ export async function verifyTurnstile(ham: unknown, ip: string, secret: string, 
     log.warn(`Turnstile jetonu yok: ${jetonsuzNeden(ham)}`);
     return false;
   }
-  try {
-    const form = new URLSearchParams({ secret, response: token });
-    if (ip) form.append('remoteip', ip);
-    const res = await fetch(SITEVERIFY, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: form.toString(),
-      signal: AbortSignal.timeout(ZAMAN_ASIMI_MS),
-    });
-    const data = await res.json() as { success?: boolean; 'error-codes'?: string[] };
-    // invalid-input-secret = anahtar yanlis, HERKES reddediliyor demektir; loglanmazsa fark edilmez
-    if (!data.success) log.warn(`Turnstile reddetti: ${(data['error-codes'] ?? []).join(', ') || 'neden yok'}`);
-    return !!data.success;
-  } catch (err: any) {
-    log.warn(`Turnstile verify fail: ${err?.message}`);
-    return false;
+  const form = new URLSearchParams({ secret, response: token, idempotency_key: randomUUID() });
+  if (ip) form.append('remoteip', ip);
+  let hata = '';
+  for (const [i, sinir] of DENEME_SINIRLARI_MS.entries()) {
+    if (i) await new Promise((r) => setTimeout(r, DENEME_ARASI_MS));
+    try {
+      const res = await fetch(SITEVERIFY, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: form.toString(),
+        signal: AbortSignal.timeout(sinir),
+      });
+      if (res.status >= 500) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json() as { success?: boolean; 'error-codes'?: string[] };
+      const kodlar = data['error-codes'] ?? [];
+      if (data.success) {
+        if (i) log.warn(`Turnstile ${i + 1}. denemede dogruladi (once: ${hata})`);
+        return true;
+      }
+      // Cloudflare'in kendi hatasi: "Retry the request"
+      if (kodlar.includes('internal-error')) throw new Error('internal-error');
+      // invalid-input-secret = anahtar yanlis, HERKES reddediliyor demektir; loglanmazsa fark edilmez
+      log.warn(`Turnstile reddetti: ${kodlar.join(', ') || 'neden yok'}`);
+      return false;
+    } catch (err: any) {
+      hata = String(err?.message);
+    }
   }
+  log.warn(`Turnstile'a ulasilamadi, ${DENEME_SINIRLARI_MS.length} deneme: ${hata}`);
+  return false;
 }
 
 /** TURNSTILE_SECRET tanimliysa gecerli token ister, yoksa 403 */

@@ -54,7 +54,10 @@ describe('insanDogrulamasiIste', () => {
     await insanDogrulamasiIste('tok', '1.1.1.1', log);
     const [url, o] = ag.mock.calls[0] as [string, RequestInit];
     expect(url).toBe('https://challenges.cloudflare.com/turnstile/v0/siteverify');
-    expect(Object.fromEntries(new URLSearchParams(String(o.body)))).toEqual({ secret: 'gizli', response: 'tok', remoteip: '1.1.1.1' });
+    expect(Object.fromEntries(new URLSearchParams(String(o.body)))).toEqual({
+      secret: 'gizli', response: 'tok', remoteip: '1.1.1.1', idempotency_key: expect.stringMatching(/^[0-9a-f-]{36}$/),
+    });
+    expect(ag).toHaveBeenCalledTimes(1);
   });
 
   it('reddedilen token 403; neden loga yazilir, anahtar yazilmaz', async () => {
@@ -62,11 +65,39 @@ describe('insanDogrulamasiIste', () => {
     await expect(insanDogrulamasiIste('tok', '1.1.1.1', log)).rejects.toMatchObject({ status: 403 });
     expect(log.warn.mock.calls.flat().join(' ')).toContain('invalid-input-secret');
     expect(log.warn.mock.calls.flat().join(' ')).not.toContain('gizli');
+    // Cloudflare "hayir" dediyse yeniden sorulmaz
+    expect(ag).toHaveBeenCalledTimes(1);
   });
 
-  it('Cloudflare e ulasilamazsa 403 (ham hata istemciye gitmez)', async () => {
-    ag.mockRejectedValue(new Error('ECONNRESET'));
-    await expect(insanDogrulamasiIste('tok', '1.1.1.1', log)).rejects.toMatchObject({ status: 403, message: TURNSTILE_FAILED_MESSAGE });
+  describe('Cloudflare e ulasilamazsa', () => {
+    const json = (govde: unknown, status = 200) => new Response(JSON.stringify(govde), { status });
+    const anahtarlar = () => ag.mock.calls.map(([, o]: [string, RequestInit]) => new URLSearchParams(String(o.body)).get('idempotency_key'));
+    beforeEach(() => { vi.useFakeTimers(); });
+    afterEach(() => { vi.useRealTimers(); });
+
+    // 29.12.2026: gecerli jetonlu ziyaretci, sunucunun istegi 10 sn takildigi icin 403 aldi
+    it.each([
+      ['takilan istek', () => Promise.reject(new DOMException('The operation was aborted due to timeout', 'TimeoutError'))],
+      ['5xx', async () => new Response('<html>', { status: 502 })],
+      ['internal-error', async () => json({ success: false, 'error-codes': ['internal-error'] })],
+    ])('%s: ziyaretci reddedilmez, ayni anahtarla yeniden sorulur', async (_ad, ilk) => {
+      ag.mockImplementationOnce(ilk);
+      const s = insanDogrulamasiIste('tok', '1.1.1.1', log);
+      await vi.runAllTimersAsync();
+      await expect(s).resolves.toBeUndefined();
+      expect(ag).toHaveBeenCalledTimes(2);
+      expect(new Set(anahtarlar()).size).toBe(1);
+      expect(log.warn.mock.calls.flat().join(' ')).toContain('2. denemede dogruladi');
+    });
+
+    it('uc deneme de tutmazsa 403; ham hata istemciye gitmez, loga yazilir', async () => {
+      ag.mockRejectedValue(new Error('ECONNRESET'));
+      const s = insanDogrulamasiIste('tok', '1.1.1.1', log).catch((e: unknown) => e);
+      await vi.runAllTimersAsync();
+      expect(await s).toMatchObject({ status: 403, message: TURNSTILE_FAILED_MESSAGE });
+      expect(ag).toHaveBeenCalledTimes(3);
+      expect(log.warn.mock.calls).toEqual([["Turnstile'a ulasilamadi, 3 deneme: ECONNRESET"]]);
+    });
   });
 });
 
