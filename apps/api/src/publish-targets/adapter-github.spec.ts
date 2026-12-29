@@ -105,6 +105,8 @@ function stubGithubPr(opts: { branchExists: boolean; openPr: boolean; fileOnBran
 }
 
 const prConfig = { contentPath: 'content/posts', publishMode: 'pull_request' };
+/** Mevcut dosyanin sha'si hangi dal / commit'ten okundu */
+const readRefOf = (calls: Call[]) => new URL(calls.find((c) => c.method === 'GET' && c.url.includes('/contents/'))!.url).searchParams.get('ref');
 
 describe('GithubAdapter — pull request modu', () => {
   it('dal yoksa base\'ten acilir, dosya o dala yazilir, PR acilir; kayda PR adresi yazilir', async () => {
@@ -119,6 +121,8 @@ describe('GithubAdapter — pull request modu', () => {
     expect(filePathOf(put)).toBe('content/posts/yazi.md');
     expect(put.body.branch).toBe('ranksup/yazi');
     expect(put.body.sha).toBeUndefined();
+    // Yeni kurulan daldan degil, kuruldugu commit'ten okunur (GitHub dali gec gosterebilir)
+    expect(readRefOf(calls)).toBe('base-sha');
 
     const pr = calls.find((c) => c.method === 'POST' && new URL(c.url).pathname === '/repos/o/r/pulls')!;
     expect(pr.body.head).toBe('ranksup/yazi');
@@ -132,16 +136,21 @@ describe('GithubAdapter — pull request modu', () => {
     const r = await new GithubAdapter(creds, prConfig).publish(payload);
     expect(r).toEqual({ ok: true, externalUrl: 'https://github.com/o/r/pull/7', externalId: 'yeni-commit' });
     expect(calls.find((c) => c.method === 'PUT')!.body.sha).toBe('dosya-sha');
+    // Acik PR'in dosyasi kendi dalindan okunur (base'deki surum eski ya da yok)
+    expect(readRefOf(calls)).toBe('ranksup/yazi');
     expect(calls.some((c) => c.method === 'POST' && new URL(c.url).pathname === '/repos/o/r/pulls')).toBe(false);
     expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
   });
 
   it('dal var ama acik PR yoksa (onceki birlestirildi) dal base\'in son haline cekilir ve yeni PR acilir', async () => {
-    const calls = stubGithubPr({ branchExists: true, openPr: false });
+    const calls = stubGithubPr({ branchExists: true, openPr: false, fileOnBranch: true });
     const r = await new GithubAdapter(creds, prConfig).publish(payload);
     expect(r.externalUrl).toBe('https://github.com/o/r/pull/8');
     const patch = calls.find((c) => c.method === 'PATCH')!;
     expect(patch.body).toEqual({ sha: 'base-sha', force: true });
+    // Birlestirilen yazi base'de duruyor: dosya onun sha'siyla guncellenir
+    expect(readRefOf(calls)).toBe('base-sha');
+    expect(calls.find((c) => c.method === 'PUT')!.body.sha).toBe('dosya-sha');
   });
 
   it('publishMode yoksa ya da bilinmiyorsa eski davranis: dogrudan dala commit', async () => {
@@ -149,6 +158,18 @@ describe('GithubAdapter — pull request modu', () => {
     await new GithubAdapter(creds, { contentPath: 'x', publishMode: 'bilinmeyen' }).publish(payload);
     expect(calls.find((c) => c.method === 'PUT')!.body.branch).toBe('main');
     expect(calls.some((c) => c.url.includes('/pulls'))).toBe(false);
+  });
+});
+
+describe('isGithubPullRequestUrl', () => {
+  it('yalniz pull request adresi; depodaki dosya, baska site ve bos deger degil', async () => {
+    const { isGithubPullRequestUrl } = await import('@luviai/adapters');
+    for (const url of ['https://github.com/o/r/pull/8', 'https://github.com/o/r/pull/8/files', 'https://github.com/o/r/pull/8#issuecomment-1']) {
+      expect(isGithubPullRequestUrl(url), url).toBe(true);
+    }
+    for (const url of ['https://github.com/o/r/blob/main/pull/8.md', 'https://github.com/o/r/pulls', 'https://site.example/o/r/pull/8', '', undefined, 8]) {
+      expect(isGithubPullRequestUrl(url), String(url)).toBe(false);
+    }
   });
 });
 

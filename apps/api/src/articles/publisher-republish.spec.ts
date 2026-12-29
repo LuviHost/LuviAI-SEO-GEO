@@ -72,6 +72,7 @@ const WPX = target('t-wpx', 'WORDPRESS_XMLRPC');
 const FTP = target('t-ftp', 'FTP', { isDefault: true });
 const GHOST = target('t-ghost', 'GHOST');
 const ZIP = target('t-zip', 'MARKDOWN_ZIP');
+const GITHUB = target('t-gh', 'GITHUB');
 
 const FIRST_AT = new Date('2026-01-05T10:00:00.000Z');
 const wpLive = { targetId: 't-wp', targetType: 'WORDPRESS_REST', ok: true, externalUrl: 'https://site.example/yazi/', externalId: '41', publishedAt: FIRST_AT.toISOString() };
@@ -329,6 +330,17 @@ describe('dosya / yol tabanli hedefler ayni yolun uzerine yazar', () => {
       where: { id: 'a1' },
       data: { status: 'PUBLISHED', publishedTo: [expect.objectContaining({ targetId: 't-ftp', manualUpdatePending: true })] },
     }]);
+  });
+
+  it('GitHub pull request kaydi: ayni yazi yeniden yayinlaninca adaptore gidilir (acik PR guncellenir)', async () => {
+    const PR = 'https://github.com/o/r/pull/8';
+    const c = build({ targets: [GITHUB], publishedTo: [{ targetId: 't-gh', targetType: 'GITHUB', ok: true, externalUrl: PR }] });
+    behavior.GITHUB = { publish: () => ({ ok: true, externalUrl: PR, externalId: 'commit-2' }) };
+    const [r] = await run(c, ['t-gh']);
+    expect(calls.map((x) => `${x.type}.${x.method}`)).toEqual(['GITHUB.publish']);
+    expect(r).toMatchObject({ ok: true, action: 'overwritten', externalUrl: PR });
+    expect(c.published().data.publishedTo).toEqual([expect.objectContaining({ targetId: 't-gh', externalUrl: PR })]);
+    expect(c.published().data.publishedTo[0]).not.toHaveProperty('manualUpdatePending');
   });
 
   it('Markdown ZIP: disa aktarim yeniden uretilir (exported), yeni yayin sayilmaz', async () => {

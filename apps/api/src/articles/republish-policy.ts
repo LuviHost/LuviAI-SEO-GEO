@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { sanitizeErrorText, wordPressDateLabel, wordPressEntryAddressable } from '@luviai/adapters';
+import { isGithubPullRequestUrl, sanitizeErrorText, wordPressDateLabel, wordPressEntryAddressable } from '@luviai/adapters';
 
 /**
  * YAYINDAKI YAZININ YENIDEN YAYINI — hedef tipine gore ne yapilir.
@@ -210,10 +210,14 @@ export function liveEntryRef(entry: LiveEntry): { externalId?: string; externalU
  * (FTP `ftp://host/yol/<slug>.html`, SFTP `yol/<slug>.html`, cPanel
  * `https://site/yol/<slug>`, GitHub `.../blob/<dal>/yol/<slug>.md`,
  * KobiPratik `https://site/onek/<slug>`). Adres yoksa null.
+ *
+ * GitHub pull request kaydinda (`.../pull/<no>`) da null: son parca PR numarasidir. Numara slug
+ * sayilinca ayni yazinin ikinci yayini hep 'slug_changed' ile engelleniyor, acik PR hic
+ * guncellenmiyordu. Yayindaki yazinin slug'i zaten degismez (pipeline liveRewrite).
  */
 export function liveEntrySlug(entry: LiveEntry): string | null {
   const raw = liveEntryRef(entry).externalUrl;
-  if (!raw) return null;
+  if (!raw || isGithubPullRequestUrl(raw)) return null;
   let path: string;
   try {
     path = new URL(raw).pathname;

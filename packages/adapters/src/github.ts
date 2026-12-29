@@ -66,6 +66,16 @@ export function githubReviewBranch(slug: string): string {
   return `ranksup/${safe || 'yazi'}`;
 }
 
+/**
+ * PR modunun yayin kaydina yazdigi adres mi (https://github.com/<sahip>/<depo>/pull/<no>)?
+ * Son parca PR numarasidir, yazinin adi DEGIL; yazi da PR birlestirilene kadar depoda
+ * (ve sitede) degildir. Kaydi okuyanlar (api republish-policy.ts liveEntrySlug, panel
+ * manual-update.ts / publish-result.ts) bu ayrimi bununla yapar.
+ */
+export function isGithubPullRequestUrl(url: unknown): boolean {
+  return typeof url === 'string' && /^https:\/\/github\.com\/[^/]+\/[^/]+\/pull\/\d+(?:[/?#]|$)/i.test(url.trim());
+}
+
 export class GithubAdapter extends PublishAdapter {
   /**
    * format=html iken repoya dogrudan servis edilebilir bir .html dosyasi yazar
@@ -158,9 +168,11 @@ export class GithubAdapter extends PublishAdapter {
         await octokit.git.updateRef({ owner, repo, ref: `heads/${head}`, sha: baseSha, force: true });
       }
 
+      // Acik PR yoksa dal az once base'in son commit'ine kuruldu: dosya o commit'ten okunur
+      // (yeni tasinan daldan okumak GitHub'in eski kopyasina denk gelebilir, yanlis sha 409 verir)
       let sha: string | undefined;
       try {
-        const existing = await octokit.repos.getContent({ owner, repo, path: filePath, ref: head });
+        const existing = await octokit.repos.getContent({ owner, repo, path: filePath, ref: existingPr ? head : baseSha });
         if ('sha' in existing.data) sha = existing.data.sha;
       } catch {
         // dalda dosya yok — yeni create

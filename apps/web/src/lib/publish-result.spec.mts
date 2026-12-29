@@ -43,6 +43,21 @@ describe('publishOutcomeNotices', () => {
       .toEqual([{ tone: 'success', title: 'Yayınlandı: Sunucu (FTP)' }]);
   });
 
+  it('GitHub pull request acildiysa "yayinlandi" denmez; ayni yayinda yazilan baska hedef ayri soylenir', () => {
+    const pr: PublishTargetResult = { targetId: 't3', targetType: 'GITHUB', ok: true, externalUrl: 'https://github.com/o/r/pull/8', action: 'created' };
+    const prBildirimi = {
+      tone: 'success',
+      title: 'Pull request hazır: t3',
+      description: 'Yazı, pull request birleştirilince yayına girer. Bağlantısı yazının sayfasındaki Yayın Geçmişi’nde.',
+    };
+    expect(publishOutcomeNotices(publishJobOutcome({ status: 'COMPLETED', result: [pr] }), ad)).toEqual([prBildirimi]);
+    expect(publishOutcomeNotices(publishJobOutcome({ status: 'COMPLETED', result: [{ targetId: 't2', ok: true }, pr] }), ad))
+      .toEqual([{ tone: 'success', title: 'Yayınlandı: Sunucu (FTP)' }, prBildirimi]);
+    // Dogrudan dala yazma bicimi (dosya adresi) eskisi gibi
+    expect(publishOutcomeNotices(publishJobOutcome({ status: 'COMPLETED', result: [{ ...pr, externalUrl: 'https://github.com/o/r/blob/main/content/posts/yazi.md' }] }), ad))
+      .toEqual([{ tone: 'success', title: 'Yayınlandı: t3' }]);
+  });
+
   it('is basarisizsa hata metni (QA_BLOCKED oneki atilarak) gosterilir', () => {
     expect(publishOutcomeNotices(publishJobOutcome({ status: 'FAILED', error: 'QA_BLOCKED: Yayin engellendi — kaynaksiz istatistik' }), ad))
       .toEqual([{ tone: 'error', title: 'Yayınlanamadı', description: 'Yayin engellendi — kaynaksiz istatistik' }]);

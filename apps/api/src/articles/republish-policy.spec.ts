@@ -81,6 +81,17 @@ describe('decideRepublish', () => {
     expect(decideRepublish({ entry: { targetId: 't', ok: true, externalUrl: 'ftp://h/b/x.html' }, targetType: 'FTP' })).toEqual({ kind: 'overwrite' });
   });
 
+  it('GitHub pull request kaydi: son parca PR numarasidir, yazinin adi degil — yeniden yayin engellenmez', () => {
+    for (const url of ['https://github.com/o/r/pull/8', 'https://github.com/o/r/pull/8/', 'https://github.com/o/r/pull/8/files']) {
+      const entry = { targetId: 't', ok: true, externalUrl: url };
+      expect(liveEntrySlug(entry), url).toBeNull();
+      expect(decideRepublish({ entry, targetType: 'GITHUB', articleSlug: 'yazi' }), url).toEqual({ kind: 'overwrite' });
+    }
+    // Adi "pull" olan klasordeki dosya PR adresi degildir: ad yine okunur
+    const dosya = { targetId: 't', ok: true, externalUrl: 'https://github.com/o/r/blob/main/pull/8.md' };
+    expect(decideRepublish({ entry: dosya, targetType: 'GITHUB', articleSlug: 'yazi' })).toEqual({ kind: 'blocked', reason: 'slug_changed', liveSlug: '8' });
+  });
+
   it('Markdown ZIP export; digerleri create_only', () => {
     expect(decideRepublish({ entry: { targetId: 'z', ok: true }, targetType: 'MARKDOWN_ZIP' })).toEqual({ kind: 'export' });
     for (const type of ['GHOST', 'STRAPI', 'WEBFLOW', 'SANITY', 'CONTENTFUL', 'WHMCS_KB', 'CUSTOM_PHP', 'SHOPIFY', 'WIX']) {

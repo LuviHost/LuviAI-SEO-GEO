@@ -4258,6 +4258,8 @@
 "Yazı hiçbir yayın hedefine gönderilmedi": "The article was not sent to any publishing target",
 "Yayınlandı: {0}": "Published: {0}",
 "{0} hedefte yayınlandı: {1}": "Published on {0} {0|target|targets}: {1}",
+"Pull request hazır: {0}": "Pull request ready: {0}",
+"Yazı, pull request birleştirilince yayına girer. Bağlantısı yazının sayfasındaki Yayın Geçmişi’nde.": "The article goes live once the pull request is merged. The link is in Publish history on the article's page.",
 "{0} hedefte yeniden yayınlanmadı": "Not republished on {0} {0|target|targets}",
 "{0}: yeniden yayınlanmadı": "{0}: not republished",
 "{0} hedefte yayınlanamadı": "Could not be published on {0} {0|target|targets}",

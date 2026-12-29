@@ -1,3 +1,4 @@
+import { isGithubPullRequestUrl } from './manual-update';
 import type { NoticeSpec } from './notice';
 
 /**
@@ -349,7 +350,9 @@ export function publishOutcomeView(
     return yalniz([{ tone: 'error', title: 'Yazı hiçbir yayın hedefine gönderilmedi', description: 'Seçilen yayın hedefi bulunamadı ya da etkin bir varsayılan hedef yok.' }]);
   }
   const edited = written.filter(isRemoteEditedSkip);
-  const published = written.filter((r) => r.ok);
+  // GitHub "pull request aç": yazi PR birlestirilene kadar depoda (ve sitede) degil, "yayinlandi" denmez
+  const prler = written.filter((r) => r.ok && isGithubPullRequestUrl(r.externalUrl));
+  const published = written.filter((r) => r.ok && !prler.includes(r));
   const skipped = written.filter((r) => !r.ok && !!r.skipped && !isRemoteEditedSkip(r));
   const failed = written.filter((r) => !r.ok && !r.skipped);
   const notices: NoticeSpec[] = [];
@@ -357,6 +360,13 @@ export function publishOutcomeView(
     const names = published.map((r) => yayinAdi(r, nameOf)).join(', ');
     const tamami = failed.length + skipped.length + edited.length === 0;
     notices.push({ tone: 'success', title: tamami ? `Yayınlandı: ${names}` : `${published.length} hedefte yayınlandı: ${names}` });
+  }
+  if (prler.length > 0) {
+    notices.push({
+      tone: 'success',
+      title: `Pull request hazır: ${prler.map(nameOf).join(', ')}`,
+      description: 'Yazı, pull request birleştirilince yayına girer. Bağlantısı yazının sayfasındaki Yayın Geçmişi’nde.',
+    });
   }
   if (skipped.length > 0) {
     notices.push({
