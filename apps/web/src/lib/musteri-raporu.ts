@@ -188,6 +188,21 @@ export interface MusteriRaporu {
   icerik: { yayinda: number; takvimde: number };
   aksiyonlar: RaporAksiyon[];
   yontem: string[];
+  /** Beyaz etiket: raporu hazirlayan ajansin markasi (API rapor-markasi.ts); yoksa RanksUp */
+  marka?: RaporMarkasi | null;
+}
+
+export interface RaporMarkasi {
+  ad: string;
+  /** API yalniz https adres verir */
+  logoUrl: string | null;
+  /** #rrggbb */
+  renk: string | null;
+}
+
+/** Rapordaki urun adi: ajansin adi ya da RanksUp. Yalniz ek almayan kullanimlarda ("X ile"). */
+export function raporUrunAdi(r: Pick<MusteriRaporu, 'marka'>): string {
+  return r.marka?.ad || 'RanksUp';
 }
 
 export interface PaylasimOzeti {

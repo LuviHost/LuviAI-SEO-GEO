@@ -3,6 +3,8 @@
  * Sunucu: GET /sites/:id/audit/competitor-visibility (apps/api/src/audit/competitor-visibility.ts).
  */
 
+import { bicimDili } from './ceviri/durum';
+
 export interface RakipDegisim {
   /** Karsilastirilabilir (soru, asistan) cifti sayisi */
   pairs: number;
@@ -59,7 +61,7 @@ export function gunMetni(iso: string | null | undefined): string {
   if (!iso) return '';
   const d = new Date(`${iso}T00:00:00Z`);
   if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+  return d.toLocaleDateString(bicimDili(), { day: 'numeric', month: 'long', timeZone: 'UTC' });
 }
 
 /** Ozet satiri: "120 cevap · 20 soru · 6 asistan · son ölçüm 11 Kasım" */

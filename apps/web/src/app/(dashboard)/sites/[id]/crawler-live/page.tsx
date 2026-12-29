@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { bicimDili } from '@/lib/ceviri/durum';
 import { toast } from 'sonner';
 import { useSiteContext } from '../site-context';
 import { Card, CardContent } from '@/components/ui/card';
@@ -47,9 +48,8 @@ function timeAgo(ts: string | Date): string {
 export default function CrawlerLivePage() {
   const { site } = useSiteContext();
   const { can, requirementFor } = useEntitlements();
-  // Canli Tarayici kapisi api'de 'agency' (liveCrawler). 11.11.2026: Ajans satistan kalkti;
-  // o plandaki mevcut hesap hakkini korur, yeni musteride ozellik Kurumsal'dadir ve kilit
-  // kartindaki plan adi sunucudan gelir (requirementFor → featureOfferPlan). Alt planda uclar
+  // Canli Tarayici kapisi api'de 'pro' (liveCrawler; 10.12.2026'ya kadar Ajans/Kurumsal).
+  // Kilit kartindaki plan adi sunucudan gelir (requirementFor → featureOfferPlan). Alt planda uclar
   // 403 doner; sayfa hata/bos akis yerine kilit kartini gosterir.
   const allowed = can('liveCrawler');
   const [data, setData] = useState<any>(null);
@@ -176,7 +176,7 @@ export default function CrawlerLivePage() {
             </div>
             <div className="text-xs text-muted-foreground">
               {data?.lastEventAt
-                ? `Son kayıt: ${timeAgo(data.lastEventAt)} (${new Date(data.lastEventAt).toLocaleString('tr-TR')})`
+                ? `Son kayıt: ${timeAgo(data.lastEventAt)} (${new Date(data.lastEventAt).toLocaleString(bicimDili())})`
                 : 'Aşağıdaki kurulumlardan birini yap — Cloudflare Worker (önerilen), WordPress eklentisi veya nginx ajanı.'}
             </div>
           </div>
@@ -227,7 +227,7 @@ export default function CrawlerLivePage() {
 
       {citeUnverified > 0 && (
         <p className="text-xs text-muted-foreground">
-          Son 24 saatte {citeUnverified.toLocaleString('tr-TR')} istek kendini ChatGPT-User / Claude-User gibi canlı okuyucu olarak tanıttı
+          Son 24 saatte {citeUnverified.toLocaleString(bicimDili())} istek kendini ChatGPT-User / Claude-User gibi canlı okuyucu olarak tanıttı
           ama IP adresi sağlayıcıya ait değil — taklit olabilir, cite sinyali sayılmadı.
         </p>
       )}

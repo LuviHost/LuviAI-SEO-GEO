@@ -1,6 +1,7 @@
 import { FONT, MARKA, MONO, dugme, duzen, ekranBolucu, ekranKarti, h, ikincilDugme, kacisla, p, ray } from '../email/email-layout.js';
 import { ENGINE_LABELS } from '../billing/plans.js';
 import { ATTEMPT_LABEL_TR, type AttemptOutcome, type AttemptSummary } from './public-check-attempt.js';
+import { withPublicExcerpt } from './public-excerpt.js';
 
 /**
  * Ucretsiz test bildirimi — yoneticiye giden E-POSTANIN govdesi (saf; I/O yok).
@@ -30,8 +31,6 @@ const MAX_LOCKED_QUESTIONS = 12;
 const MAX_COMPETITORS = 8;
 const MAX_QUERY_CHARS = 300;
 const MAX_NAME_CHARS = 120;
-/** Sunucu cevabin ilk 220 karakterini yollar; bu uzunluga yakin alinti kesilmis sayilir (web ile ayni) */
-const EXCERPT_TRUNCATED_FROM = 210;
 const MAX_EXCERPT_CHARS = 400;
 
 const CATEGORY_TR: Record<string, string> = {
@@ -61,7 +60,7 @@ export interface AttemptReport {
     total: number;
     providers: Array<{ label: string; state: ProviderState }>;
     /** Markayi anan / kaynak gosteren asistanlarin cevap alintisi */
-    answers: Array<{ label: string; excerpt: string; truncated: boolean }>;
+    answers: Array<{ label: string; excerpt: string; truncated: boolean; /** Cevapta yazan ad, `brand`den farkliysa */ match?: string }>;
   }>;
   /** Listelenen ama olculmeyen sorular (ziyaretci kilitli gordu) */
   locked: Array<{ no: number; query: string }>;
@@ -124,10 +123,12 @@ export function reportOfResult(result: unknown): AttemptReport | null {
       })),
       answers: providers
         .filter((p) => p.measured !== false && (p.cited === true || p.brandMentioned === true))
-        .map((p) => ({ label: engineLabel(p), raw: typeof p.excerpt === 'string' ? p.excerpt.replace(/\s+/g, ' ').trim() : '' }))
+        // Yonetim raporu kaydi dogrudan okur (admin citationLeadReport): eski kayitta alinti ham olabilir
+        .map((p) => ({ label: engineLabel(p), match: str(p.brandMatch, MAX_NAME_CHARS), ...withPublicExcerpt({ excerpt: p.excerpt, excerptTruncated: p.excerptTruncated }) }))
+        .map((p) => ({ label: p.label, match: p.match, raw: typeof p.excerpt === 'string' ? p.excerpt.replace(/\s+/g, ' ').trim() : '', truncated: p.excerptTruncated === true }))
         // "HATA:" ile baslayan alinti olculemeyen bir denemenin izidir; cevap degildir
         .filter((a) => a.raw && !a.raw.startsWith('HATA:'))
-        .map((a) => ({ label: a.label, excerpt: a.raw.slice(0, MAX_EXCERPT_CHARS), truncated: a.raw.length >= EXCERPT_TRUNCATED_FROM })),
+        .map((a) => ({ label: a.label, excerpt: a.raw.slice(0, MAX_EXCERPT_CHARS), truncated: a.truncated || a.raw.length > MAX_EXCERPT_CHARS, ...(a.match ? { match: a.match } : {}) })),
     };
   });
 
@@ -246,7 +247,7 @@ function soruKarti(q: AttemptReport['questions'][number], brand: string | null):
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${M.alintiZemin}" style="background:${M.alintiZemin};border:1px solid ${M.alintiCizgi};border-radius:8px;">
           <tr><td style="padding:12px 14px;${sans}font-size:13px;line-height:1.6;color:${M.soluk};text-align:left;">
             <div style="font-weight:600;color:${M.ink};margin-bottom:4px;">${kacisla(a.label)} <span style="font-weight:400;color:${M.soluk};">&middot; AI cevabı</span></div>
-            ${markala(a.excerpt, brand)}${a.truncated ? ` <span style="color:${M.silik};">(kısaltıldı)</span>` : ''}
+            ${markala(a.excerpt, a.match ?? brand)}${a.truncated ? ` <span style="color:${M.silik};">(kısaltıldı)</span>` : ''}
           </td></tr>
         </table>
       </td></tr>`).join('');

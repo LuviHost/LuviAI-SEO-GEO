@@ -183,7 +183,7 @@ const FAQS_TR = [
   },
   {
     q: 'Bir SEO uzmanıyla çalışmak yerine RanksUp kullanmak mantıklı mı?',
-    a: 'RanksUp bir uzmanın yerini tümüyle tutmaz; tekrarlayan işleri otomatikleştirir: site denetimi, içerik üretimi ve yayın, AI görünürlük ölçümü ve ASO tek panelde. Profesyonel plan aylık $349 (TL tutarı ödeme günündeki TCMB kuruyla hesaplanır). Bir uzmanla ya da ajansla çalışıyorsan RanksUp ona ölçüm verisi ve zaman kazandırır.',
+    a: 'RanksUp bir uzmanın yerini tümüyle tutmaz; tekrarlayan işleri otomatikleştirir: site denetimi, içerik üretimi ve yayın, AI görünürlük ölçümü ve ASO tek panelde. Profesyonel plan aylık 17.999 TL (KDV dahil). Bir uzmanla ya da ajansla çalışıyorsan RanksUp ona ölçüm verisi ve zaman kazandırır.',
   },
   {
     q: 'Google llms.txt\'i kullanıyor mu? Bu dosya gerçekten gerekli mi?',
@@ -274,7 +274,7 @@ const FAQS_EN = [
   },
   {
     q: 'Does RanksUp make sense instead of working with an SEO specialist?',
-    a: 'RanksUp does not fully replace a specialist; it automates the repetitive work: site audit, content generation and publishing, AI visibility measurement and ASO in one dashboard. The Professional plan is $349/mo (the TRY amount is calculated at the CBRT rate on the payment date). If you work with a specialist or an agency, RanksUp gives them measurement data and saves them time.',
+    a: 'RanksUp does not fully replace a specialist; it automates the repetitive work: site audit, content generation and publishing, AI visibility measurement and ASO in one dashboard. The Professional plan is ₺17,999/mo (Turkish lira, VAT included). If you work with a specialist or an agency, RanksUp gives them measurement data and saves them time.',
   },
   {
     q: 'Does Google use llms.txt? Is this file actually needed?',

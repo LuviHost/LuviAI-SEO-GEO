@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { bicimDili } from '@/lib/ceviri/durum';
 import { toast } from 'sonner';
 import { Copy, Trash2, Plus, AlertTriangle, KeyRound, Terminal } from 'lucide-react';
 import { api } from '@/lib/api';
@@ -186,8 +187,8 @@ export default function ApiKeysPage() {
                       ))}
                     </div>
                     <p className="mt-2 text-label text-muted-foreground">
-                      {k.lastUsedAt ? `Son kullanım ${new Date(k.lastUsedAt).toLocaleString('tr-TR')}` : 'Henüz kullanılmadı'}
-                      {k.expiresAt ? ` · ${new Date(k.expiresAt).toLocaleDateString('tr-TR')} tarihinde sona erer` : ''}
+                      {k.lastUsedAt ? `Son kullanım ${new Date(k.lastUsedAt).toLocaleString(bicimDili())}` : 'Henüz kullanılmadı'}
+                      {k.expiresAt ? ` · ${new Date(k.expiresAt).toLocaleDateString(bicimDili())} tarihinde sona erer` : ''}
                     </p>
                   </div>
                   <Button size="sm" variant="outline" onClick={() => revoke(k)}>

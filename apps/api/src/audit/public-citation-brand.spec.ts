@@ -152,6 +152,146 @@ describe('saglayici alintilari — anonim cevapta yalniz guvenli bicim', () => {
   });
 });
 
+describe('sitenin kendi urununu soran sorular (26.12.2026, burgazli.com)', () => {
+  const DOGRU = [
+    { query: 'Küçük işletmeler için yazılım mimarı nasıl bulunur?', category: 'DISCOVERY' },
+    { query: 'Yazılım mimarı mı yoksa ajans mı seçmeliyim?', category: 'COMPARISON' },
+    { query: 'Teknik kurucu olmadan ürün geliştirebilir miyim?', category: 'PROBLEM' },
+    { query: 'Yazılım danışmanlığı aylık ne kadar?', category: 'BUYING_INTENT' },
+  ];
+  const URUN = [
+    { query: 'KobiPratik uygulaması ne işe yarar, nasıl kullanılır?', category: 'DISCOVERY' },
+    { query: 'RanksUp ile yapay zeka SEO aracı nedir?', category: 'DISCOVERY' },
+  ];
+  const URUN_MARKA = { query: 'KobiPratik ile çalışan bankalar hangileri?', category: 'BRAND' };
+  const SITE_MARKA = { query: 'Emir Burgazlı kimdir?', category: 'BRAND' };
+  const ownNames = ['Emir Burgazlı', 'KobiPratik', 'RanksUp'];
+  /** Olcum servisi gibi: damga yalniz SITE adina bakar, urun adini gormez */
+  const olc = () => aiSahte((queries) => [{
+    provider: 'openai', label: 'OpenAI ChatGPT', available: true, cost: 0,
+    probes: queries.map((query) => ({ query, cited: false, brandMentioned: false, brandInQuery: containsBrand(query, 'Emir Burgazlı', 'burgazli.com'), excerpt: 'cevap' })),
+  }]);
+  const nis = (queries: unknown[], adlar: unknown = ownNames) => ({ niche: 'teknoloji/yazılım', customNiche: 'yazılım mimarı', queries, ownNames: adlar });
+
+  it('ucretsiz test urun adli sorulari OLCMEZ ve listelemez; yerlerine siradaki sorular olculur', async () => {
+    getirici.html = siteHtml('Emir Burgazlı');
+    const t = servis({ niche: nis([...URUN, ...DOGRU, URUN_MARKA, SITE_MARKA]), ai: olc() });
+    const r = await t.svc.check('burgazli.com', '1.2.3.4');
+
+    expect(t.ai.runPublicProbes.mock.calls[0][0].queries).toEqual(DOGRU.slice(0, 3).map((q) => q.query));
+    expect(r.queries.map((q) => [q.query, q.locked, q.brandInQuery])).toEqual([
+      [DOGRU[0].query, false, false], [DOGRU[1].query, false, false], [DOGRU[2].query, false, false],
+      [DOGRU[3].query, true, false], [URUN_MARKA.query, true, true], [SITE_MARKA.query, true, true],
+    ]);
+    expect(r.access).toMatchObject({ unlockedQueries: 3, totalQueries: 6, lockedQueries: 3 });
+  });
+
+  it('uye raporu: urun adli MARKA sorusu olculur ama skora ve ses payina markali olarak girer', async () => {
+    getirici.html = siteHtml('Emir Burgazlı');
+    const t = servis({ niche: nis([...DOGRU, URUN_MARKA]), ai: olc() });
+    const r = await t.svc.check('burgazli.com', '1.2.3.4', 'signup_baseline');
+    expect(r.queries.map((q) => q.brandInQuery)).toEqual([false, false, false, false, true]);
+    const [probes] = t.ai.publicAggregate.mock.calls[0] as unknown as [Array<{ query: string; brandInQuery?: boolean }>];
+    expect(probes.filter((p) => p.brandInQuery).map((p) => p.query)).toEqual([URUN_MARKA.query]);
+  });
+
+  it('ucten az soru kalirsa sektor sablonuna dusulur; urun adi yine sorulmaz', async () => {
+    getirici.html = siteHtml('Emir Burgazlı');
+    const t = servis({ niche: nis([...URUN, DOGRU[0], DOGRU[1]]), ai: olc() });
+    await t.svc.check('burgazli.com', '1.2.3.4');
+    const sorulan: string[] = t.ai.runPublicProbes.mock.calls[0][0].queries;
+    expect(sorulan).toHaveLength(3);
+    expect(sorulan[0]).toContain('yazılım mimarı');
+    expect(sorulan.join(' ')).not.toMatch(/KobiPratik|RanksUp/);
+  });
+});
+
+describe('alan adi bitisik, marka ayri yazilan site (27.12.2026, hafizmustafa.com)', () => {
+  const SAYFA = '<html><head><title>HAFIZ MUSTAFA 1864 | Baklava</title><meta property="og:site_name" content="HAFIZ MUSTAFA 1864"></head><body></body></html>';
+  const SORULAR = [
+    { query: 'İstanbul\'da en iyi baklava nerede?', category: 'DISCOVERY' },
+    { query: 'Baklava markaları arasında fark nedir?', category: 'COMPARISON' },
+    { query: 'Baklava nasıl taze kalır?', category: 'PROBLEM' },
+    { query: 'hafız mustafa güvenilir mi?', category: 'BRAND' },
+  ];
+  const nis = (o: Record<string, unknown> = {}) => ({ niche: 'yemek', customNiche: 'baklava', queries: SORULAR, ownNames: ['Hafız Mustafa'], ...o });
+
+  it('olcume sayfadan ve nis tespitinden cikan ad gider; kural kayda yazilir', async () => {
+    getirici.html = SAYFA;
+    const t = servis({ niche: nis() });
+    const r = await t.svc.check('hafizmustafa.com', '1.2.3.4');
+
+    expect((t.ai.runPublicProbes.mock.calls[0] as any[])[0].brand).toEqual({ name: 'HAFIZ MUSTAFA', aliases: [], strictCase: true, anySpacing: true });
+    expect(r).toMatchObject({ brand: 'HAFIZ MUSTAFA', brandRule: { strictCase: true, anySpacing: true } });
+    const yazilan = (t.prisma.publicCitationCheck.create.mock.calls[0] as any[])[0].data;
+    expect(yazilan).toMatchObject({ brand: 'HAFIZ MUSTAFA', result: { brandRule: { strictCase: true, anySpacing: true } } });
+    // Kilitli marka sorusu, kucuk harfle yazilsa da markali
+    expect(r.queries.map((q) => [q.locked, q.brandInQuery])).toEqual([[false, false], [false, false], [false, false], [true, true]]);
+  });
+
+  it('markasiz soruda siradan gecen soz ad sayilmaz: ayni alan adi bicimi, kahvemakinesi.com', async () => {
+    getirici.html = siteHtml('Kahve Makinesi');
+    const t = servis({ niche: nis({ ownNames: ['Kahve Makinesi'], queries: [{ query: 'En iyi kahve makinesi hangisi?', category: 'DISCOVERY' }, ...SORULAR.slice(0, 3)] }) });
+    await t.svc.check('kahvemakinesi.com', '1.2.3.4');
+    expect((t.ai.runPublicProbes.mock.calls[0] as any[])[0].brand).toMatchObject({ anySpacing: false });
+  });
+
+  it('cevapta baska yazimla gecen ad ekrana tasinir (alinti onu isaretler); ayni yazim ve olculemeyen satir tasimaz', async () => {
+    getirici.html = SAYFA;
+    const satir = (o: Record<string, unknown>) => ({ cited: false, brandMentioned: true, brandInQuery: false, excerpt: 'cevap', ...o });
+    const ai = aiSahte((queries) => [
+      { provider: 'openai', label: 'OpenAI ChatGPT', available: true, cost: 0, probes: queries.map((query) => satir({ query, brandMatch: 'Hafız Mustafa' })) },
+      { provider: 'gemini', label: 'Google Gemini', available: true, cost: 0, probes: queries.map((query) => satir({ query, brandMatch: 'HAFIZ MUSTAFA' })) },
+      { provider: 'perplexity', label: 'Perplexity', available: true, cost: 0, probes: queries.map((query) => satir({ query, brandMatch: 'Hafız Mustafa', excerpt: 'HATA: timeout' })) },
+    ]);
+    const r = await servis({ niche: nis(), ai }).svc.check('hafizmustafa.com', '1.2.3.4');
+    expect(r.queries[0].providers.map((p) => p.brandMatch)).toEqual(['Hafız Mustafa', undefined, undefined]);
+  });
+
+  it('on kontrol (ucretsiz, modelsiz) sayfadaki adi doner', async () => {
+    getirici.html = '<html><head><title>Koçtaş | Evinizin Her Şeyi</title><meta property="og:site_name" content="Koctas.com.tr"></head></html>';
+    const t = servis({ niche: nis() });
+    await expect(t.svc.onKontrol('koctas.com.tr')).resolves.toMatchObject({ domain: 'koctas.com.tr', brand: 'Koçtaş', okundu: true });
+  });
+});
+
+describe('cevap alintisi — Markdown isaretleri ziyaretciye gitmez', () => {
+  const HAM = `**Ornek**, sektörde öne çıkan ${'**bir** platform. '.repeat(20)}`.slice(0, 220);
+
+  it('kayitli eski sonuc okunurken temizlenir, yeni olcum gerekmez', async () => {
+    const t = servis({
+      niche: { niche: 'diğer', customNiche: 'ilan sitesi', queries: [] },
+      prisma: prismaSahte([{
+        id: 'eski', createdAt: new Date(),
+        result: {
+          domain: 'ornek.com', brand: 'Ornek', niche: 'diğer', customNiche: 'ilan sitesi', competitorRanking: [], totalLlmCalls: 1, fromCache: false,
+          access: { tier: 'anon', unlockedQueries: 1, totalQueries: 1, lockedQueries: 0 },
+          queries: [{ query: 'soru', locked: false, citedCount: 1, totalProviders: 1, brandInQuery: false, providers: [{ provider: 'openai', label: 'OpenAI ChatGPT', cited: false, brandMentioned: true, excerpt: HAM }] }],
+        },
+      }]),
+    });
+    const p = (await t.svc.check('ornek.com', '1.2.3.4')).queries[0].providers[0];
+    expect(t.ai.runPublicProbes).not.toHaveBeenCalled();
+    expect(p.excerpt).toMatch(/^Ornek, sektörde öne çıkan bir platform\./);
+    expect(p.excerpt).not.toContain('*');
+    expect(p).toMatchObject({ excerptTruncated: true, measured: true, brandMentioned: true });
+  });
+
+  it('taze sonuc da temiz; kayda ayni bicim yazilir', async () => {
+    getirici.html = siteHtml('Ornek Platform');
+    const ai = aiSahte((queries) => [{
+      provider: 'openai', label: 'OpenAI ChatGPT', available: true, cost: 0,
+      probes: queries.map((query) => ({ query, cited: false, brandMentioned: true, brandInQuery: false, excerpt: HAM })),
+    }]);
+    const t = servis({ niche: { niche: 'diğer', customNiche: 'ilan sitesi', queries: [] }, ai });
+    const r = await t.svc.check('ornek.com', '1.2.3.4');
+    expect(r.queries[0].providers[0]).toMatchObject({ measured: true, excerptTruncated: true });
+    expect(JSON.stringify(r)).not.toContain('**');
+    const yazilan = (t.prisma.publicCitationCheck.create.mock.calls[0] as any[])[0].data.result;
+    expect(JSON.stringify(yazilan)).not.toContain('**');
+  });
+});
+
 describe('getHistory — her kayit olculdugu kuralla', () => {
   const sorular = (stamps?: [boolean, boolean]) => [
     { query: 'Emlak alanında en iyi siteler hangileri?', citedCount: 2, totalProviders: 7, ...(stamps ? { brandInQuery: stamps[0] } : {}) },

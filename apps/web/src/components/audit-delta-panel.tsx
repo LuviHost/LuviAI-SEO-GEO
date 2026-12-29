@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { bicimDili } from '@/lib/ceviri/durum';
 import {
   TrendingUp, TrendingDown, Minus, ChevronDown, CheckCircle2, AlertCircle, Clock, History, HelpCircle,
 } from 'lucide-react';
@@ -442,5 +443,5 @@ function kontrolAdlari(ids: string[]): string {
 
 function tarih(iso?: string) {
   if (!iso) return '—';
-  return new Date(iso).toLocaleDateString('tr-TR', { day: '2-digit', month: 'short', year: 'numeric' });
+  return new Date(iso).toLocaleDateString(bicimDili(), { day: '2-digit', month: 'short', year: 'numeric' });
 }

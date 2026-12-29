@@ -92,7 +92,7 @@ function planBlock(p: SummaryPlan): string {
   // Teklifle satilan planin (Kurumsal) liste fiyati musteriye gosterilmez
   const fiyat = p.contactSales
     ? 'teklifle (satış ekibiyle görüşülerek belirlenir)'
-    : `$${tl(p.monthly)}/ay, yıllık $${tl(p.annual)}`;
+    : `${tl(p.monthly)} TL/ay, yıllık ${tl(p.annual)} TL (KDV dahil)`;
   const sinir = `${makaleSiniri(p)} · ${p.sites} site · en fazla ${tl(p.aiRunsPerMonth)} görünürlük çalıştırması/ay · destek: ${p.support}`;
   const lines = [
     `### ${p.name}${p.popular ? ' (en çok tercih edilen)' : ''}`,
@@ -169,14 +169,15 @@ export function buildRanksupMd(plans: readonly SummaryPlan[], fetchedAt: Date = 
     out.push(
       `Plan verisinin alındığı an: ${utcDakika(fetchedAt)}.`,
       '',
-      'Fiyatlar USD bazlıdır; TL tutarı sabit değildir, ödeme anında günün TCMB USD/TRY kuruyla hesaplanır. Yıllık ödemede 10 ay fiyatına 12 ay (yaklaşık %17 indirim). Aylık plan istediğin zaman iptal edilir; ödenen dönemin sonuna kadar erişim sürer.',
+      'Fiyatlar Türk lirası (TL) olarak sabittir ve KDV dahildir; döviz kuruyla değişmez. Yıllık ödemede 10 ay fiyatına 12 ay (yaklaşık %17 indirim). Aylık plan istediğin zaman iptal edilir; ödenen dönemin sonuna kadar erişim sürer.',
       '',
       '| Plan | Aylık | Yıllık | AI makale / ay | Site | Görünürlük çalıştırması / ay (en fazla) |',
       '|---|---|---|---|---|---|',
       // Teklifle satilan plan (Kurumsal): fiyat yerine "teklifle"; makale uretimi olmayan plan: "yok"
       ...paid.map((p) => {
-        const aylik = p.contactSales ? 'teklifle' : `$${tl(p.monthly)}`;
-        const yillik = p.contactSales ? 'teklifle' : `$${tl(p.annual)}`;
+        // 24.12.2026: sabit TL, KDV dahil (api plans.ts monthly_try); dolar yazilmaz
+        const aylik = p.contactSales ? 'teklifle' : `${tl(p.monthly)} TL`;
+        const yillik = p.contactSales ? 'teklifle' : `${tl(p.annual)} TL`;
         return `| ${p.name} | ${aylik} | ${yillik} | ${p.articlesPerMonth > 0 ? p.articlesPerMonth : 'yok'} | ${p.sites} | ${tl(p.aiRunsPerMonth)} |`;
       }),
       '',

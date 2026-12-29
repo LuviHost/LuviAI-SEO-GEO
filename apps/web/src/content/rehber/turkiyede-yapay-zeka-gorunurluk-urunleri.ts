@@ -54,7 +54,7 @@ export const article: RehberArticle = {
           caption: 'Türkiye’de satılan yapay zekâ görünürlük ürünleri (satıcı sayfaları; erişim tarihleri kaynak satırında)',
           head: ['Ürün', 'Kendini nasıl tanımlıyor?', 'Ölçtüğünü yazdığı asistanlar', 'Başlangıç fiyatı (satıcı sayfası)', 'Deneme'],
           rows: [
-            ['RanksUp (bizim ürünümüz)', 'Site denetimi, yapay zekâ görünürlük ölçümü, içerik ve ASO’yu tek panelde sunan platform', 'Başlangıç’ta ChatGPT, Gemini, Claude, Perplexity; Büyüme’de ayrıca DeepSeek; Profesyonel ve üstünde ayrıca Grok', 'Başlangıç $99/ay, KDV dahil (TL tutarı ödeme günü kuruyla)', '14 gün ücretsiz, kart istemez'],
+            ['RanksUp (bizim ürünümüz)', 'Site denetimi, yapay zekâ görünürlük ölçümü, içerik ve ASO’yu tek panelde sunan platform', 'Başlangıç’ta ChatGPT, Gemini, Claude, Perplexity; Büyüme’de ayrıca DeepSeek; Profesyonel ve üstünde ayrıca Grok', 'Başlangıç 4.999 TL/ay, KDV dahil', '14 gün ücretsiz, kart istemez'],
             ['AIWATCH', '“Türkiye pazarı için geliştirilen, kanıt odaklı AI görünürlük platformu”', 'Ana sayfada ChatGPT, Gemini ve “kurulumunuzda açık diğer AI motorları”; hakkımızda sayfasında Claude, Copilot, Perplexity, DeepSeek, Grok ve Google AI Overviews’u da sayarak 12 motor', 'Fiyat yayımlanmıyor; teklifle', 'Ücretsiz site taraması; self-servis başlangıç hesabı açılabiliyor'],
             ['GEON', '“AI Görünürlük Platformu”', 'ChatGPT, Perplexity, Gemini, Claude, Grok, DeepSeek', 'Growth $99/ay (ilk ay sınırlı süre $39), 50 prompt/ay', 'Kayıtta 5 ücretsiz kredi (5 prompt taraması)'],
             ['Geovium', '“GEO platformu”', 'ChatGPT, Gemini, Claude, Perplexity, Grok', 'Starter 2.990 TL + KDV/ay, 25 takip edilen soru', '14 gün ücretsiz, kart gerekmez'],
@@ -93,7 +93,7 @@ export const article: RehberArticle = {
           caption: 'İhtiyaca göre kısa liste',
           head: ['İhtiyacın', 'Bakılacak ürünler'],
           rows: [
-            ['Fiyatı TL olarak yazılan abonelik', 'Geovium, rankzupAI, SEOYEN, Yanıt IO. RanksUp fiyatı dolar olarak yazıyor, ödemeyi TL karşılığıyla alıyor'],
+            ['Fiyatı TL olarak yazılan abonelik', 'Geovium, rankzupAI, SEOYEN, Yanıt IO ve RanksUp'],
             ['Grok ya da DeepSeek’te ölçüm', 'RanksUp (Profesyonel ve üstü) ve GEON ikisini de ölçüyor; Geovium Grok’u ölçüyor; rankzupAI’de Grok ek ücretli'],
             ['Google AI Overviews takibi', 'rankzupAI (her pakette), SEOYEN, Visby (seçilen üç motordan biri olarak); AIWATCH ayrı bir akışta izlediğini yazıyor'],
             ['Ölçümle birlikte makale üretimi', 'RanksUp (Profesyonel ve üstü), SEOYEN, Visby (plan karşılaştırma tablosuna göre Starter’da ayda 5, Growth’ta 15, Enterprise’da 25 makale); rankzupAI içerik planını taslak makaleye dönüştürüyor'],
@@ -146,7 +146,7 @@ export const article: RehberArticle = {
           t: 'ul',
           items: [
             '**Ne sunuyor:** ChatGPT, Gemini, Claude ve Perplexity’de ölçüm, Büyüme’de ayrıca DeepSeek, Profesyonel ve üstü planlarda ayrıca Grok; kendi sorularınla ölçüm; rakip ve kaynak takibi; 14 teknik kontrollü site denetimi; Search Console bağlıyken günlük sıra takibi; ASO. Makale üretimi ve yayın Profesyonel ve üstü planlarda.',
-            '**Sınırları:** Ücretli planlar Başlangıç $99/ay’dan başlar (KDV dahil); yalnız ölçüm isteyen biri için bu listede daha düşük fiyatlı seçenekler var. Copilot ölçülmez. Her site 7 günde bir, ayda en fazla 4 kez ölçülür. Kendi logonla (beyaz etiket) rapor yoktur.',
+            '**Sınırları:** Ücretli planlar Başlangıç 4.999 TL/ay’dan başlar (KDV dahil); yalnız ölçüm isteyen biri için bu listede daha düşük fiyatlı seçenekler var. Copilot ölçülmez. Her site 7 günde bir, ayda en fazla 4 kez ölçülür. Kendi logonla (beyaz etiket) rapor yoktur.',
           ],
           kaynak: ['ranksup-pricing', 'ranksup-terms', 'ranksup-ai-visibility'],
         },
@@ -181,7 +181,7 @@ export const article: RehberArticle = {
     },
     {
       q: 'Bu ürünlerin hangisi fiyatını TL olarak yazıyor?',
-      a: 'Satıcı sayfalarına göre Geovium, rankzupAI, SEOYEN ve Yanıt IO fiyatını TL olarak yazıyor. RanksUp, GEON ve Visby dolar fiyatı gösteriyor; RanksUp ödemeyi TL karşılığıyla alıyor. AIWATCH fiyat yayımlamıyor.',
+      a: 'Satıcı sayfalarına göre Geovium, rankzupAI, SEOYEN, Yanıt IO ve RanksUp fiyatını TL olarak yazıyor. GEON ve Visby dolar fiyatı gösteriyor. AIWATCH fiyat yayımlamıyor.',
     },
     {
       q: 'Hangi ürün en çok asistanı ölçüyor?',

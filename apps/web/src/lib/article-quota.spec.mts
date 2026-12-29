@@ -101,7 +101,7 @@ describe('billingArticleUsage — abonelik sayfasi (K2): ayrim PLANA gore, sayil
     const baslangic = findPlan('starter')!;
     expect(baslangic.articlesPerMonth).toBe(0);
     expect(findPlan('pro')!.articlesPerMonth).toBeGreaterThan(0);
-    const u = billingArticleUsage({ plan: { id: 'starter', name: baslangic.name_tr, monthly: baslangic.monthly_usd }, articleQuota: { limit: 0, remaining: 0, used: 0 } });
+    const u = billingArticleUsage({ plan: { id: 'starter', name: baslangic.name_tr, monthly: baslangic.monthly_try }, articleQuota: { limit: 0, remaining: 0, used: 0 } });
     expect(u).toMatchObject({ label: 'Bu ay üretilen içerik', value: '0 / 0', pct: 0 });
     expect(u.note).toEqual({ tone: 'muted', text: 'Bu pakette makale üretimi yok; makale üretimi Büyüme ve üstü planlardadır.' });
   });

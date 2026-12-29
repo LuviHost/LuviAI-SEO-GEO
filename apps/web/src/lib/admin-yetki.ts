@@ -71,3 +71,45 @@ export function yetkiIslemiKontrol(
   }
   return { ok: true };
 }
+
+/**
+ * PANELDEN AJANS YAPMA (04.12.2026).
+ *
+ * NEDEN: beyaz etiket (ajans adi/logosu raporda) yalniz rolu AGENCY_OWNER (ya da ADMIN) olan
+ * hesapta calisir; bu rol yalniz veritabanindan verilebiliyordu. Yonetici yapma ile ayni kapi:
+ * yalniz kurucu, admin kilidi acik oturum.
+ *
+ * KURAL:
+ *  - Yalniz rolu USER olan, silme talebi olmayan ve baska bir ajansin musterisi olmayan hesap
+ *    ajans yapilir (yonetici ajansa dusurulmez; musteri hesabi kendi ajansini kurmaz).
+ *  - Geri alinca USER'a donulur. Marka ayarlari silinmez ama rol kapisi yuzunden hicbir
+ *    ciktiya uygulanmaz; bagli musteri hesaplari bagli kalir, raporlari RanksUp markasina doner.
+ */
+export interface AjansHedefi {
+  email: string;
+  role: Rol;
+  deletionRequestedAt: Date | string | null;
+  parentAgencyId: string | null;
+}
+
+export function ajansIslemiKontrol(
+  islem: YetkiIslemi,
+  yapan: { email?: string | null; role?: string | null },
+  hedef: AjansHedefi | null,
+  liste: readonly string[],
+): { ok: true } | { ok: false; neden: string } {
+  if (yapan.role !== 'ADMIN' || !kurucuMu(yapan.email, liste)) {
+    return { ok: false, neden: 'Ajans yetkisini yalnız kurucu hesabı verip alabilir' };
+  }
+  if (!hedef) return { ok: false, neden: 'Kullanıcı bulunamadı' };
+  if (kurucuMu(hedef.email, liste)) return { ok: false, neden: 'Kurucu hesabı panelden değiştirilemez' };
+  if (islem === 'ver') {
+    if (hedef.deletionRequestedAt) return { ok: false, neden: 'Bu hesap silme talebinde; ajans yapılamaz' };
+    if (hedef.role === 'AGENCY_OWNER') return { ok: false, neden: 'Bu hesap zaten ajans' };
+    if (hedef.role !== 'USER') return { ok: false, neden: 'Yalnız normal kullanıcı hesabı ajans yapılabilir (yönetici değil)' };
+    if (hedef.parentAgencyId) return { ok: false, neden: 'Bu hesap bir ajansın müşterisi; ajans yapılamaz' };
+    return { ok: true };
+  }
+  if (hedef.role !== 'AGENCY_OWNER') return { ok: false, neden: 'Bu hesap ajans değil' };
+  return { ok: true };
+}

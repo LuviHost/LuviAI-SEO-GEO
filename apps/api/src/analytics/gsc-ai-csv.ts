@@ -1,13 +1,16 @@
 /**
  * GSC "Generative AI" performans raporu CSV parser — saf, bagimliliksiz.
  *
+ * YEDEK YOL: 09.12.2026'dan beri ayni veri Search Console API'sinden kendiliginden
+ * gelir (gsc-ai-daily.ts). Bu parser API okunamadiginda elle yukleme icindir.
+ *
  * Google'in raporu (support.google.com/webmasters/answer/16984139) AI
  * Overviews + AI Mode gorunumlerini BIRLESIK verir. 01.12.2026'dan beri
  * metrikler: Clicks, Impressions, CTR (blog 2026/12/search-generative-ai-insights).
- * Ortalama pozisyon (Position) YOK; API yok, tek cikis UI export. Kolon
- * basliklari resmi dokumante degil — parser EN/TR basliklari esnek esler,
- * bilinmeyen kolonlari yok sayar, eksikte beklenen kolonlari listeleyen
- * acik hata verir. ILK GERCEK EXPORT ile fixture dogrulanacak.
+ * Ortalama pozisyon (Position) YOK. Kolon basliklari resmi dokumante degil —
+ * parser EN/TR basliklari esnek esler, bilinmeyen kolonlari yok sayar, eksikte
+ * beklenen kolonlari listeleyen acik hata verir. ILK GERCEK EXPORT ile fixture
+ * dogrulanacak.
  *
  * YANLIS DOSYA KORUMASI (kirmizi-takim): normal Performans raporunun tarih
  * dosyasi (Tarih/Tiklama/Gosterim/TO/Pozisyon) bu basliklarin ust kumesi;

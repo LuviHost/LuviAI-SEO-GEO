@@ -23,8 +23,9 @@ import { formatPageDate, pageUpdated } from './page-updated';
 const yanit = (olculen: readonly string[]): SummaryPlan[] => publicPlans().map((p: BasePlan) => ({
   id: p.id,
   name: p.name_tr,
-  monthly: p.monthly_usd,
-  annual: p.annual_usd,
+  // 24.12.2026: yanittaki monthly / annual sabit TL (api billing.service toDefinition)
+  monthly: p.monthly_try,
+  annual: p.annual_try,
   articlesPerMonth: p.articlesPerMonth,
   sites: p.sites,
   aiRunsPerMonth: p.aiRunsPerMonth,
@@ -52,28 +53,31 @@ describe('/ranksup.md', () => {
   it('satistaki her ucretli plan tabloda: ad, fiyat (teklifle satilan planda "teklifle"), makale (yoksa "yok"), site, calistirma tavani plans.ts ile ayni', () => {
     expect(ucretli.map((p) => p.id)).toEqual(['starter', 'growth', 'pro', 'enterprise']);
     for (const p of ucretli) {
-      const aylik = p.contactSales ? 'teklifle' : `$${tl(p.monthly_usd)}`;
-      const yillik = p.contactSales ? 'teklifle' : `$${tl(p.annual_usd)}`;
+      const aylik = p.contactSales ? 'teklifle' : `${tl(p.monthly_try)} TL`;
+      const yillik = p.contactSales ? 'teklifle' : `${tl(p.annual_try)} TL`;
       const makale = p.articlesPerMonth > 0 ? String(p.articlesPerMonth) : 'yok';
       const satir = `| ${p.name_tr} | ${aylik} | ${yillik} | ${makale} | ${p.sites} | ${tl(p.aiRunsPerMonth)} |`;
       expect(md, p.id).toContain(satir);
       for (const f of PLANS.find((x) => x.id === p.id)!.features) expect(md, `${p.id}: ${f}`).toContain(f);
       // Plan blogu: fiyat ve makale siniri ayni kuralla
-      expect(md, p.id).toContain(p.contactSales ? '- **Fiyat**: teklifle' : `- **Fiyat**: $${tl(p.monthly_usd)}/ay, yıllık $${tl(p.annual_usd)}`);
+      expect(md, p.id).toContain(p.contactSales ? '- **Fiyat**: teklifle' : `- **Fiyat**: ${tl(p.monthly_try)} TL/ay, yıllık ${tl(p.annual_try)} TL (KDV dahil)`);
       expect(md, p.id).toContain(`- **Sınırlar**: ${p.articlesPerMonth > 0 ? `${p.articlesPerMonth} AI makale/ay` : 'makale üretimi yok'} · ${p.sites} site`);
     }
     expect(md).not.toContain(ENGINES_BULLET);
     expect(md).not.toContain('| Ücretsiz Deneme |');
+    // Sabit TL, KDV dahil; dolar fiyati ve kur cumlesi yok
+    expect(md).toContain('Fiyatlar Türk lirası (TL) olarak sabittir ve KDV dahildir');
+    expect(md).not.toMatch(/\$\d|TCMB|USD bazlı/);
   });
 
   // 11.11.2026 paket yapisi: Kurumsal'in liste fiyati ve satistan kalkan Ajans musteriye gosterilmez
   it('teklifle satilan planin fiyati ve satistan kalkan plan ozette yok', () => {
-    const gizli = BASE_PLANS.filter((p) => p.monthly_usd > 0 && (p.contactSales || p.legacy));
+    const gizli = BASE_PLANS.filter((p) => p.monthly_try > 0 && (p.contactSales || p.legacy));
     expect(gizli.map((p) => p.id).sort()).toEqual(['agency', 'enterprise']);
     for (const p of gizli) {
-      for (const n of [p.monthly_usd, p.annual_usd]) {
+      for (const n of [p.monthly_try, p.annual_try]) {
         for (const y of new Set([String(n), n.toLocaleString('tr-TR'), n.toLocaleString('en-US')])) {
-          expect(md, `${p.id}: $${y}`).not.toContain(`$${y}`);
+          expect(md, `${p.id}: ${y}`).not.toContain(y);
         }
       }
     }

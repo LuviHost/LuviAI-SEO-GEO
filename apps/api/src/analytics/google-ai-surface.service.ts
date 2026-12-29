@@ -1,20 +1,53 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { gaErrorReason, gaErrorText } from './ai-traffic.service.js';
+import { addDays, isoDay } from './gsc-aggregate.js';
 import { parseGscAiCsv, GscAiCsvError } from './gsc-ai-csv.js';
+import { GENERATIVE_AI_DATA_START, aiSurfaceTotals, type AiSurfaceDay, type AiSurfaceTotals } from './gsc-ai-daily.js';
+import { GscLiveService } from './gsc-live.service.js';
 import { assessAiModeQuery, summarizeAiMode, type AiModeAssessment } from './ai-mode-pattern.js';
 
 /**
  * Google AI yuzeyi — AI Overviews / AI Mode.
  *
- * Google birinci-taraf AI Overviews / AI Mode verisini yalniz GSC UI
- * export'uyla veriyor (Search Analytics API'de bu tur yok, 02.12.2026 kontrol).
- * 01.12.2026'dan beri raporda tiklama ve TO da var. Bu servis:
- *   1) CSV import — onizleme + yanlis-dosya korumasi + idempotent upsert
- *   2) gosterim + tiklama serisi — panel grafigi
+ * 09.12.2026'dan beri Google bu veriyi Search Console API'sinde de veriyor
+ * (`scope: 'generativeAi'`, ayrinti gsc-ai-daily.ts). Bu servis:
+ *   1) gosterim + tiklama serisi — once CANLI API; API'den satir gelmezse kullanicinin
+ *      daha once yukledigi CSV (gsc_ai_visibility_snapshots). API sonucu DB'ye
+ *      yazilmaz: gecmisi Google tutuyor, sonuc 6 saat onbellekte
+ *   2) CSV import — yedek yol: onizleme + yanlis-dosya korumasi + idempotent upsert
  *   3) AI-Mode-suphesi sorgular — mevcut GSC snapshot'larindan sezgisel liste
  */
 
 const SURFACE = 'gen_ai';
+
+/**
+ * Canli API okumasinin sonucu; panel metnini bundan secer
+ * (apps/web/src/lib/google-ai-surface.ts ayni listeyi tutar).
+ *  - empty: Google cevap verdi, donemde AI gosterimi yok
+ */
+export type AiSurfaceApiState = 'ok' | 'empty' | 'not_connected' | 'auth_error' | 'permission' | 'unavailable';
+
+export interface AiSurfaceSeriesResponse {
+  /** Cizilen serinin kaynagi; null = gosterilecek veri yok */
+  source: 'gsc_api' | 'csv' | null;
+  apiState: AiSurfaceApiState;
+  series: AiSurfaceDay[];
+  totals: AiSurfaceTotals;
+  /** Yalniz source 'csv' iken: son dosyanin yuklenme ani */
+  lastImportAt: string | null;
+}
+
+/**
+ * Google hatasi → panel durumu. Search Console kota asiminda da 403 doner
+ * (domain: usageLimits): "yetkin yok" demek yanlis olur, gecicidir.
+ */
+export function aiSurfaceErrorState(err: any): Exclude<AiSurfaceApiState, 'ok' | 'empty' | 'not_connected'> {
+  if (/usageLimits|quotaExceeded|rateLimitExceeded|RESOURCE_EXHAUSTED/i.test(gaErrorText(err))) return 'unavailable';
+  const reason = gaErrorReason(err);
+  // "API etkin degil" sunucu projesinin sorunu: musterinin yapabilecegi bir sey yok
+  return reason === 'api_disabled' ? 'unavailable' : reason;
+}
 
 function sumClicks(rows: Array<{ clicks: number | null }>): number | null {
   const filled = rows.filter((r) => r.clicks !== null);
@@ -27,7 +60,10 @@ const SUSPICIOUS_RATIO = 0.5;
 export class GoogleAiSurfaceService {
   private readonly log = new Logger(GoogleAiSurfaceService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly live: GscLiveService,
+  ) {}
 
   private parseOrThrow(csv: string) {
     try {
@@ -102,36 +138,50 @@ export class GoogleAiSurfaceService {
     };
   }
 
-  /** Panel serisi + son 28 gun vs onceki 28 gun */
-  async series(siteId: string, days = 90) {
-    const since = new Date(Date.now() - Math.min(Math.max(days, 7), 365) * 86_400_000);
-    const rows = await this.prisma.gscAiVisibilitySnapshot.findMany({
-      where: { siteId, surface: SURFACE, date: { gte: since } },
-      orderBy: { date: 'asc' },
+  /**
+   * Panel serisi + son 28 gun vs onceki 28 gun. API satirlari varsa yalniz onlar;
+   * iki kaynak ayni grafikte karistirilmaz (CSV baska mulkten de yuklenmis olabilir).
+   */
+  async series(siteId: string, days = 90): Promise<AiSurfaceSeriesResponse> {
+    const n = Math.min(Math.max(Math.floor(days) || 90, 7), 365);
+    const to = isoDay(new Date());
+    const from = addDays(to, -(n - 1));
+
+    const api = await this.fromApi(siteId, from < GENERATIVE_AI_DATA_START ? GENERATIVE_AI_DATA_START : from, to);
+    if (api.days.length) {
+      return { source: 'gsc_api', apiState: api.state, series: api.days, totals: aiSurfaceTotals(api.days), lastImportAt: null };
+    }
+
+    // Yedek: dosyanin EN YENI gunleri. Bugunden geriye saymak eski dosyanin 28 gunluk
+    // toplamini her gun biraz daha kirpar, sayi kendiliginden eriyor gibi gorunurdu.
+    const rows = (await this.prisma.gscAiVisibilitySnapshot.findMany({
+      where: { siteId, surface: SURFACE },
+      orderBy: { date: 'desc' },
+      take: n,
       select: { date: true, impressions: true, clicks: true, meta: true },
-    });
-    const series = rows.map((r) => ({ date: r.date.toISOString().slice(0, 10), impressions: r.impressions, clicks: r.clicks }));
-    const cut28 = Date.now() - 28 * 86_400_000;
-    const cut56 = Date.now() - 56 * 86_400_000;
-    const inRange = (from: number, to: number) => rows.filter((r) => r.date.getTime() >= from && r.date.getTime() < to);
-    const sum = (from: number, to: number) => inRange(from, to).reduce((a, r) => a + r.impressions, 0);
-    const last28 = sum(cut28, Number.POSITIVE_INFINITY);
-    const prev28 = sum(cut56, cut28);
-    // Tiklama yalniz 01.12.2026 sonrasi export'larda var; eski satirlar null → toplam yalniz dolu gunlerden
-    const recent = inRange(cut28, Number.POSITIVE_INFINITY).filter((r) => r.clicks !== null);
-    const clicks28 = recent.length ? recent.reduce((a, r) => a + (r.clicks ?? 0), 0) : null;
-    const impWithClicks = recent.reduce((a, r) => a + r.impressions, 0);
-    const lastImport = rows.length ? (rows[rows.length - 1].meta as any)?.importedAt ?? null : null;
+    })).reverse();
+    const series = rows.map((r) => ({ date: isoDay(r.date), impressions: r.impressions, clicks: r.clicks }));
     return {
+      source: series.length ? 'csv' : null,
+      apiState: api.state,
       series,
-      totals: {
-        last28, prev28, deltaPct: prev28 > 0 ? Math.round(((last28 - prev28) / prev28) * 100) : null,
-        clicks28,
-        ctr28: clicks28 !== null && impWithClicks > 0 ? Math.round((clicks28 / impWithClicks) * 1000) / 10 : null,
-      },
-      lastImportAt: lastImport,
-      note: 'Google bu raporu AI Overviews / AI Mode ayrımı olmadan verir; sorgu yok. Tıklama ve tıklama oranı 1 Aralık 2026 sonrası dışa aktarımlarda var.',
+      totals: aiSurfaceTotals(series),
+      lastImportAt: rows.length ? ((rows[rows.length - 1].meta as any)?.importedAt ?? null) : null,
     };
+  }
+
+  /** Canli API okumasi: hata FIRLATMAZ, duruma cevirir (kart CSV yedegine ve metne duser) */
+  private async fromApi(siteId: string, from: string, to: string): Promise<{ state: AiSurfaceApiState; days: AiSurfaceDay[] }> {
+    try {
+      const h = await this.live.handle(siteId);
+      if (!h) return { state: 'not_connected', days: [] };
+      const days = await this.live.cache.get(this.live.key(h, siteId, 'genai', from, to), () => this.live.generativeAiDays(h, from, to));
+      return { state: days.length ? 'ok' : 'empty', days };
+    } catch (err: any) {
+      const state = aiSurfaceErrorState(err);
+      this.log.warn(`[${siteId}] GSC uretken AI verisi alinamadi (${state}): ${String(err?.message ?? err).slice(0, 200)}`);
+      return { state, days: [] };
+    }
   }
 
   /**

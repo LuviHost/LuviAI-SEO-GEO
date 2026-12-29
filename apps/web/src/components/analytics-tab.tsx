@@ -22,7 +22,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { EmptyState } from '@/components/empty-state';
 import { GoogleAiSurfaceCard } from '@/components/google-ai-surface-card';
 import { YeniRozet } from '@/components/yeni-rozet';
-import { GOOGLE_AI_ARALIK_2026_BITIS, OCAK_2027_BITIS } from '@/lib/yeni-rozet';
+import { GOOGLE_AI_OTOMATIK_BITIS, OCAK_2027_BITIS } from '@/lib/yeni-rozet';
 import { SearchOpportunitiesCard } from '@/components/search-opportunities-card';
 import { GaConversionChecklist } from '@/components/ga-conversion-checklist';
 import { AiTrafficCard } from '@/components/ai-traffic-card';
@@ -149,7 +149,7 @@ export function AnalyticsTab({ siteId, site }: { siteId: string; site?: any }) {
             <Lightbulb className="h-3.5 w-3.5 mr-1.5" aria-hidden /> Fırsatlar
           </TabsTrigger>
           <TabsTrigger value="google-ai">
-            <Sparkles className="h-3.5 w-3.5 mr-1.5" aria-hidden /> Google AI <YeniRozet bitis={GOOGLE_AI_ARALIK_2026_BITIS} />
+            <Sparkles className="h-3.5 w-3.5 mr-1.5" aria-hidden /> Google AI <YeniRozet bitis={GOOGLE_AI_OTOMATIK_BITIS} />
           </TabsTrigger>
           <TabsTrigger value="ai-trafik">
             <Bot className="h-3.5 w-3.5 mr-1.5" aria-hidden /> AI trafiği
@@ -432,7 +432,7 @@ export function AnalyticsTab({ siteId, site }: { siteId: string; site?: any }) {
         </Card>
       </TabsContent>
 
-      {/* ── Google AI yüzeyi — AIO/AI Mode gösterimleri (CSV import), AI-Mode-şüpheli sorgular, Favoriler (eski Preferred Sources) ── */}
+      {/* ── Google AI yüzeyi — AIO/AI Mode gösterimleri (Search Console API'si; CSV yedek), AI-Mode-şüpheli sorgular, Favoriler (eski Preferred Sources) ── */}
       <TabsContent value="google-ai">
         <GoogleAiSurfaceCard siteId={siteId} site={site} />
       </TabsContent>

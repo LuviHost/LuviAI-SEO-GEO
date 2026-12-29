@@ -10,6 +10,8 @@
  *  - unknown    → dogrulanamadi: kurulu kod IP gondermiyor, liste okunamadi ya da bu bot icin yontem yok
  */
 
+import { bicimDili } from './ceviri/durum';
+
 export type BotVerdict = 'verified' | 'unverified' | 'unknown';
 
 export interface VerificationCounts {
@@ -33,7 +35,7 @@ export interface IngestHealth {
 }
 
 const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
-const tr = (v: number) => v.toLocaleString('tr-TR');
+const tr = (v: number) => v.toLocaleString(bicimDili());
 
 /** API yaniti eski surumdeyse (alan yok) her sey "dogrulanamadi" sayilir — asla "dogrulanmis" degil */
 export function normalizeCounts(v: Partial<VerificationCounts> | null | undefined, total = 0): VerificationCounts {

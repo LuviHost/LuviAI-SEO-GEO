@@ -10,9 +10,10 @@ import { SRC } from './sources';
  * (sira 43) ve "google ai bakışı" (sira 34) sorgulari bu sayfaya dusuyordu, sayfa tanimi vermiyordu.
  * Kaynak: Google Arama Yardim (google-tr-help, 11.11.2026 yeniden okundu; alintilar sources.ts'te).
  *
- * Urun bilgisi kodla dogrulandi: RanksUp AI Bakisi'ni kendisi sorgulamaz; Search Console
- * Uretken AI raporunun tarih tablosu CSV'si Analitik sekmesine yuklenir
- * (components/google-ai-surface-card.tsx, analytics-tab.tsx).
+ * Urun bilgisi kodla dogrulandi (28.12.2026): RanksUp AI Bakisi'ni 16.11'den beri kendisi olcer
+ * (api audit/google-ai-surfaces.ts); Search Console Uretken AI verisi 09.12'de API'ye acildi ve
+ * Analitik sekmesine kendiliginden gelir, CSV yalniz yedek yol (api analytics/gsc-ai-daily.ts,
+ * components/google-ai-surface-card.tsx).
  */
 export const article: RehberArticle = {
   slug: 'ai-bakisi-gorunurluk',
@@ -134,7 +135,7 @@ export const article: RehberArticle = {
         },
         {
           t: 'p',
-          text: 'RanksUp 16 Kasım 2026’dan beri AI Bakışı’nı ve AI Modu’nu kendisi ölçüyor: sektörüne dair soruları Türkiye’den Google’da arar, AI cevabında markanın ya da siten geçip geçmediğine bakar. Google bir soruda AI Bakışı göstermezse o soru “bu soruda yok” diye ayrı yazılır, “anılmadın” sayılmaz. Bunun yanında Search Console’daki Üretken AI raporundan dışa aktardığın tarih tablosunu (CSV) Analitik sekmesine yükleyip gösterimleri zaman içinde izleyebilirsin; bu dosyada AI Bakışı ile AI Modu ayrılmıyor. ChatGPT, Claude, Gemini, Perplexity, Grok ve DeepSeek’teki görünürlüğü ise RanksUp doğrudan ölçer ([nasıl ölçülür](/rehber/chatgpt-markam-gorunuyor-mu)).',
+          text: 'RanksUp 16 Kasım 2026’dan beri AI Bakışı’nı ve AI Modu’nu kendisi ölçüyor: sektörüne dair soruları Türkiye’den Google’da arar, AI cevabında markanın ya da siten geçip geçmediğine bakar. Google bir soruda AI Bakışı göstermezse o soru “bu soruda yok” diye ayrı yazılır, “anılmadın” sayılmaz. Bunun yanında Search Console’u bağladığında Üretken AI raporundaki gösterim, tıklama ve tıklama oranı (yazılı aramalar) Analitik sekmesine kendiliğinden gelir; Google bu veride AI Bakışı ile AI Modu’nu ayırmıyor, hangi soruda göründüğünü de vermiyor. ChatGPT, Claude, Gemini, Perplexity, Grok ve DeepSeek’teki görünürlüğü ise RanksUp doğrudan ölçer ([nasıl ölçülür](/rehber/chatgpt-markam-gorunuyor-mu)).',
         },
       ],
     },
@@ -204,7 +205,7 @@ export const article: RehberArticle = {
     },
     {
       q: 'RanksUp AI Bakışı’nı ölçüyor mu?',
-      a: 'Evet, 16 Kasım 2026’dan beri. Sektörüne dair sorular Türkiye’den Google’da aranır; AI Bakışı ve AI Modu cevabında markanın ya da siten geçiyor mu bakılır. Google bir soruda AI Bakışı göstermezse o soru skora girmez. Search Console’un Üretken AI raporunu da ayrıca yükleyip gösterimleri izleyebilirsin.',
+      a: 'Evet, 16 Kasım 2026’dan beri. Sektörüne dair sorular Türkiye’den Google’da aranır; AI Bakışı ve AI Modu cevabında markanın ya da siten geçiyor mu bakılır. Google bir soruda AI Bakışı göstermezse o soru skora girmez. Search Console’u bağladığında Google’ın kendi AI gösterim ve tıklama sayıları da panele kendiliğinden gelir.',
     },
   ],
   sources: [SRC.googleTrBlog, SRC.googleTrHelp, SRC.googleAiGuide, SRC.googleAiFeatures, SRC.googleCrawlers, SRC.googleGenAiAttribution],

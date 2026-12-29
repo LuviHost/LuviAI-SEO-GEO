@@ -1,3 +1,4 @@
+import { KURUCU_JSONLD } from '@/lib/kurucu';
 import { AboutGovde } from './about-govde';
 
 const SITE_URL = 'https://ranksup.ai';
@@ -19,9 +20,11 @@ const aboutJsonLd = {
       '@type': 'Organization',
       '@id': `${SITE_URL}/#organization-extended`,
       name: 'RanksUp',
-      legalName: 'LuviHost Bilişim Hizmetleri',
+      // 24.12.2026: yasal ad vergi kaydindaki sahis isletmesi (LuviHost ayri sirket degil; lib/satici.ts)
+      legalName: 'Emirhan Burgazlı',
       url: SITE_URL,
       foundingDate: '2026',
+      founder: KURUCU_JSONLD,
       foundingLocation: { '@type': 'Place', name: 'Türkiye' },
       areaServed: { '@type': 'Country', name: 'Turkey' },
       knowsLanguage: ['Turkish', 'English'],
@@ -45,11 +48,6 @@ const aboutJsonLd = {
         'Meta Ads Optimization',
       ],
       brand: { '@type': 'Brand', name: 'RanksUp' },
-      parentOrganization: {
-        '@type': 'Organization',
-        name: 'LuviHost',
-        url: 'https://luvihost.com',
-      },
     },
   ],
 };

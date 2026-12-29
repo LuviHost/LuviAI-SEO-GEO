@@ -16,11 +16,21 @@ import { NotificationBell } from '@/components/notification-bell';
 import { BrandWordmark } from '@/components/brand-logo';
 import { TrialUpgrade } from '@/components/trial-upgrade';
 import { UpgradeGate } from '@/components/upgrade-gate';
+import { PanelCeviri } from '@/components/panel-ceviri';
 
 /** md kirilimi (768px) — tailwind.config ile ayni */
 const DESKTOP_QUERY = '(min-width: 768px)';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  // Dil degisince iskelet de bastan cizilsin diye kenar cubugu ayri bilesende (PanelIskelet)
+  return (
+    <PanelCeviri>
+      <PanelIskelet>{children}</PanelIskelet>
+    </PanelCeviri>
+  );
+}
+
+function PanelIskelet({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   // Masaustunde cekmece hep gorunur; inert yalniz telefonda KAPALI cekmeceye uygulanir.
   // Varsayilan true: SSR/ilk boyamada masaustu klavye erisimi hic kesilmesin.

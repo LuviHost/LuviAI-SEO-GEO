@@ -5,7 +5,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { GA_REASON_TEXT, MEASUREMENT_NOTE, PERIOD_OPTIONS, barPct, botRatioNotes, ratioText, hasSeries, isHttpUrl, pageLabel, shareText, shortDay } from './ai-traffic';
+import { GA_REASON_TEXT, MEASUREMENT_NOTE, PERIOD_OPTIONS, UNDERCOUNT_NOTE, barPct, botRatioNotes, ratioText, hasSeries, isHttpUrl, pageLabel, shareText, shortDay } from './ai-traffic';
 
 describe('GA4 nedenleri sunucuyla aynı', () => {
   it('api AiTrafficGaReason birleşimindeki her nedenin metni var', () => {
@@ -64,6 +64,20 @@ describe('ölçüm notu', () => {
     expect(t).toMatch(/utm_source=chatgpt\.com/);
     expect(t).toMatch(/çerez onayı/);
     expect(t).toMatch(/toplanmaz/);
+  });
+
+  // Search Engine Journal denemesi (14.12.2026): 24 birleşimin 6'sı tanındı, 18'i Direct
+  it('sayının alt sınır olduğu söylenir; deneme genel orana çevrilmez', () => {
+    expect(UNDERCOUNT_NOTE.title).toMatch(/fazla olabilir/);
+    expect(UNDERCOUNT_NOTE.body).toMatch(/24 durumun 18’i Direct/);
+    expect(UNDERCOUNT_NOTE.body).toMatch(/genel bir oran değil/);
+    // Denemenin sınırı: yalnız asistandan istenen bağlantılar tıklandı
+    expect(UNDERCOUNT_NOTE.body).toMatch(/kendi eklediği kaynak bağlantılarını kapsamıyor/);
+    // Direct tek sonuç değil: GA4 aynı tarayıcıdan hatırladığı eski kaynağa da yazabilir
+    expect(UNDERCOUNT_NOTE.body).toMatch(/eski bir kaynağa yazar/);
+    // 18/24 yüzdesi ya da "gerçek sayı = x katı" yazılmaz: yazar düzeltme çarpanı çıkmayacağını söylüyor
+    expect(UNDERCOUNT_NOTE.body).not.toMatch(/%|kat[ıi]/);
+    expect(UNDERCOUNT_NOTE.url).toMatch(/^https:\/\/www\.searchenginejournal\.com\//);
   });
 });
 

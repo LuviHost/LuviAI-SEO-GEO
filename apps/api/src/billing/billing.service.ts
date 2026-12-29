@@ -12,11 +12,14 @@ import { trialAccess } from './trial-policy.js';
 export interface PlanDefinition {
   id: PlanId;
   name: string;
-  /** Kanonik fiyat — USD */
+  /** Kanonik fiyat — sabit TL, KDV dahil (plans.ts monthly_try / annual_try; tahsil edilen tutar) */
   monthly: number;
   annual: number;
-  currency: 'USD';
-  /** Gunun TCMB kuruyla hesaplanmis TL karsiligi (gosterim icin) */
+  currency: 'TRY';
+  /**
+   * monthly / annual ile AYNI TL tutari. Geri uyum: 24.12.2026'ya kadar `monthly` USD idi ve TL
+   * bu alanlardan okunuyordu; eski istemci (ISR onbellegi) gecis aninda TL'yi yine buradan bulur.
+   */
   monthlyTry: number;
   annualTry: number;
   articlesPerMonth: number;
@@ -86,16 +89,17 @@ export function planFeatures(p: BasePlan, locale: 'tr' | 'en', measured: readonl
   return raw.map((f) => (f === ENGINES_BULLET ? enginesBullet(p.id, locale, measured) : f));
 }
 
-function toDefinition(p: BasePlan, locale: 'tr' | 'en', rate: number): PlanDefinition {
+function toDefinition(p: BasePlan, locale: 'tr' | 'en'): PlanDefinition {
   const measured = measuredEngines();
   return {
     id: p.id,
     name: locale === 'tr' ? p.name_tr : p.name_en,
-    monthly: p.monthly_usd,
-    annual: p.annual_usd,
-    currency: 'USD' as const,
-    monthlyTry: Math.round(p.monthly_usd * rate),
-    annualTry: Math.round(p.annual_usd * rate),
+    // Sabit TL (24.12.2026): kurla carpilmaz, iki dilde de ayni tutar
+    monthly: p.monthly_try,
+    annual: p.annual_try,
+    currency: 'TRY' as const,
+    monthlyTry: p.monthly_try,
+    annualTry: p.annual_try,
     articlesPerMonth: p.articlesPerMonth,
     sites: p.sites,
     aiRunsPerMonth: p.aiRunsPerMonth,
@@ -112,11 +116,10 @@ function toDefinition(p: BasePlan, locale: 'tr' | 'en', rate: number): PlanDefin
 }
 
 /**
- * Kur GEREKTIRMEYEN plan listesi (senkron erisim isteyen eski cagrilar icin).
- * TL alanlari 0'dir — TL tutari yalnizca FxService ile hesaplanabilir.
- * Fiyat gostermek icin getPlans() kullanin.
+ * Senkron plan listesi (tum planlar, Turkce). Fiyat sabit TL oldugu icin kur gerekmez;
+ * herkese acik liste icin getPlans() kullanin (satistan kalkan ve teklifle satilan plan ayiklanir).
  */
-export const PLANS: PlanDefinition[] = BASE_PLANS.map((p) => toDefinition(p, 'tr', 0));
+export const PLANS: PlanDefinition[] = BASE_PLANS.map((p) => toDefinition(p, 'tr'));
 
 @Injectable()
 export class BillingService {
@@ -128,27 +131,24 @@ export class BillingService {
   ) {}
 
   /**
-   * Plan listesi. Fiyat her iki locale'de de USD kanoniktir; locale yalnizca
-   * plan adi ve destek metnini degistirir. TL tutari gosterim icin gunun
-   * TCMB kuruyla hesaplanip `monthlyTry`/`annualTry` alanlarinda doner.
+   * Plan listesi. Fiyat her iki locale'de de sabit TL'dir (plans.ts monthly_try, KDV dahil);
+   * locale yalnizca plan adi, maddeler ve destek metnini degistirir. Kur okunmaz.
    */
   async getPlans(locale: 'tr' | 'en' = 'tr'): Promise<PlanDefinition[]> {
-    // Fiyat USD kanonik; TL karsiligi gunun TCMB kuruyla HESAPLANIR.
-    // Kur bir kez alinir — plan basina ayri cagri yapilirsa liste icinde
-    // farkli kurlar karisabilirdi.
-    const { rate } = await this.fx.getRate();
-
     // Satistan kalkan planlar (legacy) listede yok; o plandaki hesap getCurrentPlan'da tanimini yine bulur.
     // TEKLIFLE satilan plan (contactSales — Kurumsal): liste fiyati herkese acik yanita YAZILMAZ.
     // Kart "Özel" gosterse de bu yanit /pricing ve ana sayfanin kaynagina prop olarak giriyor;
     // tutar orada okunabiliyordu (bagimsiz inceleme, 11.11.2026). Sozlesme tabani plans.ts'te durur.
     return publicPlans().map((p) => {
-      const d = toDefinition(p, locale, rate);
+      const d = toDefinition(p, locale);
       return p.contactSales ? { ...d, monthly: 0, annual: 0, monthlyTry: 0, annualTry: 0 } : d;
     });
   }
 
-  /** Plan listesi + o an kullanilan kur (UI dipnotu icin birlikte doner) */
+  /**
+   * Plan listesi + gunun kuru. Kur YALNIZ Ingilizce fiyat sayfasindaki "≈ $X" bilgi notu icindir
+   * (web lib/plan-price.ts); fiyat ve tahsilat kurdan bagimsiz sabit TL.
+   */
   async getPlansWithFx(locale: 'tr' | 'en' = 'tr') {
     const [plans, fx] = await Promise.all([this.getPlans(locale), this.fx.getRate()]);
     return { plans, fx };
@@ -205,7 +205,7 @@ export class BillingService {
   }
 
   /**
-   * Kur bilgisi — UI'da "1 USD = X TL (TCMB, <tarih>)" dipnotu icin.
+   * Kur bilgisi — yalniz bilgi amacli gosterim (fiyat ve tahsilat sabit TL, kurdan bagimsiz).
    * `stale: true` ise TCMB'ye ulasilamamis, son bilinen kur gosteriliyor demektir.
    */
   async getCurrentFxRate() {

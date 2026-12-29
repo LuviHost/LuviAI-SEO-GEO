@@ -25,6 +25,7 @@ const JOBS = [
   { id: 'ProductIntro', name: 'product-intro', posterFrame: 100, sheet: { width: 480, cols: 6 } },
   { id: 'SocialAd', name: 'social-ad-vertical', posterFrame: 58, sheet: { width: 270, cols: 8 } },
   { id: 'FeatureExplainer', name: 'feature-explainer', posterFrame: 1500, sheet: { width: 400, cols: 8 } },
+  { id: 'SlackLaunch', name: 'slack-launch-vertical', posterFrame: 520, sheet: { width: 270, cols: 8 } },
 ];
 
 const args = process.argv.slice(2);

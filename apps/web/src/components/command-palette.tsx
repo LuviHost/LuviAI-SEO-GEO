@@ -1,5 +1,6 @@
 'use client';
 
+import { panelMetni } from '@/lib/ceviri/durum';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useRouter, useParams, usePathname } from 'next/navigation';
 import { CornerDownLeft, Globe, Plus, Search } from 'lucide-react';
@@ -128,7 +129,7 @@ export function CommandPalette() {
     const q = query.trim().toLocaleLowerCase('tr-TR');
     if (!q) return allCmds;
     return allCmds.filter((c) => {
-      const haystack = [c.label, c.hint ?? '', ...(c.keywords ?? [])].join(' ').toLocaleLowerCase('tr-TR');
+      const haystack = [c.label, panelMetni(c.label), c.hint ?? '', ...(c.keywords ?? [])].join(' ').toLocaleLowerCase('tr-TR');
       return q.split(/\s+/).every((token) => haystack.includes(token));
     });
   }, [allCmds, query]);

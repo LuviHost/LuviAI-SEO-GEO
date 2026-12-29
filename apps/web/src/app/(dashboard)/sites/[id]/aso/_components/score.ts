@@ -1,4 +1,5 @@
 import type { AuditResult, TrackedKeyword } from './types';
+import { bicimDili } from '@/lib/ceviri/durum';
 
 /**
  * TEK ASO skoru. Eskiden iki ayrı skor vardı: Optimize sekmesindeki "ASO
@@ -40,7 +41,7 @@ export function recentReviewDetail(signal: RecentReviewSignal | undefined): stri
   if (signal.status !== 'known' || !signal.lastFetchAt) return signal.label;
   const at = new Date(signal.lastFetchAt);
   if (Number.isNaN(at.getTime())) return signal.label;
-  const when = at.toLocaleString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const when = at.toLocaleString(bicimDili(), { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   return `${signal.label} · Son çekim: ${when}`;
 }
 

@@ -9,7 +9,6 @@ import { VITRIN_WRAP } from '@/lib/vitrin';
 // RanksUp'in kendi profilleri (LuviHost'unkiler degil) — site-footer.tsx ve layout.tsx sameAs ile ayni
 const INSTAGRAM_URL = 'https://www.instagram.com/ranksupai/';
 const LINKEDIN_URL = 'https://www.linkedin.com/company/ranksup';
-const SUPPORT_EMAIL = 'destek@luvihost.com';
 
 type Row = { k: Key; href: string } | { text: string; href: string };
 
@@ -45,7 +44,8 @@ const COLS: Array<{ title: Key; rows: Row[] }> = [
       { k: 'land.footer.about', href: '/about' },
       { k: 'land.nav.faq', href: '/faq' },
       { k: 'vnav.r.bot', href: '/bot' },
-      { k: 'vfoot.contact', href: `mailto:${SUPPORT_EMAIL}` },
+      // 24.12.2026: iletisim sayfasi (yonetmelik md. 5/1 "iletisim" basligi; eskiden yalniz mailto)
+      { k: 'vfoot.contact', href: '/iletisim' },
       { text: 'LinkedIn', href: LINKEDIN_URL },
       { text: 'Instagram', href: INSTAGRAM_URL },
     ],
@@ -56,6 +56,11 @@ const COLS: Array<{ title: Key; rows: Row[] }> = [
       { k: 'land.footer.privacy', href: '/privacy' },
       { k: 'land.footer.terms', href: '/terms' },
       { k: 'land.footer.kvkk', href: '/kvkk' },
+      // 24.12.2026: yasal satis sayfalari (PayTR yeniden basvurusu; satici lib/satici.ts)
+      { k: 'land.footer.preinfo', href: '/on-bilgilendirme-formu' },
+      { k: 'land.footer.distance_sales', href: '/mesafeli-satis-sozlesmesi' },
+      { k: 'land.footer.refund', href: '/iptal-iade' },
+      { k: 'land.footer.guide', href: '/islem-rehberi' },
     ],
   },
 ];

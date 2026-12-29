@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { bicimDili } from '@/lib/ceviri/durum';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -207,7 +208,7 @@ export function NotificationBell() {
                     )}
                     {n.body && <div className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{n.body}</div>}
                     <div className="mt-1 text-[10px] text-muted-foreground">
-                      {new Date(n.createdAt).toLocaleString('tr-TR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                      {new Date(n.createdAt).toLocaleString(bicimDili(), { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
                     </div>
                   </div>
                   {/* Dokunmatik ekranda uzerine gelme yok: dugmeler odakla da gorunur */}

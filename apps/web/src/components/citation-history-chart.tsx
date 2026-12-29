@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { bicimDili } from '@/lib/ceviri/durum';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import {
@@ -24,7 +25,7 @@ import { MeasurementWaitLabel } from '@/components/upgrade-gate';
 import { displayProbeText, isProbeAbsentText, isProbeErrorText, probeErrorText } from '@/lib/probe-error-text';
 import { isWeeklyMeasurementLimitError, refreshMeasurementAllowance, useMeasurementAllowance } from '@/lib/measurement-allowance';
 import {
-  aralikAciklamasi, kararAciklamasi, kararYonu, olcumOf, plusMinus, sorularaGore, tekrarSoruEtiketi,
+  aralikAciklamasi, kararAciklamasi, kararYonu, olcumOf, olcumSorulari, plusMinus, sorularaGore, tekrarSoruEtiketi,
   type GorunmeAraligi,
 } from '@/lib/visibility-interval';
 
@@ -229,10 +230,8 @@ export function CitationHistoryChart({
   // noktalar ayri ("__eski") seride — iki yontem tek cizgiyle BAGLANMAZ
   const { rows: chartData, series: chartSeries } = splitSeriesByMethod(byProvider, trends);
 
-  // Son olcumde sorulan sorular (saglayicilar ayni sorulari sorar; tekillestirilir)
-  const testQueries: string[] = [...new Set<string>(
-    (data.latestResults ?? []).flatMap((r: any) => (Array.isArray(r.probes) ? r.probes : []).map((p: any) => String(p.query ?? '').trim())),
-  )].filter(Boolean).slice(0, 5);
+  // Son olcumde sorulan sorular (saglayicilar ayni sorulari sorar; tekillestirilir, kesilmez)
+  const testQueries = olcumSorulari(data.latestResults);
   return (
     <Card>
       <CardContent className="p-4">
@@ -547,7 +546,7 @@ export function CitationHistoryChart({
                   {runs.map((r: any) => (
                     <div key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-xs sm:flex-nowrap">
                       <input type="checkbox" className="h-3.5 w-3.5 shrink-0 cursor-pointer accent-foreground" checked={selectedRuns.includes(r.id)} onChange={() => toggleRun(r.id)} aria-label="karşılaştırmak için seç" />
-                      <span className="tabular-nums sm:w-[120px] shrink-0">{new Date(r.runAt).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' })}</span>
+                      <span className="tabular-nums sm:w-[120px] shrink-0">{new Date(r.runAt).toLocaleString(bicimDili(), { dateStyle: 'short', timeStyle: 'short' })}</span>
                       <span className={`shrink-0 text-label font-normal px-1.5 py-0.5 rounded border ${r.trigger === 'system' ? 'text-muted-foreground' : 'border-foreground/30 text-foreground'}`}>
                         {r.trigger === 'system' ? 'otomatik' : 'senin testin'}
                       </span>
@@ -582,7 +581,7 @@ export function CitationHistoryChart({
                 {showDetails && (
                   <div className="mt-3 space-y-3 [&_strong]:font-medium">
                     <p className="text-label font-normal text-muted-foreground [&_strong]:text-foreground">
-                      Her AI asistanına aynı soruları (en fazla 5{lastResults.some((r: any) => (r.probes ?? []).some((p: any) => typeof p.tekrar === 'number' && p.tekrar > 1)) ? ', her birini birden fazla kez, birbirinden bağımsız' : ''}) sorduk. Aşağıda her sorunun cevabında <strong>URL geçti mi (✓)</strong>, sadece <strong>marka adı geçti mi (~)</strong> veya <strong>hiç geçmedi mi (✗)</strong> görüyorsun; tekrarlı ölçümde her tekrarın sonucu yan yana.
+                      Her AI asistanına aynı {olcumSorulari(lastResults).length} soruyu{lastResults.some((r: any) => (r.probes ?? []).some((p: any) => typeof p.tekrar === 'number' && p.tekrar > 1)) ? ' (her birini birden fazla kez, birbirinden bağımsız)' : ''} sorduk. Aşağıda her sorunun cevabında <strong>URL geçti mi (✓)</strong>, sadece <strong>marka adı geçti mi (~)</strong> veya <strong>hiç geçmedi mi (✗)</strong> görüyorsun; tekrarlı ölçümde her tekrarın sonucu yan yana.
                     </p>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                       {lastResults.map((r: any) => (
@@ -767,7 +766,7 @@ export function CitationHistoryChart({
                     </div>
                     {lastRunAt && (
                       <p className="text-label font-normal text-muted-foreground">
-                        Son test: {new Date(lastRunAt).toLocaleString('tr-TR')}
+                        Son test: {new Date(lastRunAt).toLocaleString(bicimDili())}
                       </p>
                     )}
                   </div>

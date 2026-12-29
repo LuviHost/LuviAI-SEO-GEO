@@ -133,3 +133,44 @@ describe('NicheDetector — yeni nisler', () => {
     expect(prompt).toContain('yerel hizmetler: belirli bir bölgede yerinde hizmet veren');
   });
 });
+
+describe('NicheDetector — kendi adlari ve soru sirasi (26.12.2026)', () => {
+  const cevapla = async (json: unknown) => {
+    const { svc, create } = kur();
+    create.mockResolvedValueOnce({ content: [{ type: 'text', text: JSON.stringify(json) }] });
+    getirici.cevap = () => yanit({ text: DOLU });
+    return { r: await svc.detectFromUrl('https://ornek.com/', 'anon'), create };
+  };
+  const temel = { niche: 'finans', confidence: 0.9, reasoning: 'x', alternatives: [] };
+
+  it('ownNames doner; otherNames listesindeki ad (baskasinin markasi) kendi adi sayilmaz', async () => {
+    const { r } = await cevapla({ ...temel, ownNames: ['RanksUp', ' KobiPratik ', 'ChatGPT', 'IŞIL', 7, ''], otherNames: ['chatgpt', 'ışıl'], queries: [] });
+    expect(r.ownNames).toEqual(['RanksUp', 'KobiPratik']);
+  });
+
+  it('alan yoksa ya da liste degilse bos liste (eski bicim cevap testi dusurmez)', async () => {
+    expect((await cevapla({ ...temel, queries: [] })).r.ownNames).toEqual([]);
+    expect((await cevapla({ ...temel, ownNames: 'RanksUp', otherNames: null, queries: [] })).r.ownNames).toEqual([]);
+  });
+
+  it('sorular sabit sirada: olculen ilk uc soru kesif / karsilastirma, marka sorusu en sonda', async () => {
+    const { r } = await cevapla({
+      ...temel,
+      queries: ['BRAND', 'PROBLEM', 'DISCOVERY', 'BUYING_INTENT', 'COMPARISON', 'DISCOVERY'].map((category, i) => ({ query: `Soru numarasi ${i}`, category })),
+    });
+    expect(r.queries!.map((q) => [q.category, q.query.slice(-1)])).toEqual([
+      ['DISCOVERY', '2'], ['DISCOVERY', '5'], ['COMPARISON', '4'], ['PROBLEM', '1'], ['BUYING_INTENT', '3'], ['BRAND', '0'],
+    ]);
+  });
+
+  it('istem: urun ve kisi adlari da yasak, kisisel sitede o meslekten biri aranir', async () => {
+    const { create } = await cevapla({ ...temel, queries: [] });
+    const prompt = (create.mock.calls[0] as any)[0].messages[0].content as string;
+    expect(prompt).toContain('"ownNames" listesindeki HER ad bu yasağa girer');
+    expect(prompt).toContain('owner "kişi" ise HER soru o meslekten bir KİŞİ arar');
+    // Ornek JSON gecerli olmali: model onu taklit eder
+    const ornek = JSON.parse(prompt.slice(prompt.indexOf('{"niche": "turizm"')));
+    expect(ornek).toMatchObject({ owner: 'işletme', ownNames: expect.any(Array), otherNames: expect.any(Array) });
+    expect(ornek.queries.map((q: any) => q.category)).toEqual(['DISCOVERY', 'COMPARISON', 'PROBLEM', 'BUYING_INTENT', 'BRAND']);
+  });
+});

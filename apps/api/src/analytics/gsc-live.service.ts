@@ -21,6 +21,7 @@ import {
   type QueryMetric,
   type SearchAnalyticsApi,
 } from './gsc-aggregate.js';
+import { aiSurfaceDays, generativeScopeIgnored, type AiSurfaceDay } from './gsc-ai-daily.js';
 
 /**
  * Kucuk TTL onbellek. Ham GSC satirlarini DEGIL, turetilmis sonuclari
@@ -164,6 +165,29 @@ export class GscLiveService {
       { timeout: GscLiveService.REQUEST_TIMEOUT_MS },
     );
     return toMetric((res?.data?.rows ?? [])[0]);
+  }
+
+  /**
+   * Google uretken AI yuzeyleri (AI Overviews + AI Mode) gun gun: `scope: 'generativeAi'`
+   * (09.12.2026; ayrinti ve kaynak gsc-ai-daily.ts). googleapis 144 tiplerinde `scope`
+   * alani yok; govde oldugu gibi gonderildigi icin istek yine de tasir (testte denetlenir).
+   * Genel gun toplami ayni anda istenir: gosterimsiz gunun satiri gelmez, "0" ile "henuz
+   * yayinlanmadi" ancak genel veriyle ayrilir. Donemde AI gosterimi yoksa bos dizi.
+   */
+  async generativeAiDays(h: GscHandle, from: string, to: string): Promise<AiSurfaceDay[]> {
+    const [ai, overall] = await Promise.all([
+      fetchAllRows(
+        h.api,
+        h.siteUrl,
+        { startDate: from, endDate: to, type: 'web', scope: 'generativeAi', dimensions: ['date'] },
+        this.opts(1000),
+      ),
+      this.dailyTotals(h, from, to),
+    ]);
+    if (generativeScopeIgnored(ai.rows, overall)) {
+      throw new Error('scope=generativeAi uygulanmadi: Google genel veriyi dondurdu');
+    }
+    return aiSurfaceDays(ai.rows, overall.map((d) => d.date));
   }
 
   /** Donemdeki tum sorgular (`dimensions: ['query']`, sayfali) */

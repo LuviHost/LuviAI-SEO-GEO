@@ -104,6 +104,16 @@ export function sorularaGore<T extends { query?: unknown; tekrar?: unknown }>(pr
   return [...gruplar.values()].map((g) => ({ ...g, probes: [...g.probes].sort((a, b) => sira(a) - sira(b)) }));
 }
 
+/**
+ * Bir ölçümde sorulan farklı sorular, ilk göründükleri sırayla (her asistan aynı soruları alır).
+ * Liste KESİLMEZ: soru sayısı plana göre 5 ya da 10; 28.12.2026'ya kadar panel ilk 5'i alıyor,
+ * 8 soruluk ölçüm "(5 soru)" görünüyordu.
+ */
+export function olcumSorulari(results: ReadonlyArray<{ probes?: unknown }> | null | undefined): string[] {
+  const probes = (results ?? []).flatMap((r) => (Array.isArray(r?.probes) ? (r.probes as Array<{ query?: unknown }>) : []));
+  return sorularaGore(probes).map((g) => g.query).filter(Boolean);
+}
+
 /** Değişim ipucu: neden "anlamlı değil" dendiği */
 export function kararAciklamasi(k: AralikKarsilastirmasi | null | undefined): string {
   if (!k || !k.once || !k.sonra) {

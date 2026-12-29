@@ -24,7 +24,7 @@ import { citationScore, isErrorProbe, measuredOnly, providerOutcome } from './ci
 import { ALL_PROVIDERS, COST_PER_PROBE_USD, DAILY_BUDGET_DEFAULT_USD, PER_USER_BUDGET_SHARE, POOL_ENV_KEY, costPerProbe, isGoogleSurface, isUnconfiguredProvider } from './citation-providers.js';
 import {
   withProbeRetry, ProviderConfigError, isFatalProviderError,
-  probeErrorCode, probeErrorExcerpt, safeErrorText, safeReasonToken,
+  PROBE_EXCERPT_CHARS, probeErrorCode, probeErrorExcerpt, safeErrorText, safeReasonToken,
 } from './probe-retry.js';
 import {
   DATAFORSEO_BASE, GOOGLE_SURFACE_PATH, SURFACE_ABSENT_TEXT, parseOrganicSignal, parseSurfaceResponse, surfaceRequestBody,
@@ -1033,7 +1033,7 @@ export class AiCitationService {
   //  cagiran yapar (assertCitationRuns / consumeCitationRuns).
   // ────────────────────────────────────────────────────────────
   async runPublicProbes(opts: {
-    brand: string;
+    brand: BrandRef;
     host: string;
     queries: string[];
     competitors?: string[];
@@ -1688,17 +1688,29 @@ export class AiCitationService {
       try {
         let resp!: Anthropic.Message;
         let aramaHatasi: string | null = null;
+        let tavan = 3000;
         for (let deneme = 1; deneme <= this.ARAMA_DENEME; deneme++) {
           resp = await client.messages.create({
             model: this.MODELS.deepseek,
-            max_tokens: 3000,
+            max_tokens: tavan,
             system: `${systemPrompt} Cevaplamadan once mutlaka web aramasi yap ve guncel kaynaklara dayan.`,
             messages: [{ role: 'user', content: q }],
             tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 2 }],
-          } as any) as Anthropic.Message;
+          } as any, tavan > 3000 ? { timeout: 240_000, maxRetries: 1 } : undefined) as Anthropic.Message;
           this.gercekKaydet('deepseek', this.MODELS.deepseek, key, anthropicKullanim(resp));
           aramaHatasi = anthropicSearchFailure(resp.content);
-          if (!aramaHatasi) break;
+          if (!aramaHatasi) {
+            // 28.12.2026: dusunme ve arama turlari cikti tavanini bitirip cevaba yer birakmayabiliyor
+            // (stop_reason max_tokens + metin yok). Bir kez iki kat tavanla yeniden sorulur; o da bossa "HATA:".
+            // Nadir yol: soru tavani (0.16 USD) tek cagriya gore; ek cagri olculen ortalamada ~0.05 USD.
+            const bos = !resp.content.some((b: any) => b.type === 'text' && String(b.text ?? '').trim());
+            if (bos && resp.stop_reason === 'max_tokens' && tavan === 3000 && deneme < this.ARAMA_DENEME) {
+              tavan = 6000;
+              this.log.warn(`DeepSeek cevaba yer kalmadan durdu (${q}); ${tavan} tavanla yeniden soruluyor`);
+              continue;
+            }
+            break;
+          }
           this.log.warn(`DeepSeek web aramasi hata verdi (${q}) deneme ${deneme}/${this.ARAMA_DENEME}: ${aramaHatasi}`);
           if (deneme < this.ARAMA_DENEME) await new Promise((r) => setTimeout(r, this.ARAMA_BEKLEME_MS * deneme));
         }
@@ -2018,7 +2030,7 @@ export class AiCitationService {
       brandMentioned,
       ...(hit ? { brandMatch: hit.name } : {}),
       brandInQuery,
-      excerpt: baseText.slice(0, 220),
+      excerpt: baseText.slice(0, PROBE_EXCERPT_CHARS),
       position,
       sentiment,
       competitors: competitorStats,

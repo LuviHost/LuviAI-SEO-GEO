@@ -9,6 +9,7 @@ import { RefTracker } from '@/components/ref-tracker';
 import { SignupEvent } from '@/components/signup-event';
 import { InternalTrafficMark } from '@/components/internal-traffic-mark';
 import { fontVariables } from '@/lib/fonts';
+import { KURUCU_JSONLD } from '@/lib/kurucu';
 
 // Microsoft Clarity project ID — heatmap + session recording.
 // Default to RanksUp production project; .env'den override edilebilir (staging için ayrı ID).
@@ -172,6 +173,7 @@ const orgJsonLd = {
       ],
       description: DESCRIPTION,
       foundingDate: '2026',
+      founder: KURUCU_JSONLD,
       areaServed: { '@type': 'Country', name: 'Turkey' },
       knowsAbout: [
         'Search Engine Optimization',
@@ -204,18 +206,15 @@ const orgJsonLd = {
       applicationSubCategory: 'SEO + Content Automation',
       operatingSystem: 'Web',
       description: DESCRIPTION,
-      // Fiyat USD'de kanonik (apps/api/src/billing/plans.ts); TL gunun kuruyla
-      // hesaplandigi icin schema'ya yazilamaz. Eskiden bayat TL araligi
-      // (₺1.499 - ₺34.999) yayinlaniyordu. Deger pricing/layout.tsx ile ayni;
-      // public-docs.spec.ts denetler.
-      // 11.11.2026 paket yapisi: aralik musterinin FIYAT gordugu planlardan (Baslangic $99,
-      // Profesyonel $349). Kurumsal teklifle satilir (liste fiyati yayimlanmaz), Ajans satistan
-      // kalkti; eski aralik $149 – $1.499 ve dort teklifti.
+      // Fiyat sabit TL, KDV dahil (apps/api/src/billing/plans.ts monthly_try; 24.12.2026'ya kadar
+      // USD idi). Deger pricing/layout.tsx ile ayni; public-docs.spec.ts denetler.
+      // Aralik musterinin FIYAT gordugu planlardan (Baslangic, Buyume, Profesyonel). Kurumsal
+      // teklifle satilir (liste fiyati yayimlanmaz), Ajans satistan kalkti.
       offers: {
         '@type': 'AggregateOffer',
-        priceCurrency: 'USD',
-        lowPrice: '99',
-        highPrice: '349',
+        priceCurrency: 'TRY',
+        lowPrice: '4999',
+        highPrice: '17999',
         offerCount: 3,
       },
       // Yalniz calisan ozellikler: Shopify yayin hedefi yok (13 hedef: katalogdaki

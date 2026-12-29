@@ -166,7 +166,7 @@ export default function OpportunitiesPage() {
     const done = await setStatus(item, 'DISMISSED');
     if (!done) return;
     if (UNDOABLE.has(prev)) {
-      toast('Fırsat yoksayıldı', {
+      toast.message('Fırsat yoksayıldı', {
         action: { label: 'Geri al', onClick: () => { void setStatus(item, prev); } },
       });
     }

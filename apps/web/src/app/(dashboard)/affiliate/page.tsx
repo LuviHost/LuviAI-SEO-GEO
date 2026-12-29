@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { bicimDili } from '@/lib/ceviri/durum';
 import { useSession } from 'next-auth/react';
 import { toast } from 'sonner';
 import { Check, Copy, Link2, RefreshCw, Users, Wallet, Receipt } from 'lucide-react';
@@ -87,8 +88,8 @@ const STATUS_TONE: Record<string, 'success' | 'info' | 'secondary'> = {
 };
 
 const tl = (n: number | string | null | undefined) =>
-  `₺${Number(n ?? 0).toLocaleString('tr-TR', { maximumFractionDigits: 2 })}`;
-const tarih = (d?: string | null) => (d ? new Date(d).toLocaleDateString('tr-TR') : '—');
+  `₺${Number(n ?? 0).toLocaleString(bicimDili(), { maximumFractionDigits: 2 })}`;
+const tarih = (d?: string | null) => (d ? new Date(d).toLocaleDateString(bicimDili()) : '—');
 
 export default function AffiliatePage() {
   const { data: session, status } = useSession();

@@ -88,7 +88,7 @@ export const article: RehberArticle = {
           caption: 'Ajanslar için özellikler (satıcı sayfaları; erişim tarihleri kaynak satırında)',
           head: ['Ürün', 'Ajanslar için yazdığı', 'Fiyat (satıcı sayfası)'],
           rows: [
-            ['RanksUp (bizim ürünümüz)', 'Profesyonel planda 2 site, Kurumsal planda 50 site. Müşteri raporu PDF ve süreli paylaşım bağlantısıyla (tüm planlarda). Raporda “RanksUp ile hazırlandı” yazar, kendi logonla rapor yok. Ölçüm hakkı site başına haftada bir, ayda en fazla 4. REST API ve MCP Kurumsal planda', 'Profesyonel $349/ay, KDV dahil; Kurumsal teklifle'],
+            ['RanksUp (bizim ürünümüz)', 'Profesyonel planda 2 site, Kurumsal planda 50 site. Müşteri raporu PDF ve süreli paylaşım bağlantısıyla (tüm planlarda). Raporda “RanksUp ile hazırlandı” yazar, kendi logonla rapor yok. Ölçüm hakkı site başına haftada bir, ayda en fazla 4. REST API ve MCP Kurumsal planda', 'Profesyonel 17.999 TL/ay, KDV dahil; Kurumsal teklifle'],
             ['AIWATCH', 'Profesyonel pakette 5 markaya kadar, HTML ve PDF raporlar; Kurumsal pakette API erişimi ve white-label rapor', 'Fiyat yayımlanmıyor; teklifle'],
             ['GEON', 'Enterprise kartı “Ajanslar & Çoklu marka”: sınırsız çalışma alanı (prompt kredisi ortak), günlük tarama ve rapor', 'Enterprise fiyat kartında $259/ay, 200 prompt/ay'],
             ['Geovium', 'Ajans paketi: 10 çalışma alanı, 10 kullanıcı, çalışma alanı başına 25 takip edilen soru; raporlar ve CSV dışa aktarım', 'Ajans paketi 29.990 TL + KDV/ay'],

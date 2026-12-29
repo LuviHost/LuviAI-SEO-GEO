@@ -9,6 +9,8 @@
  * Profesyonel birlikte yaziliyordu; yeni giris plani Baslangic ($99) makale uretmez, 4 asistan
  * olcer ve Agent Readiness icermez: o fiyati bu listenin yanina yazmak, listeyi $99'a satmak
  * olurdu. public-docs.spec.ts kurali kodla denetler.
+ * 24.12.2026: `monthly` sabit TL, KDV dahil (api plans.ts monthly_try); yukaridaki $ tutarlari o gunun
+ * USD fiyatlaridir (tarihce).
  */
 export type ComparePlanPrice = { id: string; name: string; monthly: number };
 

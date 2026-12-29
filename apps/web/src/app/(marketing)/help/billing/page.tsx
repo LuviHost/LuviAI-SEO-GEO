@@ -38,9 +38,9 @@ export default function Page() {
       title="Plan, fatura, iptal, kotalar"
       intro="Plan seçimi, ödeme geçmişi, iptal ve kotalar — hepsi panelindeki Abonelik sayfasından yönetilir."
     >
-      {/* Fiyat YAZILMAZ — TL karsiligi gunun TCMB kuruyla hesaplandigi icin
-          bu sayfada sabit tutmak kacinilmaz olarak bayatliyordu (₺1.499 /
-          ₺4.999 ... gercegin bes'te biriydi). Kotalar plans.ts ile ayni.
+      {/* Fiyat YAZILMAZ — tek kaynak /pricing (api plans.ts monthly_try). Burada elle yazilan
+          tutarlar bayatliyordu (₺1.499 / ₺4.999 ... gercegin bes'te biriydi). Kotalar plans.ts ile ayni.
+          24.12.2026: fiyatlar sabit TL, KDV dahil (32 sayili Karar md. 4/g); kur cumlesi kalkti.
           Ayrica "post" ve "video" kotalari urunden kaldirilmisti, burada
           hala satiliyordu. */}
       <h2>Planlar</h2>
@@ -52,12 +52,12 @@ export default function Page() {
         <li><strong>Ücretsiz Deneme</strong> — 2 makale + 3 AI görünürlük çalıştırması (haftada en fazla 1 ölçüm) + 4 AI asistanı + 1 site, en fazla 3 soru (kart gerekmez)</li>
         <li><strong>Başlangıç</strong> — makale üretimi yok + 1 site, en fazla 5 soru + ayda en fazla 20 çalıştırma + 4 AI asistanı</li>
         <li><strong>Büyüme</strong> — 15 makale + 1 site, en fazla 10 soru + ayda en fazla 40 çalıştırma + 5 AI asistanı (DeepSeek eklenir; ChatGPT ve Claude orta seviye modellerle)</li>
-        <li><strong>Profesyonel</strong> (en çok tercih edilen) — 40 makale + 2 site, site başına en fazla 10 soru + ayda en fazla 80 çalıştırma + 6 AI asistanı, Apple Search Ads ve App Store Connect dahil</li>
-        <li><strong>Kurumsal</strong> (satış ekibiyle, fiyatı teklifle) — 350 makale + 50 site, site başına en fazla 200 soru + ayda en fazla 1.000 çalıştırma + 6 AI asistanı, Product Radar, GEO Heatmap, Live Crawler, BYOK, MCP, REST API, AI maliyet ve token muhasebesi</li>
+        <li><strong>Profesyonel</strong> (en çok tercih edilen) — 40 makale + 2 site, site başına en fazla 10 soru + ayda en fazla 80 çalıştırma + 6 AI asistanı, Apple Search Ads, App Store Connect ve Live Crawler dahil</li>
+        <li><strong>Kurumsal</strong> (satış ekibiyle, fiyatı teklifle) — 350 makale + 50 site, site başına en fazla 200 soru + ayda en fazla 1.000 çalıştırma + 6 AI asistanı, Product Radar, GEO Heatmap, BYOK, MCP, REST API, AI maliyet ve token muhasebesi</li>
       </ul>
       <p>
-        Güncel fiyatlar için <a href="/pricing">fiyatlandırma sayfasına</a> bakın. Fiyatlar ABD doları
-        üzerinden belirlenir; tahsilat Türk lirasıyla, ödeme anındaki TCMB kuruyla yapılır.
+        Güncel fiyatlar için <a href="/pricing">fiyatlandırma sayfasına</a> bakın. Fiyatlar Türk lirası (TL)
+        olarak belirlenir ve KDV dahildir; döviz kuruyla değişmez.
       </p>
       <p>Yıllık planda <strong>%17 indirim</strong> (10 ay öder, 12 ay kullanırsın).</p>
 
@@ -66,7 +66,7 @@ export default function Page() {
         Hesap menüsünden <strong>Abonelik</strong> sayfasına git ve <strong>&ldquo;Planları karşılaştır&rdquo;</strong> butonuna bas.
       </Step>
       <Step n={2} title="Yeni planı seç">
-        Fiyatlandırma sayfasında Başlangıç ya da Profesyonel planını seç. Kurumsal plan satış ekibiyle, sözleşmeli kurulur.
+        Fiyatlandırma sayfasında Başlangıç, Büyüme ya da Profesyonel planını seç. Kurumsal plan satış ekibiyle, sözleşmeli kurulur.
       </Step>
       <Step n={3} title="Ödemeyi tamamla">
         Ödeme PayTR ile alınır. Ödeme onaylanınca yeni plan hemen etkinleşir.

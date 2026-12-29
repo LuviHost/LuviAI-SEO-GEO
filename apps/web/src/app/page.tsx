@@ -14,6 +14,7 @@ import { VITRIN_WRAP } from '@/lib/vitrin';
 import { VitrinNav } from '@/components/vitrin/vitrin-nav';
 import { VitrinCta } from '@/components/vitrin/vitrin-cta';
 import { VitrinFooter } from '@/components/vitrin/vitrin-footer';
+import { formatTry } from '@/lib/plan-price';
 
 // ───────────────────────────────────────────────────────────────
 //  RanksUp — Landing
@@ -249,9 +250,10 @@ export default async function LandingPage() {
                   {COMPETITORS.map((c) => (
                     <td key={c.name} className="px-4 py-4 text-center tabular-nums text-muted-foreground">{c.price}</td>
                   ))}
-                  {/* Fiyat ELLE YAZILMAZ — /billing/plans ile ayni kaynak (sunucuda cekildi) */}
+                  {/* Fiyat ELLE YAZILMAZ — /billing/plans ile ayni kaynak (sunucuda cekildi). 24.12.2026'dan beri
+                      sabit TL, KDV dahil (api plans.ts monthly_try); rakiplerin fiyati kendi para biriminde (USD). */}
                   <td className="bg-card px-4 py-4 text-center font-semibold tabular-nums">
-                    {comparePlan ? `$${comparePlan.monthly.toLocaleString('en-US')}` : '—'}
+                    {comparePlan ? formatTry(comparePlan.monthly) : '—'}
                   </td>
                 </tr>
               </tbody>

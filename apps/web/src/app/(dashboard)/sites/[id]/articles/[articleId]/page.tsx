@@ -1,6 +1,7 @@
 'use client';
 
 import { ARTICLE_STATUS_LABEL, label } from '@/lib/labels';
+import { bicimDili } from '@/lib/ceviri/durum';
 import { siteHref } from '@/lib/site-routes';
 import {
   overwriteRemoteEditsConfirm, pollJob, publishJobOutcome, publishOutcomeView, publishedEntryView, rememberRemoteSkips,
@@ -308,7 +309,7 @@ body { font: 16px/1.7 -apple-system, BlinkMacSystemFont, "Segoe UI", "SF Pro Tex
       article.persona && `<span>👤 ${article.persona}</span>`,
       article.wordCount && `<span>📄 ${article.wordCount} kelime</span>`,
       article.readingTime && `<span>⏱ ${article.readingTime} dk okuma</span>`,
-      `<span>📅 ${new Date(article.createdAt).toLocaleDateString('tr-TR')}</span>`,
+      `<span>📅 ${new Date(article.createdAt).toLocaleDateString(bicimDili())}</span>`,
     ].filter(Boolean).join('');
 
     const html = `<!DOCTYPE html>
@@ -643,7 +644,7 @@ ${body}
               )}
               <span className="inline-flex items-center gap-1">
                 <Calendar className="h-3 w-3" />
-                {new Date(article.createdAt).toLocaleDateString('tr-TR')}
+                {new Date(article.createdAt).toLocaleDateString(bicimDili())}
               </span>
               {article.editorScore != null && (
                 <span className="inline-flex items-center gap-1">
@@ -714,7 +715,7 @@ ${body}
             }
           >
             {qaReport?.checkedAt && (
-              <p className="text-label">Son kontrol: {new Date(qaReport.checkedAt).toLocaleString('tr-TR')}</p>
+              <p className="text-label">Son kontrol: {new Date(qaReport.checkedAt).toLocaleString(bicimDili())}</p>
             )}
             {blockers.length > 0 && (
               <ul className="mt-2 space-y-1">
@@ -755,7 +756,7 @@ ${body}
             </Button>
           }
         >
-          Son 30 gün: {stuckPage.impressions.toLocaleString('tr-TR')} gösterim, TO %{(stuckPage.ctr * 100).toFixed(2)}.
+          Son 30 gün: {stuckPage.impressions.toLocaleString(bicimDili())} gösterim, TO %{(stuckPage.ctr * 100).toFixed(2)}.
           AI ile cümle düzeyinde onarım başlığı ve yapıyı bozmaz; etkisi 30 gün sonra otomatik ölçülür. RanksUp yazıyı takılı adreste güvenle güncelleyemezse (yazı sitende değiştirilmiş, kayıtlı adres takılı adresle eşleşmiyor ya da yayın hedefi yazıyı yerinde güncelleyemiyor) değişiklikler öneri olarak kaydedilir.
         </StatusBanner>
       )}
@@ -872,8 +873,8 @@ ${body}
                           {p.missingAt && <Badge variant="secondary">Bulunamadı</Badge>}
                         </div>
                         <div className="v-rail mt-0.5">
-                          {p.publishedAt ? new Date(p.publishedAt).toLocaleString('tr-TR') : ''}
-                          {p.updatedAt ? ` · güncellendi: ${new Date(p.updatedAt).toLocaleString('tr-TR')}` : ''}
+                          {p.publishedAt ? new Date(p.publishedAt).toLocaleString(bicimDili()) : ''}
+                          {p.updatedAt ? ` · güncellendi: ${new Date(p.updatedAt).toLocaleString(bicimDili())}` : ''}
                         </div>
                       </div>
                       {p.url && (
@@ -889,7 +890,7 @@ ${body}
                     </div>
                     {p.trashedAt && (
                       <p className="text-xs text-muted-foreground">
-                        Bu kopya {new Date(p.trashedAt).toLocaleString('tr-TR')} tarihinde WordPress’in çöp kutusunda bulundu; RanksUp onu yayında saymıyor.
+                        Bu kopya {new Date(p.trashedAt).toLocaleString(bicimDili())} tarihinde WordPress’in çöp kutusunda bulundu; RanksUp onu yayında saymıyor.
                       </p>
                     )}
                     {/* Sozlesme D3: yazi hedefte artik yok (404/410) ve otomasyon onu yeniden acmadi;
@@ -899,7 +900,7 @@ ${body}
                     {p.missingAt && (
                       <p className="text-xs text-muted-foreground">
                         {missingCopyNote(entry, {
-                          when: new Date(p.missingAt).toLocaleString('tr-TR'),
+                          when: new Date(p.missingAt).toLocaleString(bicimDili()),
                           targetType: target?.type ?? (entry as { targetType?: string })?.targetType,
                         })}
                       </p>
@@ -913,7 +914,7 @@ ${body}
                         <p className="text-xs text-foreground">{note}</p>
                         {p.manualUpdatePending && p.manualUpdatePendingSince && (
                           <p className="text-label text-muted-foreground">
-                            {new Date(p.manualUpdatePendingSince).toLocaleString('tr-TR')} tarihinden beri bekliyor.
+                            {new Date(p.manualUpdatePendingSince).toLocaleString(bicimDili())} tarihinden beri bekliyor.
                           </p>
                         )}
                         <div className="flex flex-wrap gap-2">

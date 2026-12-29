@@ -1,6 +1,7 @@
 'use client';
 
 import { RefreshCw } from 'lucide-react';
+import { bicimDili } from '@/lib/ceviri/durum';
 import { StatusBanner } from '@/components/ui/status-banner';
 import { Button } from '@/components/ui/button';
 import { crawlAccessTitle, type CrawlAccess } from '@/lib/crawl-access';
@@ -9,7 +10,7 @@ function formatWhen(value: string | Date | null | undefined): string | null {
   if (!value) return null;
   const d = new Date(value);
   if (!Number.isFinite(d.getTime())) return null;
-  return d.toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' });
+  return d.toLocaleString(bicimDili(), { dateStyle: 'medium', timeStyle: 'short' });
 }
 
 /**

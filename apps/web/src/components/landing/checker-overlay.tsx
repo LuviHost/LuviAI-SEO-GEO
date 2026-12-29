@@ -7,12 +7,13 @@ import { Loader2, Check, X, PlayCircle, ArrowLeft, ChevronLeft, ChevronRight } f
 import { api, ApiError } from '@/lib/api';
 import { trackCta } from '@/lib/landing-track';
 import type { Locale } from '@/lib/i18n';
+import { TURNSTILE_KUTU_SINIFI, useTurnstile } from '@/lib/use-turnstile';
 import { VendorLogo, type VendorName } from '@/components/vendor-logo';
 import { QueryCard, UnlockCta, isMeasuredRow, PROVIDER_LOGOS, PROVIDER_SHORT, type ProviderRow } from '@/components/citation/query-card';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { lockedEnginesFrom, planEngineCount, type PlanEngines } from '@/lib/locked-engines';
 import { openExplainer } from './explainer-dialog';
-import { isProbeAbsentText, isProbeErrorText } from '@/lib/probe-error-text';
+import { excerptTruncated, isProbeAbsentText, isProbeErrorText } from '@/lib/probe-error-text';
 import type { CheckerCopy } from './checker-copy';
 
 /**
@@ -50,19 +51,13 @@ export interface CheckerOverlayProps {
   locale: Locale;
   c: CheckerCopy;
   onReset: () => void;
-  /**
-   * Taze Cloudflare Turnstile token'i (site anahtari yoksa null). Abonelik ucu
-   * TURNSTILE_SECRET tanimliyken token ister; token tek kullanimlik oldugu icin
-   * testte kullanilan token yeniden gonderilemez.
-   */
-  getTurnstileToken?: () => Promise<string | null>;
   /** E-posta kapisi acildi: tam sonuc ve yazilan adres (takip formu bu adresle dolar) */
   onUnlocked?: (full: CheckResult, email: string) => void;
   /** Kapida yazilan e-posta (takip formunun baslangic degeri) */
   email?: string;
 }
 
-export default function CheckerOverlay({ phase, result, locale, c, onReset, getTurnstileToken, onUnlocked, email }: CheckerOverlayProps) {
+export default function CheckerOverlay({ phase, result, locale, c, onReset, onUnlocked, email }: CheckerOverlayProps) {
   const [loadingIdx, setLoadingIdx] = useState(0);
   const [expandedQueries, setExpandedQueries] = useState<Set<number>>(new Set());
 
@@ -235,7 +230,7 @@ export default function CheckerOverlay({ phase, result, locale, c, onReset, getT
                   )}
                 </div>
 
-                <OptinCard result={result} locale={locale} c={c} score={summary && summary.engines.length > 0 ? summary.score : null} getTurnstileToken={getTurnstileToken} initialEmail={email} />
+                <OptinCard result={result} locale={locale} c={c} score={summary && summary.engines.length > 0 ? summary.score : null} initialEmail={email} />
 
                 <div className="space-y-2">
                   <Link href="/signin?signup=1" onClick={onReset} className="v-btn-line w-full">
@@ -407,7 +402,6 @@ function OptinCard({
   locale,
   c,
   score,
-  getTurnstileToken,
   initialEmail,
 }: {
   result: CheckResult;
@@ -415,9 +409,9 @@ function OptinCard({
   c: CheckerCopy;
   /** Bugunku skor — cizginin ilk noktasi; ozet yoksa null (nokta rakamsiz kalir) */
   score: number | null;
-  getTurnstileToken?: () => Promise<string | null>;
   initialEmail?: string;
 }) {
+  const { kutuRef, jetonAl } = useTurnstile('takip-aboneligi', locale === 'en' ? 'en' : 'tr');
   const [email, setEmail] = useState(initialEmail ?? '');
   const [consent, setConsent] = useState(false);
   /** Ayri pazarlama izni — varsayilan bos, gonderimi engellemez */
@@ -437,7 +431,7 @@ function OptinCard({
     try {
       // Sunucu marka/nisi alan adinin kontrol kaydindan okur; marka yalniz
       // uzunluk denetimi icin gider. Turnstile token'i her istekte tazelenir.
-      const turnstileToken = (await getTurnstileToken?.()) ?? undefined;
+      const turnstileToken = await jetonAl();
       await api.request<{ ok: true }>('/public/citation-check/subscribe', {
         method: 'POST',
         body: JSON.stringify({
@@ -506,6 +500,7 @@ function OptinCard({
           >
             {status === 'sending' ? c.optinSending : c.optinBtn}
           </button>
+          <div ref={kutuRef} className={TURNSTILE_KUTU_SINIFI} />
           {status === 'error' && error && (
             <p role="alert" className="rounded-md border border-danger/30 bg-danger/10 p-2 text-xs text-danger">{error}</p>
           )}
@@ -547,8 +542,8 @@ function brandRegex(brand: string, flags: string): RegExp | null {
  * once). Dar ekranda cevap metinleri yerine durum kutucuklari gosterilir; metinler
  * soru kartlarindaki "Yanitlari gor" altinda zaten var.
  *
- * ALINTI SINIRI: sunucu cevabin ilk 220 karakterini yollar (ai-citation.service
- * `excerpt`). Marka daha sonra geciyorsa alintida gorunmez; kutu bunu acikca soyler,
+ * ALINTI SINIRI: sunucu cevabin ilk 220 karakterini, Markdown isaretlerinden temizleyip
+ * yollar (api public-excerpt.ts). Marka daha sonra geciyorsa alintida gorunmez; kutu bunu acikca soyler,
  * "andi" deyip isaret gostermemek kafa karistirirdi.
  */
 function SummaryBlock({ summary, brand, c }: { summary: Summary; brand: string; c: CheckerCopy }) {
@@ -627,7 +622,8 @@ function AnswerPane({ p, brand, c }: { p: ProviderRow; brand: string; c: Checker
   const measured = isMeasuredRow(p);
   const ok = measured && (p.cited || p.brandMentioned);
   const text = measured && p.excerpt && !isProbeErrorText(p.excerpt) ? p.excerpt : '';
-  const inText = !!text && !!brandRegex(brand, 'i')?.test(text);
+  const name = p.brandMatch ?? brand;
+  const inText = !!text && !!brandRegex(name, 'i')?.test(text);
   const status = !measured ? (isProbeAbsentText(p.excerpt) ? c.paneSurfaceAbsent : c.paneNoAnswer) : p.brandMentioned ? c.paneMentioned : p.cited ? c.paneCited : c.paneAbsent;
   return (
     <div className="flex min-h-[11rem] flex-col border-b border-r border-border p-5">
@@ -636,8 +632,8 @@ function AnswerPane({ p, brand, c }: { p: ProviderRow; brand: string; c: Checker
         <span className="text-sm font-medium">{PROVIDER_SHORT[p.provider] || p.label}</span>
       </div>
       <p className={`mt-3 flex-1 text-sm leading-relaxed ${ok ? 'text-foreground/90' : 'text-muted-foreground'}`}>
-        {text && markBrand(text, brand)}
-        {text.length >= 210 && <span className="text-muted-foreground/60">{c.truncated}</span>}
+        {text && markBrand(text, name)}
+        {text && excerptTruncated(p) && <span className="text-muted-foreground/60">{c.truncated}</span>}
       </p>
       {ok && text && !inText && (
         <p className="mt-2 text-xs text-muted-foreground">{p.brandMentioned ? c.paneLater : c.paneSourceOnly}</p>

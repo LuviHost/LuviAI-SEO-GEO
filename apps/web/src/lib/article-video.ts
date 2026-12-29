@@ -6,6 +6,8 @@
  * yalniz "yayinda mi", durum metni ve renk dogrulamasi gibi sunum kararlarini verir.
  */
 
+import { bicimDili } from './ceviri/durum';
+
 export type ArticleVideoStatus = 'queued' | 'rendering' | 'ready' | 'failed';
 export type VideoType = 'article' | 'site' | 'product';
 export type VideoFormat = 'vertical' | 'horizontal';
@@ -364,5 +366,5 @@ export function videoFileName(title: string, id: string): string {
 export function formatVideoSize(bytes: number | null | undefined): string | null {
   if (!bytes || bytes <= 0) return null;
   const mb = bytes / (1024 * 1024);
-  return `${mb.toLocaleString('tr-TR', { maximumFractionDigits: 1, minimumFractionDigits: mb < 10 ? 1 : 0 })} MB`;
+  return `${mb.toLocaleString(bicimDili(), { maximumFractionDigits: 1, minimumFractionDigits: mb < 10 ? 1 : 0 })} MB`;
 }

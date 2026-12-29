@@ -187,7 +187,8 @@ describe('rapor belgesi: musteriye yanlis okunan etiketler', () => {
   });
 
   it('takvim sayisi kimin takvimi oldugunu soyler', () => {
-    expect(belge).toContain('RanksUp içerik takvimi');
+    // Urun adi beyaz etikette ajansin adi olur (raporUrunAdi); takvimin kime ait oldugu yine yazar
+    expect(belge).toContain('`${raporUrunAdi(rapor)} içerik takvimi`');
     expect(belge).not.toContain('etiket="Takvimde"');
   });
 
@@ -204,7 +205,11 @@ describe('rapor belgesi: musteriye yanlis okunan etiketler', () => {
     expect(belge).not.toMatch(/\bbg-gradient-|\bfrom-/);
     expect(belge).toMatch(/bg-brand [^"']*text-black/);
     // Logo koyu zeminde: ters (beyaz) yazi + sayfanin turuncusu
-    expect(belge.match(/<BrandWordmark [^>]*reversed accent="hsl\(var\(--brand-vivid\)\)"/g)?.length).toBe(2);
+    // Kapak ve son sayfa ayni marka bileseninden: beyaz etiket yoksa RanksUp logosu (ters yazi + turuncu)
+    expect(belge.match(/<RaporMarkaLogosu marka=\{rapor\.marka\}/g)?.length).toBe(2);
+    const markaBileseni = readFileSync(new URL('../components/musteri-raporu/rapor-markasi.tsx', import.meta.url), 'utf8');
+    expect(markaBileseni).toMatch(/<BrandWordmark [^>]*reversed accent="hsl\(var\(--brand-vivid\)\)"/);
+    expect(markaBileseni).toContain('referrerPolicy="no-referrer"');
     const paylasim = readFileSync(new URL('../app/rapor/[token]/paylasilan-rapor.tsx', import.meta.url), 'utf8');
     expect(paylasim).toContain('rapor-kagit dark');
     expect(paylasim).not.toMatch(/\bshadow-/);
@@ -239,5 +244,14 @@ describe('menu rozeti — yeni cikan yapilacak isler', () => {
     expect(yeniIsRozeti(1)).toBe('1');
     expect(yeniIsRozeti(9)).toBe('9');
     expect(yeniIsRozeti(12)).toBe('9+');
+  });
+});
+
+describe('raporUrunAdi (beyaz etiket)', () => {
+  it('marka varsa ajansin adi, yoksa RanksUp', async () => {
+    const { raporUrunAdi } = await import('./musteri-raporu');
+    expect(raporUrunAdi({ marka: { ad: 'Örnek Ajans', logoUrl: null, renk: null } })).toBe('Örnek Ajans');
+    expect(raporUrunAdi({ marka: null })).toBe('RanksUp');
+    expect(raporUrunAdi({})).toBe('RanksUp');
   });
 });

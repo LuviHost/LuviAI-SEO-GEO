@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { bicimDili } from '@/lib/ceviri/durum';
 import { toast } from 'sonner';
 import { Info, Loader2, MapPin, Play, Plus, RefreshCw, Sparkles } from 'lucide-react';
 import { api } from '@/lib/api';
@@ -42,7 +43,7 @@ const splitList = (s: string) => s.split(/[,\n]/).map((x) => x.trim()).filter(Bo
 function formatDate(iso: string | null): string | null {
   if (!iso) return null;
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+  return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString(bicimDili(), { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
 /** Listede yerel soru rozeti: "Yerel · Kadikoy / Istanbul" */
@@ -98,7 +99,7 @@ export function LocalResultView({ result }: { result: LocalRunSummary }) {
           <MapPin className="h-3 w-3" aria-hidden /> Yerel sonuç
           {placeLabel(result.location) && <span className="text-muted-foreground font-normal">· {placeLabel(result.location)}</span>}
         </p>
-        <span className="text-label text-muted-foreground">{new Date(result.runAt).toLocaleString('tr-TR')}</span>
+        <span className="text-label text-muted-foreground">{new Date(result.runAt).toLocaleString(bicimDili())}</span>
       </div>
 
       {!result.napChecked && measured.length > 0 && (

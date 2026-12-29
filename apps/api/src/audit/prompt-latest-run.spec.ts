@@ -95,6 +95,19 @@ describe('plainExcerpt', () => {
     expect(plainExcerpt('*italik* ve _vurgu_ metni')).toBe('italik ve vurgu metni');
   });
 
+  it('alinti sonunda kesilmis baglantinin isaretleri kalmaz', () => {
+    expect(plainExcerpt('Kaynak ([ranksup.ai](https://ranksup.ai/blog/ai-mo')).toBe('Kaynak (ranksup.ai');
+    expect(plainExcerpt('Kaynak [ranksu')).toBe('Kaynak ranksu');
+    // Baglanti olmayan koseli ayrac metnin ortasinda durur
+    expect(plainExcerpt('Kaynak [1] ve [2] numarali')).toBe('Kaynak [1] ve [2] numarali');
+    // Kaynak numarasi metne yapisip sayiyi degistirmez: "40[1" → "401" OLMAZ
+    expect(plainExcerpt('Pazar payı yaklaşık 40[1')).toBe('Pazar payı yaklaşık 40');
+    expect(plainExcerpt('Pazar payı yaklaşık 40[1][2')).toBe('Pazar payı yaklaşık 40[1]');
+    expect(plainExcerpt('Pazar payı yaklaşık 40[1](https://ab')).toBe('Pazar payı yaklaşık 40');
+    expect(plainExcerpt('Pazar payı yaklaşık 40[1](https://ab.com) oldu')).toBe('Pazar payı yaklaşık 40 oldu');
+    expect(plainExcerpt('[2024 raporu](https://ab.com) ve [2024](https://ab.com)')).toBe('2024 raporu ve 2024');
+  });
+
   it('düz metne ve sayılara dokunmaz', () => {
     expect(plainExcerpt('2026 yılında 3*4 = 12 ve e-posta_adı kalır')).toBe('2026 yılında 3*4 = 12 ve e-posta_adı kalır');
   });

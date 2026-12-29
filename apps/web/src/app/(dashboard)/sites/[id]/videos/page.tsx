@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { bicimDili } from '@/lib/ceviri/durum';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { Clapperboard, Download, ExternalLink, FileText, Loader2, Trash2 } from 'lucide-react';
@@ -289,7 +290,7 @@ export default function VideosPage() {
                     </div>
                   </div>
                   <p className="v-rail">
-                    {new Date(v.createdAt).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' })}
+                    {new Date(v.createdAt).toLocaleString(bicimDili(), { dateStyle: 'medium', timeStyle: 'short' })}
                     {v.durationSec ? ` · ${v.durationSec} sn` : ''}
                     {formatVideoSize(v.fileSize) ? ` · ${formatVideoSize(v.fileSize)}` : ''}
                     {v.format === 'horizontal' ? ' · yatay 16:9' : ''}

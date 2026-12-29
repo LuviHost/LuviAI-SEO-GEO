@@ -88,7 +88,7 @@ export const article: RehberArticle = {
           caption: 'RanksUp’ta makale ve WordPress yayını (plan sayfası 11.11.2026, panel 29.11.2026)',
           head: ['Konu', 'RanksUp (bizim ürünümüz)'],
           rows: [
-            ['Hangi planda?', 'Büyüme $199/ay (KDV dahil): ayda 15 makale; Profesyonel $349/ay: ayda 40 makale; Başlangıç planında makale yok; ücretsiz denemede 2 makale'],
+            ['Hangi planda?', 'Büyüme 9.999 TL/ay (KDV dahil): ayda 15 makale; Profesyonel 17.999 TL/ay: ayda 40 makale; Başlangıç planında makale yok; ücretsiz denemede 2 makale'],
             ['Bağlantı', 'WordPress REST API ve uygulama şifresi; WordPress 5.6 öncesi için XML-RPC'],
             ['Yayın durumu', 'Varsayılan taslak; istersen doğrudan yayında'],
             ['Kategori', 'İsteğe bağlı; boşsa WordPress’in varsayılan kategorisi'],

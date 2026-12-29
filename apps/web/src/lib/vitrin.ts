@@ -26,6 +26,12 @@ const EXACT: ReadonlySet<string> = new Set([
   '/privacy',
   '/terms',
   '/kvkk',
+  // 24.12.2026: yasal satis sayfalari (PayTR yeniden basvurusu; components/yasal-sayfa.tsx)
+  '/iletisim',
+  '/mesafeli-satis-sozlesmesi',
+  '/on-bilgilendirme-formu',
+  '/iptal-iade',
+  '/islem-rehberi',
   '/signin',
 ]);
 

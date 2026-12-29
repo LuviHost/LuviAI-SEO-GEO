@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { bicimDili } from '@/lib/ceviri/durum';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { useSiteContext } from '../site-context';
@@ -312,7 +313,7 @@ function StuckPageCard({
                     ? <RefreshCw className="h-4 w-4 text-info" aria-hidden />
                     : <AlertTriangle className="h-4 w-4 text-warning" aria-hidden />}
               <span className="text-sm font-medium">
-                {copy.heading} — {new Date(lastRecovery.appliedAt).toLocaleString('tr-TR')}
+                {copy.heading} — {new Date(lastRecovery.appliedAt).toLocaleString(bicimDili())}
               </span>
             </div>
             {copy.note && (
@@ -354,7 +355,7 @@ function StuckPageCard({
             )}
             {lastRecovery.revertedAt && (
               <div className="text-xs text-muted-foreground">
-                Geri alındı: {new Date(lastRecovery.revertedAt).toLocaleString('tr-TR')}
+                Geri alındı: {new Date(lastRecovery.revertedAt).toLocaleString(bicimDili())}
               </div>
             )}
           </div>

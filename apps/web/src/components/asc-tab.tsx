@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { bicimDili } from '@/lib/ceviri/durum';
 import { toast } from 'sonner';
 import {
   AlertCircle, CheckCircle2, ExternalLink, FileText, Images, KeyRound, Loader2, MessageSquare, Package,
@@ -157,7 +158,7 @@ export function AscTab({ siteId }: { siteId: string }) {
                     </div>
                     <p className="mt-0.5 font-mono text-label text-muted-foreground">Issuer: {acc.issuerId.slice(0, 8)}… · Anahtar: {acc.keyId.slice(0, 8)}…</p>
                     <p className="mt-0.5 text-label text-muted-foreground">
-                      {acc.apps.length} uygulama · son eşitleme: {acc.lastSyncAt ? new Date(acc.lastSyncAt).toLocaleString('tr-TR') : 'henüz yok'}
+                      {acc.apps.length} uygulama · son eşitleme: {acc.lastSyncAt ? new Date(acc.lastSyncAt).toLocaleString(bicimDili()) : 'henüz yok'}
                     </p>
                     {acc.lastError && (
                       <p className="mt-1 flex items-center gap-1 text-label text-danger">
@@ -280,7 +281,7 @@ export function AscReviewsPanel({ ascAppId, className }: { ascAppId: string; cla
                 </span>
                 <span className="font-medium">{r.title || '(başlıksız)'}</span>
                 <span className="ml-auto text-label text-muted-foreground">
-                  {r.territory} · {r.createdDate ? new Date(r.createdDate).toLocaleDateString('tr-TR') : '—'}
+                  {r.territory} · {r.createdDate ? new Date(r.createdDate).toLocaleDateString(bicimDili()) : '—'}
                 </span>
               </div>
               <p className="leading-relaxed text-muted-foreground">{r.body}</p>

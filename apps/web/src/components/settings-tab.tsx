@@ -1,6 +1,7 @@
 'use client';
 
 import { siteHref } from '@/lib/site-routes';
+import { bicimDili } from '@/lib/ceviri/durum';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
@@ -236,7 +237,7 @@ export function PublishTargetsManager({
                       </div>
                       <div className="v-rail mt-0.5">
                         {meta?.label ?? t.type}
-                        {t.lastUsedAt && ` · son kullanım ${new Date(t.lastUsedAt).toLocaleDateString('tr-TR')}`}
+                        {t.lastUsedAt && ` · son kullanım ${new Date(t.lastUsedAt).toLocaleDateString(bicimDili())}`}
                       </div>
                     </div>
                   </div>
@@ -1024,7 +1025,7 @@ function GscConnectionCard({ siteId }: { siteId: string }) {
                 <p className="text-xs text-muted-foreground">Yükleniyor…</p>
               )}
               <div className="v-rail">
-                Bağlandı: {new Date(site.gscConnectedAt).toLocaleString('tr-TR')}
+                Bağlandı: {new Date(site.gscConnectedAt).toLocaleString(bicimDili())}
               </div>
             </div>
             <div className="flex justify-end gap-2">
@@ -1215,7 +1216,7 @@ function Ga4ConnectionCard({ siteId }: { siteId: string }) {
                 <p className="text-xs text-muted-foreground">Yükleniyor…</p>
               )}
               <div className="v-rail">
-                Bağlandı: {new Date(site.gaConnectedAt).toLocaleString('tr-TR')}
+                Bağlandı: {new Date(site.gaConnectedAt).toLocaleString(bicimDili())}
               </div>
             </div>
             <div className="flex justify-end gap-2">

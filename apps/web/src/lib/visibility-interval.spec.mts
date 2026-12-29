@@ -5,7 +5,7 @@
  * "arttı/azaldı"; karar API'den (olcum blogu) gelir, burada okunur.
  */
 import { describe, expect, it } from 'vitest';
-import { aralikAciklamasi, kararAciklamasi, kararMetni, kararYonu, plusMinus, sorularaGore, tekrarSoruEtiketi } from './visibility-interval';
+import { aralikAciklamasi, kararAciklamasi, kararMetni, kararYonu, olcumSorulari, plusMinus, sorularaGore, tekrarSoruEtiketi } from './visibility-interval';
 import { geoImpact } from '../components/geo-impact';
 
 const ar = (gorunen: number, olculen: number, alt: number, ust: number) =>
@@ -39,6 +39,15 @@ describe('gosterim yardimcilari', () => {
     ]);
     expect(g.map((x) => [x.query, x.probes.map((p) => p.tekrar)])).toEqual([['B', [1, 2]], ['A', [1, 2]]]);
     expect(sorularaGore([{ query: 'X' }, { query: 'Y' }]).map((x) => x.probes.length)).toEqual([1, 1]);
+  });
+
+  it('olcumSorulari: 8 soruluk olcum 8 soru gosterir (5\'te kesilmez); asistanlar arasinda tekil', () => {
+    const sorular = Array.from({ length: 8 }, (_, i) => `Soru ${i + 1}?`);
+    const probes = sorular.map((query) => ({ query }));
+    expect(olcumSorulari([{ probes }, { probes: [...probes].reverse() }])).toEqual(sorular);
+    expect(olcumSorulari([{ probes: [{ query: 'A', tekrar: 1 }, { query: 'A', tekrar: 2 }, { query: '  ' }] }])).toEqual(['A']);
+    expect(olcumSorulari([{ probes: null }, {}])).toEqual([]);
+    expect(olcumSorulari(null)).toEqual([]);
   });
 });
 

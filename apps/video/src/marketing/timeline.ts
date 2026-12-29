@@ -5,7 +5,7 @@
  */
 import raw from './timeline.json';
 
-export type MarketingId = 'ProductIntro' | 'SocialAd' | 'FeatureExplainer' | 'ArticleShort' | 'SiteIntro' | 'SiteIntroWide' | 'ProductShort';
+export type MarketingId = 'ProductIntro' | 'SocialAd' | 'SlackLaunch' | 'FeatureExplainer' | 'ArticleShort' | 'SiteIntro' | 'SiteIntroWide' | 'ProductShort';
 
 type TimelineEvent = { id: string; at: number; sfx?: string; n?: number; every?: number; dur?: number };
 type CompDef = {

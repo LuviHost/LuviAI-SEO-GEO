@@ -5,6 +5,7 @@ import { Explainer, EXPLAINER_DURATION, EXPLAINER_FPS } from './explainer/Explai
 import { AiScan, AI_SCAN_DURATION, AI_SCAN_FPS, AI_SCAN_HEIGHT, AI_SCAN_WIDTH, type AiScanProps } from './ai-scan/AiScan';
 import { ProductIntro, PRODUCT_INTRO_DURATION, type MarketingProps } from './marketing/ProductIntro';
 import { SocialAd, SOCIAL_AD_DURATION } from './marketing/SocialAd';
+import { SlackLaunch, SLACK_LAUNCH_DURATION } from './marketing/SlackLaunch';
 import { FeatureExplainer, FEATURE_EXPLAINER_DURATION } from './marketing/FeatureExplainer';
 import { FPS as MARKETING_FPS } from './marketing/timeline';
 import { ArticleShort, ARTICLE_SHORT_DURATION, articleShortDefaults } from './article-short/ArticleShort';
@@ -64,6 +65,16 @@ export const RemotionRoot: React.FC = () => {
         id="SocialAd"
         component={SocialAd}
         durationInFrames={SOCIAL_AD_DURATION}
+        fps={MARKETING_FPS}
+        width={1080}
+        height={1920}
+        defaultProps={{ muted: false } satisfies MarketingProps}
+      />
+      {/* "RanksUp artik Slack'te" (29.11.2026) — dikey sosyal video */}
+      <Composition
+        id="SlackLaunch"
+        component={SlackLaunch}
+        durationInFrames={SLACK_LAUNCH_DURATION}
         fps={MARKETING_FPS}
         width={1080}
         height={1920}

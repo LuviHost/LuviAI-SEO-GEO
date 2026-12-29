@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react';
 import { AlertTriangle, CheckCircle2, CircleDashed, Info, OctagonAlert } from 'lucide-react';
-import { BrandWordmark } from '@/components/brand-logo';
 import { EngineLogo } from '@/components/engine-logo';
+import { RaporMarkaIsareti, RaporMarkaLogosu } from '@/components/musteri-raporu/rapor-markasi';
 import { SiteFavicon } from '@/components/site-favicon';
 import { CHART, PROVIDER_COLORS, PROVIDER_FALLBACK, PROVIDER_LABELS } from '@/lib/chart-colors';
 import { cn } from '@/lib/utils';
 import {
   AI_SONUC_ETIKETI, DURUM_ETIKETI, EFOR_ETIKETI, ETKI_ETIKETI, ONEM_ETIKETI,
-  IS_SAHIBI_ETIKETI, asistanSayilari, hucreSayisi, kalanOrnek, kpiMetni, raporBolumleri, skorTonu, skorTuruMetni, trSayi, trTarih,
+  IS_SAHIBI_ETIKETI, asistanSayilari, hucreSayisi, kalanOrnek, kpiMetni, raporBolumleri, raporUrunAdi, skorTonu, skorTuruMetni, trSayi, trTarih,
   type AiSonuc, type KontrolDurumu, type MusteriRaporu, type Olculemedi, type Onem, type RaporAiAsistan, type RaporBolumu,
   type RaporGorunumu,
 } from '@/lib/musteri-raporu';
@@ -203,10 +203,10 @@ function Kapak({ rapor, paylasimSonu, yapilacaklar = false }: { rapor: MusteriRa
   return (
     <div className="flex min-h-[34rem] flex-col justify-between gap-10 py-6 print:min-h-[247mm] print:py-0">
       <div className="flex items-center justify-between gap-4 border-b border-border pb-5">
-        <BrandWordmark size={20} reversed accent="hsl(var(--brand-vivid))" />
+        <RaporMarkaLogosu marka={rapor.marka} size={20} />
         <p className="v-rail flex items-center gap-2.5">
-          <span className="h-1.5 w-1.5 shrink-0 bg-brand" aria-hidden />
-          RanksUp ile hazırlandı
+          <RaporMarkaIsareti marka={rapor.marka} />
+          {raporUrunAdi(rapor)} ile hazırlandı
         </p>
       </div>
 
@@ -340,7 +340,7 @@ function SeoBolumu({ rapor }: { rapor: MusteriRaporu }) {
                   <DurumIkonu durum={k.durum} />
                   <span className="text-sm font-medium">{k.ad}</span>
                   <Rozet ton={DURUM_ROZETI[k.durum]}>{DURUM_ETIKETI[k.durum]}</Rozet>
-                  {k.otomatik && <Rozet ton="brand">RanksUp düzeltebilir</Rozet>}
+                  {k.otomatik && <Rozet ton="brand">{raporUrunAdi(rapor)} düzeltebilir</Rozet>}
                 </div>
                 <span className={cn('shrink-0 text-sm font-medium tabular-nums', TON_SINIFI[skorTonu(k.skor)])}>
                   {k.skor === null ? '—' : `${k.skor}/100`}
@@ -423,7 +423,7 @@ function SeoBolumu({ rapor }: { rapor: MusteriRaporu }) {
             <Kutu
               etiket="Düzeltilen"
               deger={seo.gorseller.duzeltilen === null ? '—' : trSayi(seo.gorseller.duzeltilen)}
-              ipucu={seo.gorseller.duzeltilen === null ? 'Henüz ölçülmedi' : 'RanksUp ile sitede'}
+              ipucu={seo.gorseller.duzeltilen === null ? 'Henüz ölçülmedi' : `${raporUrunAdi(rapor)} ile sitede`}
             />
           </div>
           {seo.gorseller.icerikGorseli > 0 && (
@@ -475,8 +475,8 @@ function BotZiyaretleri({ rapor }: { rapor: MusteriRaporu }) {
             <Kutu etiket="Son 7 gün" deger={trSayi(rapor.botlar.son7)} ipucu="Doğrulanmış AI bot ziyareti" />
             <Kutu etiket="Son 30 gün" deger={trSayi(rapor.botlar.son30)} ipucu="Doğrulanmış AI bot ziyareti" />
             {/* "Takvimde 3" tek basina musterinin istemedigi bir plan gibi okunuyordu: kimin takvimi oldugu yazilir */}
-            <Kutu etiket="Yayınlanan içerik" deger={trSayi(rapor.icerik.yayinda)} ipucu="RanksUp ile" />
-            <Kutu etiket="RanksUp içerik takvimi" deger={trSayi(rapor.icerik.takvimde)} ipucu="Planlı içerik" />
+            <Kutu etiket="Yayınlanan içerik" deger={trSayi(rapor.icerik.yayinda)} ipucu={`${raporUrunAdi(rapor)} ile`} />
+            <Kutu etiket={`${raporUrunAdi(rapor)} içerik takvimi`} deger={trSayi(rapor.icerik.takvimde)} ipucu="Planlı içerik" />
           </div>
           {rapor.botlar.botlar.length > 0 && (
             <p className="mt-2 text-sm text-muted-foreground">
@@ -493,7 +493,7 @@ function BotZiyaretleri({ rapor }: { rapor: MusteriRaporu }) {
       )}
       {rapor.botlar.olculemedi && (
         <p className="mt-2 text-sm text-muted-foreground">
-          RanksUp ile yayınlanan içerik: {trSayi(rapor.icerik.yayinda)}. RanksUp içerik takvimindeki planlı içerik: {trSayi(rapor.icerik.takvimde)}.
+          {raporUrunAdi(rapor)} ile yayınlanan içerik: {trSayi(rapor.icerik.yayinda)}. {raporUrunAdi(rapor)} içerik takvimindeki planlı içerik: {trSayi(rapor.icerik.takvimde)}.
         </p>
       )}
     </>
@@ -868,8 +868,8 @@ function YontemBolumu({ rapor, paylasimSonu }: { rapor: MusteriRaporu; paylasimS
           {paylasimSonu && <div><dt className="v-rail">Bağlantı geçerliliği</dt><dd>{trTarih(paylasimSonu)}</dd></div>}
         </dl>
         <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
-          <BrandWordmark size={16} reversed accent="hsl(var(--brand-vivid))" />
-          <p className="v-rail">Bu rapor RanksUp ile hazırlandı.</p>
+          <RaporMarkaLogosu marka={rapor.marka} size={16} />
+          <p className="v-rail">Bu rapor {raporUrunAdi(rapor)} ile hazırlandı.</p>
         </div>
       </div>
     </div>

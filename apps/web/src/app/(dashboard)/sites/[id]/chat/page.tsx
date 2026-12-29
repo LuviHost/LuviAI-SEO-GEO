@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { bicimDili } from '@/lib/ceviri/durum';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { toast } from 'sonner';
@@ -216,7 +217,7 @@ function ChatScreen() {
                 <button type="button" onClick={() => openConversation(c.id)} className="flex-1 text-left min-w-0">
                   <div className="text-sm truncate">{c.title ?? 'Adsız konuşma'}</div>
                   <div className="font-mono text-vitrin-rail text-muted-foreground">
-                    {c._count?.messages ?? 0} mesaj · {new Date(c.updatedAt).toLocaleString('tr-TR')}
+                    {c._count?.messages ?? 0} mesaj · {new Date(c.updatedAt).toLocaleString(bicimDili())}
                   </div>
                 </button>
                 <Button size="sm" variant="ghost" onClick={() => removeConversation(c.id)}>

@@ -26,6 +26,13 @@ if (fs.existsSync(envFile)) {
 const sharedEnv = {
   NODE_ENV: 'production',
   NODE_OPTIONS: "--dns-result-order=ipv4first",
+  /**
+   * Node alan adlarini bu havuzun yalniz YARISINDA cozer; varsayilan 4'te ayni anda 2 ad demektir.
+   * 29.12.2026: DNS sunucusu hata bildirim servisinin (Sentry) adina cevap vermeyince her cozum 20 sn
+   * surdu; ikisi ust uste gelince API'nin BUTUN yeni baglantilari bekledi (robot kontrolu ziyaretciyi
+   * reddetti, bot listeleri inmedi). Olculen: 2 takili cozum varken baska bir ad 19.968 ms, 32 ile 2 ms.
+   */
+  UV_THREADPOOL_SIZE: '32',
   // NODE_TLS_REJECT_UNAUTHORIZED kaldirildi — googleapis TLS sertifika dogrulama gerektiriyor
   ...envFromFile,
 };

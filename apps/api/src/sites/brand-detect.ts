@@ -1,5 +1,7 @@
 import { asciiFold, isGenericBrandWord, MAX_BRAND_ALIAS_LEN } from '../audit/brand-in-query.js';
 import { registrableDomain } from '../audit/host-match.js';
+import { brandSignalsOf, publicBrand } from '../audit/public-brand.js';
+import type { CrawledPage } from './site-crawler.service.js';
 
 /**
  * MARKA ADI TESPITI — saf, I/O yok (22.11.2026).
@@ -98,19 +100,36 @@ export function kisaAd(tamAd: string, kok: string): string | null {
   return ilk;
 }
 
-/** Ana sayfadan marka adi; guvenilir bir ad yoksa null */
-export function detectBrandName(page: BrandDetectInput | null | undefined, siteUrl: string): DetectedBrand | null {
-  if (!page) return null;
-  let kok = '';
-  // Alt alan adinda calisan site (urun.anasirket.com): ana sayfa meta'si cogu zaman ana
-  // sirketin adini tasir. Kok alt alan adidir ve yalniz onunla ortusen ad kabul edilir.
-  let altAlan = false;
+/**
+ * Alan adinin ad tasiyan etiketi. Alt alan adinda calisan site (urun.anasirket.com): ana sayfa
+ * meta'si cogu zaman ana sirketin adini tasir; kok alt alan adidir. Adres bozuksa kok bos.
+ */
+function alanKoku(siteUrl: string): { host: string; kok: string; altAlan: boolean } {
   try {
     const host = new URL(siteUrl).hostname.toLowerCase().replace(/^www\./, '');
     const reg = registrableDomain(host);
-    altAlan = host !== reg && host.endsWith(`.${reg}`);
-    kok = compact((altAlan ? host.slice(0, -reg.length - 1).split('.').pop() : reg.split('.')[0]) ?? '');
-  } catch { /* adres bozuksa kok yok */ }
+    const altAlan = host !== reg && host.endsWith(`.${reg}`);
+    return { host, altAlan, kok: compact((altAlan ? host.slice(0, -reg.length - 1).split('.').pop() : reg.split('.')[0]) ?? '') };
+  } catch {
+    return { host: '', kok: '', altAlan: false };
+  }
+}
+
+/** Kisadan uzuna; bastaki kelimeleri zaten listede olan uzun ad eklenmez ("Paramix Ödeme Kuruluşu" gecen her cevapta "Paramix" de gecer) */
+function kisadanUzuna(adlar: string[]): string[] {
+  const kelimeler = (ad: string) => ad.split(' ').map(compact);
+  const out: string[] = [];
+  for (const ad of [...adlar].sort((a, b) => a.length - b.length)) {
+    if (!out.some((a) => kelimeler(a).every((w, i) => w === kelimeler(ad)[i]))) out.push(ad);
+  }
+  return out;
+}
+
+/** Ana sayfadan marka adi; guvenilir bir ad yoksa null */
+export function detectBrandName(page: BrandDetectInput | null | undefined, siteUrl: string): DetectedBrand | null {
+  if (!page) return null;
+  // Alt alan adindaki sitede yalniz alt alan adiyla ortusen ad kabul edilir
+  const { kok, altAlan } = alanKoku(siteUrl);
 
   const adaylar: Array<{ ad: string; kaynak: Kaynak }> = [];
   const og = temizle(page.ogTags?.['og:site_name']);
@@ -141,24 +160,57 @@ export function detectBrandName(page: BrandDetectInput | null | undefined, siteU
 
   const [, en] = kabul[0];
   const tamAd = en.ad;
-  // Kisadan uzuna: bir adin bastaki kelimeleri zaten listedeyse uzun hal eklenmez
-  // ("Paramix Ödeme Kuruluşu" gecen her cevapta "Paramix" de gecer)
   const adlar = [kisaAd(tamAd, kok), ...kabul.slice(0, 3).map(([, g]) => g.ad)]
-    .filter((ad): ad is string => !!ad && !isGenericBrandWord(ad))
-    .sort((a, b) => a.length - b.length);
-  const aliases: string[] = [];
-  const kelimeBasi = (uzun: string, kisa: string) => {
-    const u = uzun.split(' ').map(compact);
-    const k = kisa.split(' ').map(compact);
-    return k.length <= u.length && k.every((w, i) => w === u[i]);
-  };
-  for (const ad of adlar) {
-    if (aliases.some((a) => kelimeBasi(ad, a))) continue;
-    aliases.push(ad);
-  }
+    .filter((ad): ad is string => !!ad && !isGenericBrandWord(ad));
   // Gorunen ad gundelik kelimeden ibaret olsa da yazilir ("Güvenli Kasa"): yalniz gosterim,
   // eslesmeye girmez
-  return { display: kisaAd(tamAd, kok) ?? tamAd, aliases };
+  return { display: kisaAd(tamAd, kok) ?? tamAd, aliases: kisadanUzuna(adlar) };
+}
+
+/** Okunan en fazla karakter (baslik / aciklama ve govde): dusmanca uzun metin arka plan surecini bekletmesin */
+const BASLIK_SINIRI = 300;
+const METIN_SINIRI = 1_500;
+
+/**
+ * HIC AI OLCUMU ALINMAMIS sitede marka adi: detectBrandName + alan adinin sitedeki yazimi.
+ *
+ * NEDEN (27.12.2026): bakilan 177 firma sitesinin 24'unde bulunan ad cevaptaki adla eslesmiyordu;
+ * suratkargo.com.tr'de "Sürat Kargo" hic bulunmuyor, ustadonerci.com'da "Usta Dönerci®" araniyordu.
+ * Yazim kurali ucretsiz testle ayni (public-brand.ts): ancak ozel ad oldugu gorulurse eklenir,
+ * "Halı Yıkama" gibi siradan soz eklenmez.
+ *
+ * Olculmus sitede KULLANILMAZ: ad degisirse yeni olcum eskisiyle kiyaslanamaz (sahip karari 27.12.2026).
+ */
+export function detectNewSiteBrand(pages: CrawledPage[], siteUrl: string): DetectedBrand | null {
+  const home = pickHomePage(pages, siteUrl);
+  const found = detectBrandName(home, siteUrl);
+  const { host, kok, altAlan } = alanKoku(siteUrl);
+  if (!home || altAlan) return found;
+
+  const kes = (t: string | undefined, sinir: number): string => (t ?? '').slice(0, sinir).replace(/\s+/g, ' ');
+  const baslik = (t: string | undefined): string => kes(t, BASLIK_SINIRI);
+  const metin = (t: string | undefined): string => kes(t, METIN_SINIRI);
+  const marka = publicBrand(brandSignalsOf({
+    title: baslik(home.title),
+    siteName: baslik(home.ogTags['og:site_name']),
+    appName: '',
+    ogTitle: baslik(home.ogTags['og:title']),
+    description: metin(home.metaDescription || home.ogTags['og:description']),
+    texts: pages.flatMap((p) => [...[p.title, p.h1, ...p.h2s].map(baslik), metin(p.metaDescription), metin(p.textSample)]),
+  }, host), host);
+  const yazim = marka.anySpacing ? marka.name : null;
+
+  // Cevapta isaret ve kurulus yili yazilmaz: "Usta Dönerci®", "HAFIZ MUSTAFA 1864"
+  const sade = (ad: string): string => {
+    const isaretsiz = ad.replace(/[®™©]/g, '').trim();
+    const yilsiz = isaretsiz.replace(/ 1[5-9]\d\d$/, '');
+    return compact(yilsiz) === kok ? yilsiz : isaretsiz;
+  };
+  const gorunen = found ? sade(found.display) : null;
+  const display = yazim && (!gorunen || compact(gorunen) === kok) ? yazim : gorunen;
+  if (!display) return null;
+  const adlar = [yazim, ...(found?.aliases ?? []).map(sade)].filter((ad): ad is string => !!ad && !isGenericBrandWord(ad));
+  return { display, aliases: kisadanUzuna(adlar) };
 }
 
 /** Taranan sayfalardan ana sayfa: yolu "/" olan (yonlendirme sonrasi dahil), yoksa ilk sayfa */

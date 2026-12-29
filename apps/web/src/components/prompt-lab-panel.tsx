@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { bicimDili } from '@/lib/ceviri/durum';
 import { toast } from 'sonner';
 import {
   Beaker, Plus, Play, Trash2, GitBranch, Sparkles, Download,
@@ -426,7 +427,7 @@ function PromptRow({
             )}
             {prompt.lastRunAt && (
               <span className="text-label text-muted-foreground">
-                {new Date(prompt.lastRunAt).toLocaleDateString('tr-TR')}
+                {new Date(prompt.lastRunAt).toLocaleDateString(bicimDili())}
               </span>
             )}
           </div>

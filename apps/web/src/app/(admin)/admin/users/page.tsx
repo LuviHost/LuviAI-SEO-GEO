@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
 import { AccountLimitsRow } from './account-limits-row';
-import { yoneticiBilgisi, yoneticiYetkisi } from './yonetici-actions';
+import { ajansYetkisi, yoneticiBilgisi, yoneticiYetkisi } from './yonetici-actions';
 
 const PLAN_VARIANT: Record<string, any> = {
   TRIAL: 'secondary',
@@ -65,6 +65,24 @@ export default function AdminUsersPage() {
       if (!r.ok) { toast.error(r.neden); return; }
       setUsers((list) => list.map((x) => (x.id === u.id ? { ...x, role: r.role, adminYetkiAt: r.adminYetkiAt } : x)));
       toast.success(islem === 'ver' ? `${u.email} yönetici yapıldı` : `${u.email} yöneticilikten çıkarıldı`);
+    } catch (err: any) {
+      toast.error(err?.message || 'İşlem yapılamadı');
+    } finally {
+      setYetkiCalisan(null);
+    }
+  };
+
+  const ajansDegistir = async (u: any, islem: 'ver' | 'al') => {
+    const soru = islem === 'ver'
+      ? `${u.email} ajans yapılsın mı?\n\nAjans panelini (/agency) açar: beyaz etiket ayarlarını girer, müşteri davet eder. Beyaz etiketi açınca kendi sitelerinin ve müşterilerinin raporlarında RanksUp yerine ajansın adı ve logosu görünür. Admin paneline erişemez.`
+      : `${u.email} ajanslıktan çıkarılsın mı?\n\nMarka ayarları silinmez ama raporlarda yeniden RanksUp markası görünür; bağlı müşteri hesapları bağlı kalır.`;
+    if (!confirm(soru)) return;
+    setYetkiCalisan(u.id);
+    try {
+      const r = await ajansYetkisi(u.id, islem);
+      if (!r.ok) { toast.error(r.neden); return; }
+      setUsers((list) => list.map((x) => (x.id === u.id ? { ...x, role: r.role } : x)));
+      toast.success(islem === 'ver' ? `${u.email} ajans yapıldı` : `${u.email} ajanslıktan çıkarıldı`);
     } catch (err: any) {
       toast.error(err?.message || 'İşlem yapılamadı');
     } finally {
@@ -150,7 +168,7 @@ export default function AdminUsersPage() {
                     <th className="p-3">Kayıt</th>
                     <th className="p-3">Plan ata</th>
                     <th className="p-3">Ayarlar</th>
-                    <th className="p-3">Yönetici</th>
+                    <th className="p-3">Yetki</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -224,6 +242,7 @@ export default function AdminUsersPage() {
                           benKurucu={benKurucu}
                           calisiyor={yetkiCalisan === u.id}
                           onDegistir={yetkiDegistir}
+                          onAjans={ajansDegistir}
                         />
                       </td>
                     </tr>
@@ -248,15 +267,18 @@ export default function AdminUsersPage() {
 }
 
 /**
- * Yonetici sutunu. Kurucu: degistirilemez. Panelden verilmis yonetici: kurucu cikarabilir.
+ * Yetki sutunu. Kurucu: degistirilemez. Panelden verilmis yonetici: kurucu cikarabilir.
  * Rolu ADMIN ama yetkisi panelden verilmemis eski hesap: admin girisine kapali (bilgi).
+ * Ajans (AGENCY_OWNER): kurucu ajansliktan cikarabilir. Normal kullanici: kurucu yonetici ya da
+ * ajans yapabilir (bir ajansin musterisi ajans yapilamaz).
  */
-function YoneticiHucresi({ u, kurucu, benKurucu, calisiyor, onDegistir }: {
+function YoneticiHucresi({ u, kurucu, benKurucu, calisiyor, onDegistir, onAjans }: {
   u: any;
   kurucu: boolean;
   benKurucu: boolean;
   calisiyor: boolean;
   onDegistir: (u: any, islem: 'ver' | 'al') => void;
+  onAjans: (u: any, islem: 'ver' | 'al') => void;
 }) {
   if (kurucu) return <span className="text-xs font-medium">Kurucu</span>;
   if (u.role === 'ADMIN' && u.adminYetkiAt) {
@@ -279,15 +301,44 @@ function YoneticiHucresi({ u, kurucu, benKurucu, calisiyor, onDegistir }: {
   if (u.role === 'ADMIN') {
     return <span className="text-xs text-muted-foreground" title="Rolü ADMIN ama kurucu listesinde değil ve panelden yetki verilmemiş: admin girişi kapalı">Giriş kapalı</span>;
   }
+  if (u.role === 'AGENCY_OWNER') {
+    return (
+      <div className="flex items-center gap-2">
+        <span className="text-xs text-muted-foreground">Ajans</span>
+        {benKurucu && (
+          <button
+            type="button"
+            className="h-8 rounded-md border px-3 text-xs font-medium disabled:opacity-50"
+            disabled={calisiyor}
+            onClick={() => onAjans(u, 'al')}
+          >
+            {calisiyor ? 'Çıkarılıyor' : 'Ajanslıktan çıkar'}
+          </button>
+        )}
+      </div>
+    );
+  }
   if (!benKurucu || u.role !== 'USER' || u.deletionRequestedAt) return <span className="text-xs text-muted-foreground">—</span>;
   return (
-    <button
-      type="button"
-      className="h-8 rounded-md border px-3 text-xs font-medium disabled:opacity-50"
-      disabled={calisiyor}
-      onClick={() => onDegistir(u, 'ver')}
-    >
-      {calisiyor ? 'Yapılıyor' : 'Yönetici yap'}
-    </button>
+    <div className="flex items-center gap-2">
+      <button
+        type="button"
+        className="h-8 rounded-md border px-3 text-xs font-medium disabled:opacity-50"
+        disabled={calisiyor}
+        onClick={() => onDegistir(u, 'ver')}
+      >
+        {calisiyor ? 'Yapılıyor' : 'Yönetici yap'}
+      </button>
+      {!u.parentAgencyId && (
+        <button
+          type="button"
+          className="h-8 rounded-md border px-3 text-xs font-medium disabled:opacity-50"
+          disabled={calisiyor}
+          onClick={() => onAjans(u, 'ver')}
+        >
+          {calisiyor ? 'Yapılıyor' : 'Ajans yap'}
+        </button>
+      )}
+    </div>
   );
 }

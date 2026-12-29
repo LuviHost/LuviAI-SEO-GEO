@@ -2,10 +2,12 @@ import { Injectable, Logger, HttpException, HttpStatus } from '@nestjs/common';
 import { createHash } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AiCitationService, type CitationProbe } from './ai-citation.service.js';
-import { brandHintFor, containsBrand } from './brand-in-query.js';
+import { brandHintFor, brandNameOf, containsBrand, type BrandFamily, type BrandRef } from './brand-in-query.js';
+import { brandSignals, publicBrand, type BrandSignals } from './public-brand.js';
+import { withoutOwnNameQuestions } from './own-name-questions.js';
 import { sektorBelirsiz } from './sektor-belirsiz.js';
 import { CITATION_MATCH_VERSION } from './host-match.js';
-import { sanitizeProbeExcerpt } from './probe-retry.js';
+import { withPublicExcerpt } from './public-excerpt.js';
 import { compareCells, type TrendRow } from './comparable-trend.js';
 import { NicheDetectorService } from '../sites/niche-detector.service.js';
 import type { Audience } from '../llm/model-tier.js';
@@ -218,8 +220,9 @@ function trDay(d: Date): string {
  * NEDEN: hata satirlari eskiden 'HATA: HTTP 429: {...saglayici govdesi...}'
  * olarak yaziliyordu (org/hesap kimligi, istek kimligi, istem yankisi). Yeni
  * olcumler yalniz 'HATA: <kod>' uretiyor, ama 24 saatlik onbellekte eski
- * bicimde kayit kalabilir ve bu uc anonim. Okuma aninda sanitizeProbeExcerpt
- * uygulanir; HATA olmayan alinti ve zaten guvenli satir aynen kalir.
+ * bicimde kayit kalabilir ve bu uc anonim. Okuma aninda withPublicExcerpt
+ * uygulanir: guvenli satir aynen kalir, cevap alintisindan Markdown isaretleri
+ * atilir (26.12.2026 oncesi kayitlar ham metin tasir).
  */
 /**
  * matchVersion alani olmayan kayitlarin sayildigi olcum yontemi surumu.
@@ -245,9 +248,7 @@ function withSafeExcerpts<T>(result: T): T {
     queries: r.queries.map((q: any) => (q && Array.isArray(q.providers)
       ? {
           ...q,
-          providers: q.providers.map((p: any) => (p && typeof p.excerpt === 'string'
-            ? { ...p, excerpt: sanitizeProbeExcerpt(p.excerpt) }
-            : p)),
+          providers: q.providers.map((p: any) => (p ? withPublicExcerpt(p) : p)),
         }
       : q)),
   } as T;
@@ -447,7 +448,8 @@ export interface RetestComparison {
 
 /** Retest'in olcecegi sabit soru seti — abonelik tabanindan (baselineQuestionSet). */
 export interface FixedQuestionSet {
-  brand: string;
+  /** Tabanin adi, tabanin olculdugu arama kuraliyla */
+  brand: BrandRef;
   niche: string;
   customNiche?: string;
   /** Olculecek sorular: tabanin olculen sorulari, ayni sirayla. */
@@ -494,14 +496,17 @@ export interface StoredPublicCheck {
  * kume bir harf bile degisirse kiyas "soru seti degisti"ye duser.
  */
 export function baselineQuestionSet(row: StoredPublicCheck): FixedQuestionSet | null {
-  const res = (row.result ?? {}) as { queries?: unknown; brand?: unknown; niche?: unknown; customNiche?: unknown };
+  const res = (row.result ?? {}) as { queries?: unknown; brand?: unknown; brandRule?: unknown; niche?: unknown; customNiche?: unknown };
   const qs: any[] = Array.isArray(res.queries) ? res.queries : [];
   const usable = (q: any) => q && typeof q.query === 'string' && q.query.trim().length > 0 && q.query.length <= 500;
   const pick = (q: any) => ({ query: q.query as string, category: typeof q.category === 'string' ? q.category : undefined });
   const measured = qs.filter((q) => usable(q) && q.locked !== true).map(pick).slice(0, TEASER_TOTAL_QUERIES);
   const locked = qs.filter((q) => usable(q) && q.locked === true).map(pick).slice(0, Math.max(0, TEASER_TOTAL_QUERIES - measured.length));
-  const brand = String(row.brand || res.brand || '').trim().slice(0, 80);
-  if (measured.length === 0 || !brand) return null;
+  const name = String(row.brand || res.brand || '').trim().slice(0, 80);
+  if (measured.length === 0 || !name) return null;
+  // Kural alani olmayan kayit (27.12.2026 oncesi) yalin adla olculdu; retest de oyle olcer, fark kuraldan gelmez
+  const rule = res.brandRule as PublicCheckResult['brandRule'] | null | undefined;
+  const brand: BrandRef = rule ? { name, aliases: [], strictCase: rule.strictCase === true, anySpacing: rule.anySpacing === true } : name;
   const niche = row.niche ?? (typeof res.niche === 'string' ? res.niche : null) ?? 'diğer';
   const customNiche = row.customNiche ?? (typeof res.customNiche === 'string' ? res.customNiche : null) ?? undefined;
   return { brand, niche, customNiche, measured, locked };
@@ -572,7 +577,10 @@ export function compareRetest(
 
 export interface PublicCheckResult {
   domain: string;
+  /** Sitenin adi — kullanici yazmaz, public-brand.ts cikarir */
   brand: string;
+  /** Adin cevapta hangi kuralla arandigi; abone retest'i ayni kurali kullanir (baselineQuestionSet). Eski kayitta yok */
+  brandRule?: Pick<BrandFamily, 'strictCase' | 'anySpacing'>;
   niche: string;
   customNiche?: string;
   queries: Array<{
@@ -595,7 +603,12 @@ export interface PublicCheckResult {
       measured: boolean;
       cited: boolean;          // host URL geçti
       brandMentioned: boolean; // brand adı geçti
+      /** Cevapta yazan bicim `brand`den farkliysa ("HafızMustafa") — arayuz bunu isaretler */
+      brandMatch?: string;
+      /** Cevabin basi, Markdown isaretleri atilmis (public-excerpt.ts) */
       excerpt?: string;
+      /** Cevap alintidan uzundu — "(kısaltıldı)" etiketi. HATA / YOK satirinda yok */
+      excerptTruncated?: boolean;
     }>;
     citedCount: number;     // kac motor cite etti / andi (yalniz measured satirlar)
     /** Bu soruda GERCEKTEN olculen saglayici sayisi; kilitli satirda calisan saglayici sayisi */
@@ -711,61 +724,22 @@ export class PublicCitationService {
   }
 
   /**
-   * HTML fetch + brand extract (NicheDetector pattern).
+   * Ana sayfayi bir kez okur; site adi, baslik ve aciklama isaretlerini cikarir (public-brand.ts).
    * BURASI KIMLIK DOGRULAMASIZ PUBLIC UC — adres tamamen disaridan geliyor.
    * safeFetchText: ic adres ve ic adrese giden yonlendirme reddedilir, govde
    * okuma aninda 1 MB'ta kesilir (eskiden once indirilip sonra kirpiliyordu).
    */
-  private async extractBrandFromHtml(url: string, host: string): Promise<{ brand: string; title: string; description: string }> {
+  private async fetchBrandSignals(url: string, host: string): Promise<BrandSignals> {
     let html = '';
     try {
       const res = await safeFetchText(url, { maxBytes: 1024 * 1024, timeoutMs: 8000 });
       // Engel / dogrulama sayfasinin basligi marka diye okunmasin
-      if (res.ok && !res.binary && !detectBlock(res)) html = res.text.slice(0, 100_000);
+      if (res.ok && !res.binary && !detectBlock(res)) html = res.text;
     } catch (err: any) {
       // Ic adres/IP mesaja sizmasin: yalnizca hata kodu loglanir
       this.log.warn(`Public HTML fetch fail (${host}): ${err instanceof SafeFetchError ? err.code : 'network'}`);
     }
-
-    const title = (html.match(/<title[^>]*>([^<]+)</i)?.[1] ?? '').trim().slice(0, 200);
-    const description = (html.match(/<meta\s+name=["']description["']\s+content=["']([^"']+)/i)?.[1]
-      ?? html.match(/<meta\s+property=["']og:description["']\s+content=["']([^"']+)/i)?.[1]
-      ?? '').trim().slice(0, 300);
-    const ogSiteName = (html.match(/<meta\s+property=["']og:site_name["']\s+content=["']([^"']+)/i)?.[1] ?? '').trim();
-    const ogTitle = (html.match(/<meta\s+property=["']og:title["']\s+content=["']([^"']+)/i)?.[1] ?? '').trim();
-    const appName = (html.match(/<meta\s+name=["']application-name["']\s+content=["']([^"']+)/i)?.[1] ?? '').trim();
-
-    // Hostname-based brand candidate (kobipratik.com -> "kobipratik")
-    const hostRoot = (() => {
-      const parts = host.split('.');
-      if (parts.length === 0) return host;
-      // 2-level TLD case (com.tr): "x.com.tr" -> "x"; otherwise "a.b.c" -> "b"
-      if (parts.length >= 3 && /^(com|net|org|gov|edu)$/.test(parts[parts.length - 2])) {
-        return parts[parts.length - 3];
-      }
-      return parts.length >= 2 ? parts[parts.length - 2] : host;
-    })();
-    const hostBrandPretty = hostRoot.charAt(0).toUpperCase() + hostRoot.slice(1);
-
-    // Brand priority:
-    //   1. og:site_name (the most authoritative)
-    //   2. application-name
-    //   3. title segment containing hostRoot (kesin marka match)
-    //   4. hostname root (capitalised) — pazarlama basliklari brand degildir; site og:site_name koymadiysa
-    //      title'in en kisa segmentini almak yerine hostname'i kullan (cunku "KOBI Nakit Ihtiyaci" gibi
-    //      bir CTA brand olmaz)
-    let brand = '';
-    if (ogSiteName && ogSiteName.length >= 3 && ogSiteName.length <= 80) brand = ogSiteName;
-    else if (appName && appName.length >= 3 && appName.length <= 80) brand = appName;
-    else {
-      const candidate = ogTitle || title;
-      const segments = candidate.split(/\s*[|–—\-·:»]\s*/).map((s) => s.trim()).filter((s) => s.length >= 2 && s.length <= 60);
-      const hostMatch = segments.find((s) => s.toLowerCase().includes(hostRoot.toLowerCase()));
-      if (hostMatch) brand = hostMatch;
-    }
-    if (!brand || brand.length < 3) brand = hostBrandPretty;
-
-    return { brand: brand.slice(0, 80), title, description };
+    return brandSignals(html, host);
   }
 
   /**
@@ -902,11 +876,13 @@ export class PublicCitationService {
     await assertPublicDomainResolves(url, this.urlResolver);
 
     // 4-6) Marka, nis ve sorular
-    let brand: string;
+    let brand: BrandRef;
     let niche: string;
     let customNiche: string | undefined;
     let measured: Array<{ query: string; category?: string }>;
     let lockedQueries: Array<{ query: string; category?: string }>;
+    /** Sitenin urun adiyla sorulan BRAND sorulari: site adi gecmese de markali sayilir (own-name-questions.ts) */
+    let ownNameQueries: ReadonlySet<string> = new Set();
     if (fixed) {
       // ABONE RETEST'I — tabanin soru listesi, markasi ve nisi AYNEN. Eskiden
       // her retest nis tespitini yeniden calistirip soru setini bastan
@@ -919,16 +895,26 @@ export class PublicCitationService {
       lockedQueries = fixed.locked.slice(0, Math.max(0, TEASER_TOTAL_QUERIES - measured.length));
     } else {
       // 4) HTML fetch + brand
-      const meta = await this.extractBrandFromHtml(url, host);
+      const signals = await this.fetchBrandSignals(url, host);
 
       // 5) Niche detect — model kademesi cagiran kitleye gore. 'anon' icin
       // NicheDetector headless Chrome'u ASLA calistirmaz.
       const detection = await this.niche.detectFromUrl(url, audience);
 
       // 6) Sorular — niche-detector 10 soru uretir. Uretemezse niche template'ine dus.
-      const aiQueries = (detection.queries ?? [])
+      const generated = (detection.queries ?? [])
         .map((q) => ({ query: q.query.trim(), category: q.category as string | undefined }))
         .filter((q) => q.query.length >= QUERY_MIN_LEN && q.query.length <= QUERY_MAX_LEN);
+      brand = publicBrand(signals, host, {
+        ownNames: detection.ownNames,
+        questions: generated.filter((q) => q.category !== 'BRAND').map((q) => q.query),
+      });
+      // Sitenin kendi urununu adiyla soran soru gorunurluk olcmez; ayiklanir (own-name-questions.ts)
+      const { questions: aiQueries, branded } = withoutOwnNameQuestions(generated, detection.ownNames, brand, host);
+      ownNameQueries = branded;
+      if (aiQueries.length < generated.length) {
+        this.log.log(`Ucretsiz test (${host}): ${generated.length - aiQueries.length}/${generated.length} soru sitenin kendi urun adini tasidigi icin elendi`);
+      }
       // Anonim testte site okunamadi ve sektor cikmadiysa jenerik sablonla OLCULMEZ (PUBLIC_UNREADABLE_MESSAGE)
       if (audience === 'anon' && aiQueries.length < 3 && sektorBelirsiz(detection.niche, detection.customNiche)) {
         this.log.warn(`Ucretsiz test olculmedi (${host}): site okunamadi — ${detection.reasoning ?? ''}`);
@@ -937,7 +923,7 @@ export class PublicCitationService {
       const allQueries: Array<{ query: string; category?: string }> =
         aiQueries.length >= 3
           ? aiQueries.slice(0, TEASER_TOTAL_QUERIES)
-          : this.buildQueries(detection.niche, detection.customNiche, meta.brand, host)
+          : this.buildQueries(detection.niche, detection.customNiche, brand.name, host)
               .map((q) => ({ query: q, category: undefined }));
 
       // TEASER KILIDI — anonim ziyaretci tum sorulari GORUR ama yalnizca ilk
@@ -946,12 +932,13 @@ export class PublicCitationService {
       const unlockedCount = audience === 'member'
         ? allQueries.length
         : Math.min(FREE_UNLOCKED_QUERIES, allQueries.length);
-      brand = meta.brand;
       niche = detection.niche;
       customNiche = detection.customNiche;
       measured = allQueries.slice(0, unlockedCount);
       lockedQueries = allQueries.slice(unlockedCount);
     }
+
+    const brandName = brandNameOf(brand);
 
     // 7) Probe providers (paralel) — SADECE acik sorgular icin
     // Plan kapsami yalniz uye raporunda (opts.scope): asistan listesi ve model kademesi.
@@ -971,6 +958,13 @@ export class PublicCitationService {
         : audience === 'anon' ? { only: [...FREE_TEST_ENGINES], tier: 'standard' as const } : {}),
     });
 
+    // buildProbe yalniz site adini arar; urun adli BRAND sorusunun damgasi burada konur ki skor,
+    // ses payi ve rozet ayni karari kullansin.
+    for (const pr of providerResults) {
+      for (const p of pr.probes) if (ownNameQueries.has(p.query)) p.brandInQuery = true;
+    }
+    const isBranded = (query: string): boolean => ownNameQueries.has(query) || containsBrand(query, brand, host);
+
     if (source === 'manual') {
       const spentNow = providerResults.reduce((sum, r) => sum + (r.cost || 0), 0);
       await this.ai.addPublicAnonSpend(spentNow).catch(() => undefined);
@@ -988,15 +982,16 @@ export class PublicCitationService {
       const providers = ran.map((pr) => {
         const probe = pr.probes.find((p) => p.query === q.query);
         const isMeasured = !!probe && !isErrorExcerpt(probe.excerpt);
-        return {
+        // Onbellekten okunanla ayni kural (withSafeExcerpts) — anonim cikista tek suzgec
+        return withPublicExcerpt({
           provider: pr.provider,
           label: pr.label,
           measured: isMeasured,
           cited: isMeasured && !!probe?.cited,
           brandMentioned: isMeasured && !!probe?.brandMentioned,
-          // Onbellekten okunanla ayni kural (withSafeExcerpts) — anonim cikista tek suzgec
-          excerpt: sanitizeProbeExcerpt(probe?.excerpt) ?? undefined,
-        };
+          ...(isMeasured && probe?.brandMatch && probe.brandMatch !== brandName ? { brandMatch: probe.brandMatch } : {}),
+          excerpt: probe?.excerpt,
+        });
       });
       const counted = providers.filter((p) => p.measured);
       // Damga probe'dan okunur (buildProbe ayni marka ile vurdu) — burada
@@ -1015,7 +1010,7 @@ export class PublicCitationService {
         providers,
         citedCount: counted.filter((p) => p.cited || p.brandMentioned).length,
         totalProviders: counted.length,
-        brandInQuery: probeStamp ?? containsBrand(q.query, brand, host),
+        brandInQuery: probeStamp ?? isBranded(q.query),
       };
     });
     // Kilitli sorular: yalnizca METIN ve KATEGORI gider. providers bos —
@@ -1030,7 +1025,7 @@ export class PublicCitationService {
         providers: [],
         citedCount: 0,
         totalProviders: ran.length,
-        brandInQuery: containsBrand(q.query, brand, host),
+        brandInQuery: isBranded(q.query),
       });
     }
     for (const pr of providerResults) allProbes.push(...pr.probes);
@@ -1043,12 +1038,13 @@ export class PublicCitationService {
     // kalan set uzerinden yeniden hesaplanir.
     const competitorRanking = await this.filterCompetitors(
       agg.shareOfVoice ?? [],
-      { brand, host, niche, customNiche, audience },
+      { brand: brandName, host, niche, customNiche, audience },
     );
 
     const result: PublicCheckResult = {
       domain: host,
-      brand,
+      brand: brandName,
+      ...(typeof brand === 'string' ? {} : { brandRule: { strictCase: brand.strictCase === true, anySpacing: brand.anySpacing === true } }),
       niche,
       customNiche,
       queries: perQuery,
@@ -1074,7 +1070,7 @@ export class PublicCitationService {
       const created = await this.prisma.publicCitationCheck.create({
         data: {
           domain: host,
-          brand,
+          brand: brandName,
           niche,
           customNiche,
           result: result as any,
@@ -1266,8 +1262,8 @@ export class PublicCitationService {
     // normalizeDomain / assertPublicDomainResolves Turkce 400 atar (check() ile ayni)
     const { url, host } = this.normalizeDomain(String(input ?? ''));
     await assertPublicDomainResolves(url, this.urlResolver);
-    const meta = await this.extractBrandFromHtml(url, host);
-    return { domain: host, brand: meta.brand, title: meta.title.slice(0, 120), okundu: !!(meta.title || meta.description) };
+    const signals = await this.fetchBrandSignals(url, host);
+    return { domain: host, brand: publicBrand(signals, host).name, title: signals.title.slice(0, 120), okundu: !!(signals.title || signals.description) };
   }
 
   hostOf(input: unknown): { host: string } {

@@ -17,7 +17,8 @@ import { PaylasilanRaporGorunumu } from './paylasilan-rapor';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Site raporu',
+  // absolute: kok sablon (' · RanksUp') eklenmez — beyaz etiketli raporda sekmede RanksUp yazmasin
+  title: { absolute: 'Site raporu' },
   robots: { index: false, follow: false, nocache: true },
   referrer: 'no-referrer',
 };

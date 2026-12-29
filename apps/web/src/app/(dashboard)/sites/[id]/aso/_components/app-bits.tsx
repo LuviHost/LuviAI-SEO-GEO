@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { bicimDili } from '@/lib/ceviri/durum';
 import { usePathname } from 'next/navigation';
 import { Apple, Globe, Smartphone, Star } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -45,7 +46,7 @@ export function Rating({ value, className }: { value: number | null | undefined;
   return (
     <span className={cn('inline-flex items-center gap-1 tabular-nums', className)}>
       <Star className="h-3.5 w-3.5 fill-warning text-warning" aria-hidden />
-      {value.toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
+      {value.toLocaleString(bicimDili(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
     </span>
   );
 }

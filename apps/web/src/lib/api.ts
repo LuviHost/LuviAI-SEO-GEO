@@ -6,11 +6,13 @@
 import type {
   GaKeyEventSetup, LocalPromptDraft, LocalPromptInput, LocalPromptMeta, LocalRunSummary, SiteNapView,
 } from './local-visibility';
+import { bicimDili } from './ceviri/durum';
 import type { ArticleVideo, VideoBrandPreview, VideoQuota, VideoRequestBody } from './article-video';
 import type { MusteriRaporu, PaylasilanRapor, PaylasimOzeti } from './musteri-raporu';
 import type { CitedSourcesResponse, SourceType } from './cited-sources';
 import type { RakipGorunurlugu } from './rakip-gorunurlugu';
 import type { AiTrafficResponse } from './ai-traffic';
+import type { GoogleAiSeriesResponse } from './google-ai-surface';
 import type { GeoScoreCardData } from './geo-score-card';
 import { readApiErrorCode, trialErrorAction, TRIAL_ERROR_EVENT } from './trial-errors';
 import { planLimitRequest, PLAN_LIMIT_EVENT } from './plan-limit';
@@ -2395,15 +2397,15 @@ export const api = {
 
   // Billing
   /**
-   * Plan listesi + o an kullanilan kur.
-   * Fiyat USD kanonik (`monthly`/`annual`); TL karsiligi gunun TCMB kuruyla
-   * hesaplanip `monthlyTry`/`annualTry` alanlarinda gelir.
+   * Plan listesi. Fiyat sabit TL, KDV dahil (`monthly`/`annual`, `currency: 'TRY'`; api plans.ts
+   * monthly_try — 24.12.2026'ya kadar USD idi). `monthlyTry`/`annualTry` ayni tutar (geri uyum).
+   * `fx` yalniz Ingilizce sayfadaki "≈ $X" bilgi notu icin (lib/plan-price.ts); tahsilati etkilemez.
    */
   getPlans: (locale?: string) =>
     request<{
       plans: Array<{
         id: string; name: string;
-        monthly: number; annual: number; currency: 'USD';
+        monthly: number; annual: number; currency: 'TRY';
         monthlyTry: number; annualTry: number;
         articlesPerMonth: number;
         sites: number; aiRunsPerMonth: number; aiProviders: number;
@@ -2442,13 +2444,13 @@ export const api = {
   getImprovementSuggestions: (siteId: string) =>
     request<any[]>(`/sites/${siteId}/analytics/suggestions`),
 
-  // Google AI yuzeyi — GSC Generative AI raporu (CSV import) + AI-Mode-suphesi sorgular
+  // Google AI yuzeyi — GSC Generative AI raporu (canli API; CSV yedek yol) + AI-Mode-suphesi sorgular
   previewGscAiCsv: (siteId: string, csv: string) =>
     request<any>(`/sites/${siteId}/analytics/gsc-ai-csv/preview`, { method: 'POST', body: JSON.stringify({ csv }) }),
   importGscAiCsv: (siteId: string, csv: string, fileName?: string) =>
     request<any>(`/sites/${siteId}/analytics/gsc-ai-csv`, { method: 'POST', body: JSON.stringify({ csv, fileName }) }),
   getGscAiSeries: (siteId: string, days = 90) =>
-    request<any>(`/sites/${siteId}/analytics/gsc-ai-series?days=${days}`),
+    request<GoogleAiSeriesResponse>(`/sites/${siteId}/analytics/gsc-ai-series?days=${days}`),
   getAiModeQueries: (siteId: string, days = 28) =>
     request<any>(`/sites/${siteId}/analytics/ai-mode-queries?days=${days}`),
   /** Search Console karsilastirma aramalari (son 90 gun, tiklama sartsiz) + GEO Lab soru hakki */
@@ -2978,7 +2980,11 @@ export const api = {
           measured?: boolean;
           cited: boolean;
           brandMentioned: boolean;
+          /** Cevapta yazan ad `brand`den farkliysa ("HafızMustafa"); alintida isaretlenecek olan budur */
+          brandMatch?: string;
           excerpt?: string;
+          /** Cevap alintidan uzundu (api public-excerpt.ts). Alan yoksa excerptTruncated() uzunluktan karar verir */
+          excerptTruncated?: boolean;
         }>;
         /** Yalniz measured satirlardan */
         citedCount: number;
@@ -3014,14 +3020,14 @@ export const api = {
     }),
 
   /** /ucretsiz-analiz tarama adimi: ana sayfa okunur (olcum yok, kayit yok) */
-  analizOnKontrol: (domain: string, kaynak?: string | null) =>
+  analizOnKontrol: (domain: string, kaynak?: string | null, turnstileToken?: string) =>
     request<{ domain: string; brand: string; title: string; okundu: boolean }>('/public/analiz-talebi/on-kontrol', {
       method: 'POST',
-      body: JSON.stringify({ domain, kaynak }),
+      body: JSON.stringify({ domain, kaynak, turnstileToken }),
     }),
 
   /** /ucretsiz-analiz talebi: site + e-posta kaydedilir, OLCUM YAPILMAZ (api analiz-talebi) */
-  analizTalebi: (g: { domain: string; email: string; pazarlamaIzni: boolean; kaynak?: string | null; marka?: string | null }) =>
+  analizTalebi: (g: { domain: string; email: string; pazarlamaIzni: boolean; kaynak?: string | null; marka?: string | null; turnstileToken?: string }) =>
     request<{ ok: true; domain: string }>('/public/analiz-talebi', {
       method: 'POST',
       body: JSON.stringify(g),
@@ -3045,8 +3051,8 @@ export const api = {
     }),
 
   /** Ucretsiz SEO analizi (ranksup.ai/seo-analizi) — api audit/public-seo-analysis */
-  publicSeoAnalysisStart: (domain: string) =>
-    request<PublicSeoAnalysis>('/public/seo-analiz', { method: 'POST', body: JSON.stringify({ domain }) }),
+  publicSeoAnalysisStart: (domain: string, turnstileToken?: string) =>
+    request<PublicSeoAnalysis>('/public/seo-analiz', { method: 'POST', body: JSON.stringify({ domain, turnstileToken }) }),
   publicSeoAnalysisGet: (id: string) =>
     request<PublicSeoAnalysis>(`/public/seo-analiz/${encodeURIComponent(id)}`),
   /** Sonucu gormek icin e-posta (pazarlamaIzni: ticari ileti onayi, isteğe bagli) */
@@ -3403,12 +3409,12 @@ export function aiCardView(audit: any, latestRun: any): AiCardView | null {
   return { source: 'audit', at: auditAt, score: state.score, providers: Array.isArray(e?.providers) ? e.providers : [] };
 }
 
-const AI_SKIP_DATE_FMT = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+const aiSkipDateFmt = () => new Intl.DateTimeFormat(bicimDili(), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 
 /** "28 Ekim 15:35" — AI olcum zamani etiketi */
 export function aiMeasuredAtLabel(iso: string | null | undefined): string | null {
   const t = iso ? Date.parse(iso) : NaN;
-  return Number.isFinite(t) ? AI_SKIP_DATE_FMT.format(new Date(t)) : null;
+  return Number.isFinite(t) ? aiSkipDateFmt().format(new Date(t)) : null;
 }
 
 /**
@@ -3419,7 +3425,7 @@ export function aiCitationSkipLabel(state: AiCitationState | null | undefined): 
   const skip = state?.skipped;
   if (skip?.code === 'WEEKLY_MEASUREMENT_LIMIT') {
     const next = skip.nextAvailableAt ? Date.parse(skip.nextAvailableAt) : NaN;
-    return `Ölçülmedi: haftalık ölçüm hakkı kullanıldı${Number.isFinite(next) ? ` (sonraki: ${AI_SKIP_DATE_FMT.format(new Date(next))})` : ''}`;
+    return `Ölçülmedi: haftalık ölçüm hakkı kullanıldı${Number.isFinite(next) ? ` (sonraki: ${aiSkipDateFmt().format(new Date(next))})` : ''}`;
   }
   if (skip?.message) return `Ölçülmedi: ${skip.message}`;
   return 'Ölçülmedi: bu taramada hiçbir AI asistanından skor alınamadı.';

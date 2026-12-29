@@ -38,6 +38,10 @@ const ERISIM_AI_MODU = '2026-11-25';
  * okundu: metrikler Clicks, Impressions, CTR (01.12.2026 blog: "we are adding clicks and average CTR").
  */
 const ERISIM_ARALIK = '2026-12-02';
+/** 28.12.2026'da okunan kaynak (chatgpt-markam-gorunuyor-mu, siralama bolumu) */
+const ERISIM_SIRALAMA = '2026-12-28';
+/** RanksUp fiyatlari sabit TL'ye gecti (api plans.ts monthly_try, sahip karari 24.12.2026) */
+const ERISIM_TL_FIYAT = '2026-12-24';
 
 export const SRC = {
   openaiBots: {
@@ -166,12 +170,14 @@ export const SRC = {
     id: 'google-play-listing', title: 'Create and set up your app (store listing)', publisher: 'Google Play Console Yardım',
     url: 'https://support.google.com/googleplay/android-developer/answer/9859152?hl=en', accessed: ERISIM,
   },
-  // 11.11.2026 paket yapisi (api plans.ts, /pricing ayni kaynaktan basilir): Baslangic $99/ay
-  // (4 asistan, makale uretimi yok), Profesyonel $349/ay, Kurumsal teklifle. 14.11.2026'dan beri bu
-  // kaynagi karsilastirmanin yaninda Turkiye listesi, KOBI, e-ticaret ve ajans rehberleri de kullaniyor.
+  // Paket yapisi (api plans.ts, /pricing ayni kaynaktan basilir): Baslangic (4 asistan, makale
+  // uretimi yok), Buyume, Profesyonel, Kurumsal teklifle. 24.12.2026'dan beri fiyatlar sabit TL, KDV
+  // dahil (Baslangic 4.999 / Buyume 9.999 / Profesyonel 17.999 TL/ay; oncesinde $99 / $199 / $349).
+  // 14.11.2026'dan beri bu kaynagi karsilastirmanin yaninda Turkiye listesi, KOBI, e-ticaret ve ajans
+  // rehberleri de kullaniyor.
   ranksupPricing: {
     id: 'ranksup-pricing', title: 'RanksUp fiyatlandırma', publisher: 'RanksUp',
-    url: 'https://ranksup.ai/pricing', accessed: ERISIM_KASIM,
+    url: 'https://ranksup.ai/pricing', accessed: ERISIM_TL_FIYAT,
   },
   // Kullanim Sartlari 3. madde: "Aylık veya yıllık ödeme. KDV dahil."
   ranksupTerms: {
@@ -456,6 +462,19 @@ export const SRC = {
   openaiShoppingHelp: {
     id: 'openai-shopping-help', title: 'Shopping with ChatGPT Search', publisher: 'OpenAI Help Center',
     url: 'https://help.openai.com/en/articles/11128490-shopping-with-chatgpt-search', accessed: ERISIM_TURKIYE,
+  },
+  // ── ChatGPT aramasinda siralama (28.12.2026, sayfa bastan sona okundu) ──
+  //  Uc etken: relevance, recency, intent. Agirlik YOK, listenin tam oldugu yazmiyor; site otoritesi, ucretli
+  //  yer ve OAI-SearchBot sayfada gecmiyor. Ornekleri: mevsimsel alerji sayfasi (alaka), tren gecikmesi ve secim
+  //  sonucu (guncellik); niyet icin IKI AYRI soru: pasaport nasil yenilenir -> adim adim rehber, nereden
+  //  basvurulur -> formun kendisi (ikisi birbiriyle kiyaslanmiyor). Kaynaklar panelindeki sirayi baska arama
+  //  saglayicilari da etkileyebilir. "Your location and, when enabled, preferences from Memory may also influence
+  //  these queries"; genel bolge IP'den tahmin edilebilir. Hafizasiz deneme: Temporary Chat, "If you see a
+  //  personalization option, select Unpersonalized before sending your first message" (ozel talimat ve eklentileri
+  //  de kapatir). Sayfada tarih yok, yalniz "Updated: 3 days ago".
+  openaiSearchRanking: {
+    id: 'openai-search-ranking', title: 'ChatGPT search recommendation, ranking, and personalization', publisher: 'OpenAI Help Center',
+    url: 'https://help.openai.com/en/articles/20001763-chatgpt-search-recommendation-ranking-and-personalization', accessed: ERISIM_SIRALAMA,
   },
   //  OpenAI Developers, "Product feed schema" (developers.openai.com/commerce/specs/feed bu adrese yonleniyor):
   //   "Submit product data for discovery in ChatGPT, with separate requirements for Ads and checkout." · "The
