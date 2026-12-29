@@ -184,6 +184,7 @@ describe('panel kurali API kuraliyla ayni (republish-policy.ts liveCopyNeedsManu
     const adresler = [
       'ftp://93.184.216.34/rehber/yazi.html', 'ftp://93.184.216.34/rehber/yeni.html', 'rehber/yazi.html', 'https://site.example/rehber/Yazi',
       'https://github.com/o/r/blob/main/rehber/yazi.md', 'https://site.example/onek/%C3%A7ay', 'https://site.example/', undefined,
+      'https://github.com/o/r/pull/8', 'https://github.com/o/r/pull/8/', 'https://github.com/o/r/blob/main/pull/8.md',
     ];
     for (const externalUrl of adresler) {
       for (const slug of ['yazi', 'çay', '', null]) {

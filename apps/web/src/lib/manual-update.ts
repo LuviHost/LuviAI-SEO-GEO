@@ -176,15 +176,25 @@ export function wordPressEntryAddressable(entry: unknown): boolean {
 }
 
 /**
+ * GitHub hedefinin "pull request aç" biciminde kayda yazdigi adres mi — packages/adapters
+ * github.ts isGithubPullRequestUrl ile ayni kural (manual-update.spec.mts karsilastirir).
+ * Son parca PR numarasidir; yazi PR birlestirilene kadar depoda (ve sitede) degildir.
+ */
+export function isGithubPullRequestUrl(url: unknown): boolean {
+  return typeof url === 'string' && /^https:\/\/github\.com\/[^/]+\/[^/]+\/pull\/\d+(?:[/?#]|$)/i.test(url.trim());
+}
+
+/**
  * Dosya hedefinde canli kaydin slug'i yazinin simdiki slug'indan farkli mi — api
  * republish-policy.ts liveEntrySlug + decideRepublish 'slug_changed' kurali: adresin son
- * parcasi, uzantisiz, harf buyuklugu yok sayilarak. Biri bilinmiyorsa false (API de engellemez).
+ * parcasi, uzantisiz, harf buyuklugu yok sayilarak. Biri bilinmiyorsa (GitHub pull request
+ * adresi dahil) false (API de engellemez).
  */
 export function fileEntrySlugChanged(entry: unknown, articleSlug: string | null | undefined): boolean {
   if (!entry || typeof entry !== 'object') return false;
   const raw = entryRef(entry as Record<string, unknown>).externalUrl;
   const slug = typeof articleSlug === 'string' ? articleSlug.trim() : '';
-  if (!raw || !slug) return false;
+  if (!raw || !slug || isGithubPullRequestUrl(raw)) return false;
   let path: string;
   try {
     path = new URL(raw).pathname;
